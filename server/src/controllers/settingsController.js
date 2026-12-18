@@ -4,60 +4,7 @@ const path = require('path');
 const crypto = require('crypto');
 const db = require('../db');
 const { PRINTS_DIR } = require('../print/queue');
-
-const DEFAULT_APP_SETTINGS = {
-  theme: 'light',
-  palette: 'royal',
-  radius: 'medium',
-  fontScale: 'md',
-  currency: 'dzd-ar',
-  lowStockThreshold: 5,
-  invoicePrefix: 'INV',
-  taxRate: 0,
-  barcodeSound: true,
-  maxDiscountPercent: 100,
-  quickDirectSale: false,
-  sidebarCollapsedDefault: false,
-  showStatusIndicator: true,
-  lowStockAlerts: true,
-  compactCards: false,
-};
-
-function sanitizeAppSettings(raw = {}, current = DEFAULT_APP_SETTINGS) {
-  const merged = { ...DEFAULT_APP_SETTINGS, ...current, ...raw };
-  const palette = ['royal', 'emerald', 'petrol'].includes(merged.palette) ? merged.palette : 'royal';
-  const theme = merged.theme === 'dark' ? 'dark' : 'light';
-  const radius = ['sharp', 'medium', 'pill'].includes(merged.radius) ? merged.radius : 'medium';
-  const fontScale = ['sm', 'md', 'lg'].includes(merged.fontScale) ? merged.fontScale : 'md';
-  const currency = merged.currency === 'dzd-code' ? 'dzd-code' : 'dzd-ar';
-  const lowStockThreshold = Math.min(10000, Math.max(1, Math.round(Number(merged.lowStockThreshold) || 5)));
-  const rawPrefix = String(merged.invoicePrefix || 'INV').trim().replace(/[^A-Za-z0-9_-]/g, '').slice(0, 10);
-  const invoicePrefix = rawPrefix || 'INV';
-  const rawTax = Number(merged.taxRate);
-  const taxRate = Number.isFinite(rawTax) ? Math.min(100, Math.max(0, Math.round(rawTax * 100) / 100)) : 0;
-  const rawDiscountCap = Number(merged.maxDiscountPercent);
-  const maxDiscountPercent = Number.isFinite(rawDiscountCap)
-    ? Math.min(100, Math.max(0, Math.round(rawDiscountCap)))
-    : 100;
-
-  return {
-    theme,
-    palette,
-    radius,
-    fontScale,
-    currency,
-    lowStockThreshold,
-    invoicePrefix,
-    taxRate,
-    barcodeSound: !!merged.barcodeSound,
-    maxDiscountPercent,
-    quickDirectSale: !!merged.quickDirectSale,
-    sidebarCollapsedDefault: !!merged.sidebarCollapsedDefault,
-    showStatusIndicator: !!merged.showStatusIndicator,
-    lowStockAlerts: !!merged.lowStockAlerts,
-    compactCards: !!merged.compactCards,
-  };
-}
+const { DEFAULT_APP_SETTINGS, sanitizeAppSettings } = require('../utils/fiscal');
 
 function readAppSettings() {
   const row = db.prepare("SELECT config_json FROM app_settings WHERE id = 'default'").get();
@@ -127,6 +74,8 @@ exports.updateStore = (req, res) => {
     rc = store.rc || '',
     nis = store.nis || '',
     ai = store.ai || '',
+    legal_form = store.legal_form || '',
+    capital_social = store.capital_social || '',
     email = store.email || '',
     website = store.website || '',
     receipt_footer = store.receipt_footer || '',
@@ -154,6 +103,8 @@ exports.updateStore = (req, res) => {
          rc = ?,
          nis = ?,
          ai = ?,
+         legal_form = ?,
+         capital_social = ?,
          email = ?,
          website = ?,
          receipt_footer = ?,
@@ -171,6 +122,8 @@ exports.updateStore = (req, res) => {
       String(rc || '').trim(),
       String(nis || '').trim(),
       String(ai || '').trim(),
+      String(legal_form || '').trim(),
+      String(capital_social || '').trim(),
       String(email || '').trim(),
       String(website || '').trim(),
       String(receipt_footer || '').trim(),
@@ -205,9 +158,10 @@ exports.diagnostics = (req, res) => {
       customers: db.prepare('SELECT COUNT(*) AS c FROM customers').get().c,
       templates: db.prepare('SELECT COUNT(*) AS c FROM templates').get().c,
       printJobs: db.prepare('SELECT COUNT(*) AS c FROM print_jobs').get().c,
+      shifts: db.prepare('SELECT COUNT(*) AS c FROM pos_shifts').get().c,
     };
 
-    const dbPath = path.join(db.DATA_DIR, 'database.sqlite');
+    const dbPath = db.DB_PATH || path.join(db.DATA_DIR, 'database.sqlite');
     const dbBytes = fs.existsSync(dbPath) ? fs.statSync(dbPath).size : 0;
 
     let pdfCount = 0;
@@ -265,6 +219,91 @@ exports.clearPrintsCache = (req, res) => {
   }
 };
 
+exports.exportBackup = (req, res) => {
+  try {
+    const products = db.prepare('SELECT * FROM products').all();
+    const productRelations = db.prepare('SELECT * FROM product_relations').all();
+    const customers = db.prepare('SELECT * FROM customers').all();
+    const customerPayments = db.prepare('SELECT * FROM customer_payments').all();
+    const templates = db.prepare('SELECT * FROM templates').all().map((t) => ({
+      ...t,
+      items: JSON.parse(t.items || '[]'),
+    }));
+    const invoicesRaw = db.prepare('SELECT * FROM invoices ORDER BY created_at ASC').all();
+    const allItems = db.prepare('SELECT * FROM invoice_items').all();
+    const itemsByInv = new Map();
+    for (const it of allItems) {
+      const list = itemsByInv.get(it.invoice_id) || [];
+      list.push(it);
+      itemsByInv.set(it.invoice_id, list);
+    }
+    const invoices = invoicesRaw.map((inv) => ({
+      ...inv,
+      items: itemsByInv.get(inv.id) || [],
+    }));
+    const posShifts = db.prepare('SELECT * FROM pos_shifts').all();
+    const cashMovements = db.prepare('SELECT * FROM cash_movements').all();
+    const stockMovements = db.prepare('SELECT * FROM stock_movements').all();
+    const suppliers = db.prepare('SELECT * FROM suppliers').all();
+    const purchases = db.prepare('SELECT * FROM purchases').all();
+    const purchaseItems = db.prepare('SELECT * FROM purchase_items').all();
+    const expenses = db.prepare('SELECT * FROM expenses').all();
+    const printSettings = db.prepare("SELECT * FROM print_settings WHERE id = 'default'").get();
+
+    res.json({
+      schemaVersion: 3,
+      exportedAt: new Date().toISOString(),
+      settings: readAppSettings(),
+      store: readStoreProfile(),
+      printSettings,
+      products,
+      productRelations,
+      customers,
+      customerPayments,
+      suppliers,
+      purchases,
+      purchaseItems,
+      expenses,
+      templates,
+      invoices,
+      posShifts,
+      cashMovements,
+      stockMovements,
+    });
+  } catch (err) {
+    console.error('Export backup error:', err);
+    res.status(500).json({ error: 'تعذر إنشاء النسخة الاحتياطية الكاملة' });
+  }
+};
+
+exports.downloadSqliteBackup = (req, res) => {
+  const tempFile = path.join(os.tmpdir(), `erp-otts-db-${crypto.randomUUID()}.sqlite`);
+  try {
+    const cleanTarget = tempFile.replace(/\\/g, '/').replace(/'/g, "''");
+    db.exec(`VACUUM INTO '${cleanTarget}'`);
+    const dateSlug = new Date().toISOString().slice(0, 10);
+    res.setHeader('Content-Type', 'application/octet-stream');
+    res.setHeader('Content-Disposition', `attachment; filename="erp-otts-database-${dateSlug}.sqlite"`);
+    const stream = fs.createReadStream(tempFile);
+    stream.on('close', () => {
+      try {
+        if (fs.existsSync(tempFile)) fs.unlinkSync(tempFile);
+      } catch {
+        /* ignore cleanup error */
+      }
+    });
+    stream.pipe(res);
+  } catch (err) {
+    try {
+      if (fs.existsSync(tempFile)) fs.unlinkSync(tempFile);
+    } catch {
+      /* ignore cleanup */
+    }
+    console.error('SQLite backup download error:', err);
+    res.status(500).json({ error: 'تعذر إنشاء نسخة قاعدة البيانات SQLite' });
+  }
+};
+
 exports.restoreBackup = (req, res) => {
   const payload = req.body;
   if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
@@ -272,8 +311,20 @@ exports.restoreBackup = (req, res) => {
   }
 
   const products = Array.isArray(payload.products) ? payload.products : [];
+  const productRelations = Array.isArray(payload.productRelations) ? payload.productRelations : [];
+  const customers = Array.isArray(payload.customers) ? payload.customers : [];
+  const customerPayments = Array.isArray(payload.customerPayments) ? payload.customerPayments : [];
+  const templates = Array.isArray(payload.templates) ? payload.templates : [];
   const invoices = Array.isArray(payload.invoices) ? payload.invoices : [];
-  if (products.length > 20000 || invoices.length > 50000) {
+  const posShifts = Array.isArray(payload.posShifts) ? payload.posShifts : [];
+  const cashMovements = Array.isArray(payload.cashMovements) ? payload.cashMovements : [];
+  const stockMovements = Array.isArray(payload.stockMovements) ? payload.stockMovements : [];
+  const suppliers = Array.isArray(payload.suppliers) ? payload.suppliers : [];
+  const purchases = Array.isArray(payload.purchases) ? payload.purchases : [];
+  const purchaseItems = Array.isArray(payload.purchaseItems) ? payload.purchaseItems : [];
+  const expenses = Array.isArray(payload.expenses) ? payload.expenses : [];
+
+  if (products.length > 25000 || invoices.length > 100000) {
     return res.status(400).json({ error: 'حجم البيانات يتجاوز الحد المسموح للاستيراد' });
   }
 
@@ -296,18 +347,28 @@ exports.restoreBackup = (req, res) => {
   try {
     const runRestore = db.transaction(() => {
       const upsertProd = db.prepare(`
-        INSERT INTO products (id, name, description, image_url, buy_price, sell_price, stock_quantity, min_stock, category, barcode, expiry_date, brand_name, brand_logo, is_frozen, is_bundle, is_service, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO products (
+          id, name, description, image_url, buy_price, sell_price,
+          half_wholesale_price, wholesale_price, wholesale_min_qty,
+          stock_quantity, min_stock, category, barcode, sku, unit,
+          expiry_date, brand_name, brand_logo, is_frozen, is_bundle, is_service, created_at
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(id) DO UPDATE SET
           name = excluded.name,
           description = excluded.description,
           image_url = excluded.image_url,
           buy_price = excluded.buy_price,
           sell_price = excluded.sell_price,
+          half_wholesale_price = excluded.half_wholesale_price,
+          wholesale_price = excluded.wholesale_price,
+          wholesale_min_qty = excluded.wholesale_min_qty,
           stock_quantity = excluded.stock_quantity,
           min_stock = excluded.min_stock,
           category = excluded.category,
           barcode = excluded.barcode,
+          sku = excluded.sku,
+          unit = excluded.unit,
           expiry_date = excluded.expiry_date,
           brand_name = excluded.brand_name,
           brand_logo = excluded.brand_logo,
@@ -324,10 +385,15 @@ exports.restoreBackup = (req, res) => {
           String(p.image_url || ''),
           Number(p.buy_price) || 0,
           Number(p.sell_price) || 0,
+          Number(p.half_wholesale_price) || 0,
+          Number(p.wholesale_price) || 0,
+          Math.max(1, Math.round(Number(p.wholesale_min_qty) || 10)),
           Math.round(Number(p.stock_quantity) || 0),
           Math.round(Number(p.min_stock) || 0),
           String(p.category || ''),
           String(p.barcode || ''),
+          String(p.sku || ''),
+          String(p.unit || 'قطعة'),
           String(p.expiry_date || ''),
           String(p.brand_name || ''),
           String(p.brand_logo || ''),
@@ -338,14 +404,170 @@ exports.restoreBackup = (req, res) => {
         );
       }
 
+      const upsertRel = db.prepare(`
+        INSERT OR IGNORE INTO product_relations (id, parent_product_id, child_product_id, quantity, relation_type)
+        VALUES (?, ?, ?, ?, ?)
+      `);
+      for (const r of productRelations) {
+        if (!r?.id || !r.parent_product_id || !r.child_product_id) continue;
+        upsertRel.run(
+          String(r.id),
+          String(r.parent_product_id),
+          String(r.child_product_id),
+          Math.max(1, Number(r.quantity) || 1),
+          r.relation_type === 'accessory' ? 'accessory' : 'bundle_item'
+        );
+      }
+
+      const upsertCust = db.prepare(`
+        INSERT INTO customers (
+          id, name, phone, email, wilaya, commune, address, rc, nif, nis, ai,
+          price_tier, discount_percent, credit_limit, loyalty_points, notes, created_at
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(id) DO UPDATE SET
+          name = excluded.name,
+          phone = excluded.phone,
+          email = excluded.email,
+          wilaya = excluded.wilaya,
+          commune = excluded.commune,
+          address = excluded.address,
+          rc = excluded.rc,
+          nif = excluded.nif,
+          nis = excluded.nis,
+          ai = excluded.ai,
+          price_tier = excluded.price_tier,
+          discount_percent = excluded.discount_percent,
+          credit_limit = excluded.credit_limit,
+          loyalty_points = excluded.loyalty_points,
+          notes = excluded.notes
+      `);
+      for (const c of customers) {
+        if (!c?.id || !String(c.name || '').trim()) continue;
+        upsertCust.run(
+          String(c.id),
+          String(c.name).trim(),
+          String(c.phone || ''),
+          String(c.email || ''),
+          String(c.wilaya || ''),
+          String(c.commune || ''),
+          String(c.address || ''),
+          String(c.rc || ''),
+          String(c.nif || ''),
+          String(c.nis || ''),
+          String(c.ai || ''),
+          String(c.price_tier || 'retail'),
+          Number(c.discount_percent) || 0,
+          Number(c.credit_limit) || 0,
+          Math.max(0, Math.round(Number(c.loyalty_points) || 0)),
+          String(c.notes || ''),
+          c.created_at || new Date().toISOString().replace('T', ' ').slice(0, 19)
+        );
+      }
+
+      const insertPay = db.prepare(`
+        INSERT OR IGNORE INTO customer_payments (id, customer_id, invoice_id, shift_id, amount, payment_method, note, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      `);
+      for (const cp of customerPayments) {
+        if (!cp?.id || !cp.customer_id) continue;
+        insertPay.run(
+          String(cp.id),
+          String(cp.customer_id),
+          cp.invoice_id || null,
+          cp.shift_id || null,
+          Number(cp.amount) || 0,
+          String(cp.payment_method || 'cash'),
+          String(cp.note || ''),
+          cp.created_at || new Date().toISOString().replace('T', ' ').slice(0, 19)
+        );
+      }
+
+      const insertTpl = db.prepare(`
+        INSERT OR IGNORE INTO templates (id, name, note, items, discount_mode, discount_value, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+      `);
+      for (const t of templates) {
+        if (!t?.id || !t.name) continue;
+        insertTpl.run(
+          String(t.id),
+          String(t.name),
+          String(t.note || ''),
+          typeof t.items === 'string' ? t.items : JSON.stringify(t.items || []),
+          t.discount_mode === 'amount' ? 'amount' : 'percent',
+          Number(t.discount_value) || 0,
+          t.created_at || new Date().toISOString().replace('T', ' ').slice(0, 19)
+        );
+      }
+
+      const insertShift = db.prepare(`
+        INSERT OR IGNORE INTO pos_shifts (id, opening_float, closing_expected, closing_counted, variance, status, notes, opened_at, closed_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `);
+      for (const s of posShifts) {
+        if (!s?.id) continue;
+        insertShift.run(
+          String(s.id),
+          Number(s.opening_float) || 0,
+          s.closing_expected != null ? Number(s.closing_expected) : null,
+          s.closing_counted != null ? Number(s.closing_counted) : null,
+          s.variance != null ? Number(s.variance) : null,
+          s.status === 'closed' ? 'closed' : 'open',
+          String(s.notes || ''),
+          s.opened_at || new Date().toISOString().replace('T', ' ').slice(0, 19),
+          s.closed_at || null
+        );
+      }
+
+      const insertCashMov = db.prepare(`
+        INSERT OR IGNORE INTO cash_movements (id, shift_id, type, amount, reason, created_at)
+        VALUES (?, ?, ?, ?, ?, ?)
+      `);
+      for (const m of cashMovements) {
+        if (!m?.id || !m.shift_id) continue;
+        insertCashMov.run(
+          String(m.id),
+          String(m.shift_id),
+          m.type === 'out' ? 'out' : 'in',
+          Number(m.amount) || 0,
+          String(m.reason || ''),
+          m.created_at || new Date().toISOString().replace('T', ' ').slice(0, 19)
+        );
+      }
+
+      const insertStockMov = db.prepare(`
+        INSERT OR IGNORE INTO stock_movements (id, product_id, delta, prev_qty, new_qty, reason, ref_id, note, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `);
+      for (const sm of stockMovements) {
+        if (!sm?.id || !sm.product_id) continue;
+        insertStockMov.run(
+          String(sm.id),
+          String(sm.product_id),
+          Number(sm.delta) || 0,
+          Number(sm.prev_qty) || 0,
+          Number(sm.new_qty) || 0,
+          String(sm.reason || 'manual'),
+          String(sm.ref_id || ''),
+          String(sm.note || ''),
+          sm.created_at || new Date().toISOString().replace('T', ' ').slice(0, 19)
+        );
+      }
+
       const upsertInv = db.prepare(`
-        INSERT INTO invoices (id, invoice_number, total_sell_amount, total_buy_amount, customer_id, customer_name, customer_phone, shipping_address, delivery_company, tracking_number, delivery_fee, payment_method, discount_amount, tax_rate, tax_amount, amount_received, change_due, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO invoices (
+          id, invoice_number, doc_type, parent_invoice_id, shift_id,
+          total_sell_amount, total_buy_amount, customer_id, customer_name, customer_phone,
+          shipping_address, delivery_company, tracking_number, delivery_fee, delivery_status,
+          cod_settled_at, payment_method, discount_amount, tax_rate, tax_amount, timbre_amount,
+          amount_received, change_due, paid_amount, credit_amount, notes, created_at
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(id) DO NOTHING
       `);
       const insertItem = db.prepare(`
-        INSERT OR IGNORE INTO invoice_items (id, invoice_id, product_id, quantity, unit_sell_price, unit_buy_price)
-        VALUES (?, ?, ?, ?, ?, ?)
+        INSERT OR IGNORE INTO invoice_items (id, invoice_id, product_id, product_name, unit_barcode, quantity, unit_sell_price, unit_buy_price)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
       `);
 
       let restoredInvoices = 0;
@@ -353,6 +575,9 @@ exports.restoreBackup = (req, res) => {
         const resInv = upsertInv.run(
           String(inv.id),
           String(inv.invoice_number),
+          String(inv.doc_type || 'sale'),
+          inv.parent_invoice_id || null,
+          inv.shift_id || null,
           Number(inv.total_sell_amount) || 0,
           Number(inv.total_buy_amount) || 0,
           inv.customer_id || null,
@@ -362,30 +587,142 @@ exports.restoreBackup = (req, res) => {
           inv.delivery_company || null,
           inv.tracking_number || null,
           inv.delivery_fee != null ? Number(inv.delivery_fee) : null,
+          String(inv.delivery_status || 'none'),
+          inv.cod_settled_at || null,
           String(inv.payment_method || 'cash'),
           Number(inv.discount_amount) || 0,
           Number(inv.tax_rate) || 0,
           Number(inv.tax_amount) || 0,
+          Number(inv.timbre_amount) || 0,
           inv.amount_received != null ? Number(inv.amount_received) : null,
           inv.change_due != null ? Number(inv.change_due) : null,
+          inv.paid_amount != null ? Number(inv.paid_amount) : null,
+          Number(inv.credit_amount) || 0,
+          String(inv.notes || ''),
           inv.created_at || new Date().toISOString().replace('T', ' ').slice(0, 19)
         );
         if (resInv.changes > 0) {
           restoredInvoices += 1;
           for (const it of inv.items || []) {
             if (!it?.product_id) continue;
-            const prodExists = db.prepare('SELECT id FROM products WHERE id = ?').get(String(it.product_id));
-            if (prodExists) {
-              insertItem.run(
-                String(it.id || crypto.randomUUID()),
-                String(inv.id),
-                String(it.product_id),
-                Math.max(1, Math.round(Number(it.quantity) || 1)),
-                Number(it.unit_sell_price) || 0,
-                Number(it.unit_buy_price) || 0
-              );
-            }
+            insertItem.run(
+              String(it.id || crypto.randomUUID()),
+              String(inv.id),
+              String(it.product_id),
+              String(it.product_name || 'عنصر مستورد'),
+              String(it.unit_barcode || ''),
+              Math.round(Number(it.quantity) || 1),
+              Number(it.unit_sell_price) || 0,
+              Number(it.unit_buy_price) || 0
+            );
           }
+        }
+      }
+
+      const insertExpense = db.prepare(`
+        INSERT OR IGNORE INTO expenses (id, category, title, amount, payment_method, expense_date, notes, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      `);
+      for (const ex of expenses) {
+        if (!ex?.id || !ex.title) continue;
+        insertExpense.run(
+          String(ex.id),
+          String(ex.category || 'أخرى'),
+          String(ex.title),
+          Number(ex.amount) || 0,
+          String(ex.payment_method || 'cash'),
+          String(ex.expense_date || new Date().toISOString().slice(0, 10)),
+          String(ex.notes || ''),
+          ex.created_at || new Date().toISOString().replace('T', ' ').slice(0, 19)
+        );
+      }
+
+      const upsertSup = db.prepare(`
+        INSERT OR IGNORE INTO suppliers (id, name, phone, email, address, wilaya, rc, nif, nis, ai, notes, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `);
+      for (const sup of suppliers) {
+        if (!sup?.id || !sup.name) continue;
+        upsertSup.run(
+          String(sup.id),
+          String(sup.name),
+          String(sup.phone || ''),
+          String(sup.email || ''),
+          String(sup.address || ''),
+          String(sup.wilaya || ''),
+          String(sup.rc || ''),
+          String(sup.nif || ''),
+          String(sup.nis || ''),
+          String(sup.ai || ''),
+          String(sup.notes || ''),
+          sup.created_at || new Date().toISOString().replace('T', ' ').slice(0, 19)
+        );
+      }
+
+      const insPur = db.prepare(`
+        INSERT OR IGNORE INTO purchases (id, purchase_number, supplier_id, supplier_name, subtotal, tax_amount, total_amount, paid_amount, payment_method, notes, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `);
+      for (const pu of purchases) {
+        if (!pu?.id || !pu.purchase_number) continue;
+        insPur.run(
+          String(pu.id),
+          String(pu.purchase_number),
+          pu.supplier_id || null,
+          String(pu.supplier_name || ''),
+          Number(pu.subtotal) || 0,
+          Number(pu.tax_amount) || 0,
+          Number(pu.total_amount) || 0,
+          Number(pu.paid_amount) || 0,
+          String(pu.payment_method || 'cash'),
+          String(pu.notes || ''),
+          pu.created_at || new Date().toISOString().replace('T', ' ').slice(0, 19)
+        );
+      }
+
+      const insPurItem = db.prepare(`
+        INSERT OR IGNORE INTO purchase_items (id, purchase_id, product_id, product_name, quantity, unit_cost)
+        VALUES (?, ?, ?, ?, ?, ?)
+      `);
+      for (const pi of purchaseItems) {
+        if (!pi?.id || !pi.purchase_id) continue;
+        insPurItem.run(
+          String(pi.id),
+          String(pi.purchase_id),
+          pi.product_id || null,
+          String(pi.product_name || ''),
+          Number(pi.quantity) || 0,
+          Number(pi.unit_cost) || 0
+        );
+      }
+
+      if (payload.store && typeof payload.store === 'object') {
+        const currentStore = readStoreProfile();
+        if (currentStore && payload.store.store_name) {
+          db.prepare(
+            `UPDATE store_profile SET
+               store_name = ?, phone = ?, address = ?, wilaya = ?, commune = ?,
+               tax_id = ?, rc = ?, nis = ?, ai = ?, legal_form = ?, capital_social = ?,
+               email = ?, website = ?, receipt_footer = ?, store_logo = ?, updated_at = datetime('now')
+             WHERE id = ?`
+          ).run(
+            String(payload.store.store_name || currentStore.store_name),
+            String(payload.store.phone || ''),
+            String(payload.store.address || ''),
+            String(payload.store.wilaya || ''),
+            String(payload.store.commune || ''),
+            String(payload.store.tax_id || ''),
+            String(payload.store.rc || ''),
+            String(payload.store.nis || ''),
+            String(payload.store.ai || ''),
+            String(payload.store.legal_form || ''),
+            String(payload.store.capital_social || ''),
+            String(payload.store.email || ''),
+            String(payload.store.website || ''),
+            String(payload.store.receipt_footer || ''),
+            String(payload.store.store_logo || ''),
+            currentStore.id
+          );
         }
       }
 
@@ -401,6 +738,7 @@ exports.restoreBackup = (req, res) => {
 
       return {
         restoredProducts: products.length,
+        restoredCustomers: customers.length,
         restoredInvoices,
         settings: nextSettings,
       };

@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { X, Plus, Trash2, PackageX, ImagePlus, ImageOff, BadgeCheck } from 'lucide-react';
+import { X, Plus, Trash2, PackageX, ImagePlus, ImageOff, BadgeCheck, AlertTriangle } from 'lucide-react';
 import { api } from '../lib/api';
 import {
   ALERT_ERROR_CLS,
+  ALERT_WARNING_CLS,
   INPUT_CLS,
   LABEL_CLS,
   MODAL_OVERLAY_CLS,
@@ -17,10 +18,15 @@ const EMPTY_FORM = {
   image_url: '',
   buy_price: '',
   sell_price: '',
+  half_wholesale_price: '',
+  wholesale_price: '',
+  wholesale_min_qty: 10,
   stock_quantity: '',
   min_stock: '',
   category: '',
   barcode: '',
+  sku: '',
+  unit: 'قطعة',
   expiry_date: '',
   brand_name: '',
   brand_logo: '',
@@ -173,10 +179,15 @@ export default function ProductFormModal({ product, onClose, onSaved }) {
       image_url: form.image_url,
       buy_price: Number(form.buy_price) || 0,
       sell_price: Number(form.sell_price) || 0,
+      half_wholesale_price: Number(form.half_wholesale_price) || 0,
+      wholesale_price: Number(form.wholesale_price) || 0,
+      wholesale_min_qty: Math.max(1, Math.round(Number(form.wholesale_min_qty) || 10)),
       stock_quantity: Number(form.stock_quantity) || 0,
       min_stock: Number(form.min_stock) || 0,
       category: form.category.trim(),
       barcode: form.barcode.trim(),
+      sku: form.sku.trim(),
+      unit: form.unit?.trim() || 'قطعة',
       expiry_date: form.expiry_date,
       brand_name: form.brand_name.trim(),
       brand_logo: form.brand_logo,
@@ -261,6 +272,29 @@ export default function ProductFormModal({ product, onClose, onSaved }) {
                 className={INPUT_CLS}
                 placeholder="امسح أو أدخل الرمز"
               />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label className={LABEL_CLS}>رمز الصنف (SKU)</label>
+              <input
+                value={form.sku || ''}
+                onChange={set('sku')}
+                className={`${INPUT_CLS} font-mono`}
+                placeholder="مثال: PRD-001"
+              />
+            </div>
+            <div>
+              <label className={LABEL_CLS}>وحدة القياس</label>
+              <select value={form.unit || 'قطعة'} onChange={set('unit')} className={INPUT_CLS}>
+                <option value="قطعة">قطعة</option>
+                <option value="علبة">علبة</option>
+                <option value="كغ">كيلوغرام (كغ)</option>
+                <option value="لتر">لتر</option>
+                <option value="متر">متر</option>
+                <option value="حزمة">حزمة</option>
+              </select>
             </div>
           </div>
 
@@ -370,7 +404,7 @@ export default function ProductFormModal({ product, onClose, onSaved }) {
               />
             </div>
             <div>
-              <label className={LABEL_CLS}>سعر البيع (دج)</label>
+              <label className={LABEL_CLS}>سعر البيع بالتجزئة (دج)</label>
               <input
                 type="number"
                 min="0"
@@ -381,6 +415,53 @@ export default function ProductFormModal({ product, onClose, onSaved }) {
               />
             </div>
           </div>
+
+          {Number(form.buy_price) > 0 && Number(form.sell_price) > 0 && Number(form.sell_price) < Number(form.buy_price) && (
+            <div className={ALERT_WARNING_CLS}>
+              <AlertTriangle className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+              <span>تنبيه: سعر البيع أقل من سعر الشراء — سيتم البيع بالخسارة!</span>
+            </div>
+          )}
+
+          {!form.is_service && (
+            <div className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-muted/35 p-3.5 sm:grid-cols-3">
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-muted-foreground">سعر نصف الجملة</label>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={form.half_wholesale_price || ''}
+                  onChange={set('half_wholesale_price')}
+                  placeholder="0"
+                  className={`${INPUT_CLS} min-h-9 num-tabular text-xs`}
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-muted-foreground">سعر الجملة</label>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={form.wholesale_price || ''}
+                  onChange={set('wholesale_price')}
+                  placeholder="0"
+                  className={`${INPUT_CLS} min-h-9 num-tabular text-xs`}
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-muted-foreground">أدنى كمية للجملة</label>
+                <input
+                  type="number"
+                  min="1"
+                  step="1"
+                  value={form.wholesale_min_qty ?? 10}
+                  onChange={set('wholesale_min_qty')}
+                  className={`${INPUT_CLS} min-h-9 num-tabular text-xs`}
+                />
+              </div>
+            </div>
+          )}
 
           <div className="grid grid-cols-2 gap-4">
             <div>

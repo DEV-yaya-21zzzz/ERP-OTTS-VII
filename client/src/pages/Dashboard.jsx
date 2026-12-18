@@ -17,6 +17,8 @@ import {
   BarChart3,
   PieChart as PieChartIcon,
   LineChart,
+  Truck,
+  Wallet,
 } from 'lucide-react';
 import {
   Area,
@@ -257,14 +259,22 @@ export default function Dashboard() {
                 icon={Coins}
                 label={t('dashboard.kpis.revenue')}
                 value={currency(stats.total_sell)}
-                sub={`${t('dashboard.kpis.cost')} ${currency(stats.total_buy)} · ${number(stats.invoiceCount || 0)} ${t('dashboard.kpis.invoices')}`}
+                sub={`${t('dashboard.kpis.cost')} ${currency(stats.total_buy)} · ${number(stats.invoiceCount || 0)} ${t('dashboard.kpis.invoices')}${
+                  stats.sell_delta_pct !== undefined
+                    ? ` · ${stats.sell_delta_pct >= 0 ? `+${stats.sell_delta_pct}%` : `${stats.sell_delta_pct}%`}`
+                    : ''
+                }`}
                 to={period === 'month' ? '/reports?type=monthly' : '/reports?type=daily'}
               />
               <StatCard
                 icon={TrendingUp}
                 label={t('dashboard.kpis.profit')}
                 value={currency(stats.profit)}
-                sub={`${number(stats.total_sell > 0 ? Math.round((stats.profit / stats.total_sell) * 100) : 0)}% ${t('dashboard.kpis.margin')}`}
+                sub={`${number(stats.total_sell > 0 ? Math.round((stats.profit / stats.total_sell) * 100) : 0)}% ${t('dashboard.kpis.margin')}${
+                  stats.profit_delta_pct !== undefined
+                    ? ` · ${stats.profit_delta_pct >= 0 ? `+${stats.profit_delta_pct}%` : `${stats.profit_delta_pct}%`}`
+                    : ''
+                }`}
                 to="/reports?type=monthly"
                 accent="success"
               />
@@ -280,6 +290,36 @@ export default function Dashboard() {
                 to="/products?filter=low"
                 accent={stats.lowStock.length > 0 ? 'warning' : 'success'}
               />
+            </div>
+          )}
+
+          {!hidden.stats && (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <Link to="/reports?section=expenses" className={`${CARD_CLS} flex items-center justify-between px-5 py-3.5 hover:border-primary/40`}>
+                <div>
+                  <p className="text-xs font-medium text-muted-foreground">{t('dashboard.kpis.expensesPeriod')}</p>
+                  <p className="num-tabular mt-0.5 text-lg font-bold text-foreground">{currency(stats.expenses_total || 0)}</p>
+                </div>
+                <Wallet className="h-5 w-5 text-primary" strokeWidth={1.75} />
+              </Link>
+              <Link to="/reports?section=cod" className={`${CARD_CLS} flex items-center justify-between px-5 py-3.5 hover:border-primary/40`}>
+                <div>
+                  <p className="text-xs font-medium text-muted-foreground">{t('dashboard.kpis.codPending')}</p>
+                  <p className="num-tabular mt-0.5 text-lg font-bold text-warning">
+                    {number(stats.cod_pending_count || 0)} {t('dashboard.kpis.parcels')} · {currency(stats.cod_pending_total || 0)}
+                  </p>
+                </div>
+                <Truck className="h-5 w-5 text-warning" strokeWidth={1.75} />
+              </Link>
+              <Link to="/products" className={`${CARD_CLS} flex items-center justify-between px-5 py-3.5 hover:border-primary/40`}>
+                <div>
+                  <p className="text-xs font-medium text-muted-foreground">{t('dashboard.kpis.expiryLossAlerts')}</p>
+                  <p className="num-tabular mt-0.5 text-lg font-bold text-destructive">
+                    {number((stats.expiringCount || 0) + (stats.lossAlerts?.length || 0))} {t('dashboard.kpis.alertCount')}
+                  </p>
+                </div>
+                <AlertTriangle className="h-5 w-5 text-destructive" strokeWidth={1.75} />
+              </Link>
             </div>
           )}
 
@@ -344,6 +384,7 @@ export default function Dashboard() {
                   strokeWidth={2.25}
                   fillOpacity={1}
                   fill="url(#revFill)"
+                  isAnimationActive={false}
                 />
                 <Area
                   type="monotone"
@@ -353,6 +394,7 @@ export default function Dashboard() {
                   strokeWidth={2.25}
                   fillOpacity={1}
                   fill="url(#profitFill)"
+                  isAnimationActive={false}
                 />
               </AreaChart>
             </ChartContainer>
@@ -403,6 +445,7 @@ export default function Dashboard() {
                       name={t('dashboard.charts.revenueSeries')}
                       fill="var(--chart-primary)"
                       radius={[6, 6, 0, 0]}
+                      isAnimationActive={false}
                       className="cursor-pointer"
                       onClick={(entry) => {
                         if (entry?.category && entry.category !== 'Uncategorized') {
@@ -415,6 +458,7 @@ export default function Dashboard() {
                       name={t('dashboard.charts.profitSeries')}
                       fill="var(--chart-profit)"
                       radius={[6, 6, 0, 0]}
+                      isAnimationActive={false}
                     />
                   </BarChart>
                 </ChartContainer>
@@ -448,6 +492,7 @@ export default function Dashboard() {
                         outerRadius={72}
                         paddingAngle={3}
                         stroke="none"
+                        isAnimationActive={false}
                       >
                         {inventorySegments.map((seg) => (
                           <Cell key={seg.key} fill={seg.color} />

@@ -14,8 +14,8 @@ import {
 import { api } from '../lib/api';
 import { SETTINGS_DEFAULTS, useSettings } from '../context/SettingsContext';
 import { useAuth } from '../context/AuthContext';
-import { CARD_CLS } from '../lib/ui';
 import GlowButton from '../components/GlowButton';
+import ConfirmDialog from '../components/ConfirmDialog';
 import GeneralTab from '../components/settings/GeneralTab';
 import AppearanceTab from '../components/settings/AppearanceTab';
 import StoreTab from '../components/settings/StoreTab';
@@ -41,6 +41,7 @@ export default function Settings() {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
   const [toast, setToast] = useState(null);
+  const [confirmResetOpen, setConfirmResetOpen] = useState(false);
 
   useEffect(() => {
     setDraft(settings);
@@ -73,6 +74,8 @@ export default function Settings() {
           rc: draft.rc,
           nis: draft.nis,
           ai: draft.ai,
+          legal_form: draft.legalForm,
+          capital_social: draft.capitalSocial,
           email: draft.email,
           website: draft.website,
           receipt_footer: draft.receiptFooter,
@@ -89,6 +92,8 @@ export default function Settings() {
           rc: draft.rc,
           nis: draft.nis,
           ai: draft.ai,
+          legalForm: draft.legalForm,
+          capitalSocial: draft.capitalSocial,
           email: draft.email,
           website: draft.website,
           receiptFooter: draft.receiptFooter,
@@ -106,41 +111,42 @@ export default function Settings() {
   };
 
   const resetAll = async () => {
-    if (window.confirm(t('settings.actions.resetConfirm'))) {
-      await reset();
-      setDraft(SETTINGS_DEFAULTS);
-      showToast(t('settings.actions.resetDone'));
-    }
+    setConfirmResetOpen(false);
+    await reset();
+    setDraft(SETTINGS_DEFAULTS);
+    showToast(t('settings.actions.resetDone'));
   };
 
   const activeTab = TABS.find((x) => x.id === tab);
   const showFooterSave = tab === 'general' || tab === 'store';
 
   return (
-    <div className="flex h-full flex-col gap-6 lg:flex-row">
-      <aside className="w-full shrink-0 lg:w-64">
-        <nav className={`flex gap-1.5 overflow-x-auto p-2 lg:sticky lg:top-0 lg:flex-col ${CARD_CLS}`}>
-          {TABS.map(({ id, tKey, icon: Icon }) => (
+    <div className="space-y-6">
+      {/* Apple Frosted Horizontal Sub-Nav */}
+      <div className="apple-frosted sticky top-0 z-20 -mx-1 flex items-center gap-1.5 overflow-x-auto rounded-full border border-border p-1.5">
+        {TABS.map(({ id, tKey, icon: Icon }) => {
+          const active = tab === id;
+          return (
             <button
               type="button"
               key={id}
               onClick={() => setTab(id)}
-              className={`flex min-h-10 shrink-0 items-center gap-2.5 rounded-[var(--radius-control)] px-3.5 py-2 text-sm font-medium transition-colors ${
-                tab === id
-                  ? 'border border-primary/20 bg-accent font-semibold text-accent-foreground'
-                  : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground'
+              className={`inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm transition-all active:scale-[0.95] ${
+                active
+                  ? 'bg-primary font-semibold text-primary-foreground'
+                  : 'font-normal text-muted-foreground hover:bg-muted/70 hover:text-foreground'
               }`}
             >
               <Icon className="h-4 w-4" strokeWidth={1.75} />
-              {t(tKey)}
+              <span>{t(tKey)}</span>
             </button>
-          ))}
-        </nav>
-      </aside>
+          );
+        })}
+      </div>
 
-      <main className="min-w-0 flex-1 space-y-6">
+      <div className="min-w-0 space-y-6">
         <div>
-          <h2 className="text-xl font-bold text-foreground">{t(activeTab.tKey)}</h2>
+          <h2 className="text-xl font-semibold text-foreground">{t(activeTab.tKey)}</h2>
           <p className="mt-1 text-sm text-muted-foreground">{t(`settings.descriptions.${tab}`)}</p>
         </div>
 
@@ -160,12 +166,26 @@ export default function Settings() {
         {tab === 'advanced' && (
           <AdvancedTab
             draft={draft}
-            onResetAll={resetAll}
+            onUpdateSetting={(patch) => {
+              persist(patch);
+              showToast('تم حفظ تفضيل سطح المكتب');
+            }}
+            onResetAll={() => setConfirmResetOpen(true)}
             showToast={showToast}
             refreshSettingsFromServer={refreshFromServer}
             t={t}
           />
         )}
+
+        <ConfirmDialog
+          open={confirmResetOpen}
+          danger
+          title="إعادة تعيين إعدادات الواجهة"
+          message={t('settings.actions.resetConfirm')}
+          confirmLabel="إعادة التعيين"
+          onCancel={() => setConfirmResetOpen(false)}
+          onConfirm={resetAll}
+        />
 
         {saveError && (
           <p className="text-sm font-medium text-destructive">{saveError}</p>
@@ -186,7 +206,7 @@ export default function Settings() {
             </GlowButton>
           </div>
         )}
-      </main>
+      </div>
 
       {toast && (
         <div className="fixed bottom-6 end-6 z-50 flex items-center gap-2.5 rounded-[var(--radius-control)] border border-[var(--success-border)] bg-card px-4 py-3 text-sm font-semibold text-foreground shadow-lg">

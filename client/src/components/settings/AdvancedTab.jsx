@@ -10,6 +10,8 @@ import {
   KeyRound,
   Loader2,
   Lock,
+  Monitor,
+  Power,
   RotateCcw,
   ShieldCheck,
   Trash2,
@@ -31,6 +33,7 @@ import {
   SECONDARY_BTN_CLS,
 } from '../../lib/ui';
 import GlowButton from '../GlowButton';
+import ConfirmDialog from '../ConfirmDialog';
 
 function formatBytes(bytes) {
   const n = Number(bytes) || 0;
@@ -39,7 +42,14 @@ function formatBytes(bytes) {
   return `${(n / (1024 * 1024)).toFixed(2)} MB`;
 }
 
-export default function AdvancedTab({ draft, onResetAll, showToast, refreshSettingsFromServer, t }) {
+export default function AdvancedTab({
+  draft,
+  onUpdateSetting,
+  onResetAll,
+  showToast,
+  refreshSettingsFromServer,
+  t,
+}) {
   const { user, updateUserHasPin } = useAuth();
   const [diag, setDiag] = useState(null);
   const [diagErr, setDiagErr] = useState('');
@@ -61,6 +71,8 @@ export default function AdvancedTab({ draft, onResetAll, showToast, refreshSetti
   const restoreInputRef = useRef(null);
   const [restoring, setRestoring] = useState(false);
   const [restoreMsg, setRestoreMsg] = useState('');
+  const [pendingRestore, setPendingRestore] = useState(null);
+  const [downloadingSqlite, setDownloadingSqlite] = useState(false);
 
   const loadDiagnostics = async () => {
     setDiagErr('');
@@ -132,19 +144,7 @@ export default function AdvancedTab({ draft, onResetAll, showToast, refreshSetti
 
   const exportBackup = async () => {
     try {
-      const [products, invoices] = await Promise.all([
-        api.products.list({ includeFrozen: '1' }),
-        api.invoices.list({ limit: 5000 }),
-      ]);
-      const detailed = await Promise.all(
-        invoices.map((inv) => api.invoices.get(inv.id).catch(() => null))
-      );
-      const backup = {
-        exportedAt: new Date().toISOString(),
-        settings: draft,
-        products,
-        invoices: detailed.filter(Boolean),
-      };
+      const backup = await api.settings.exportBackup();
       const url = URL.createObjectURL(
         new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' })
       );
@@ -159,32 +159,48 @@ export default function AdvancedTab({ draft, onResetAll, showToast, refreshSetti
     }
   };
 
+  const downloadSqlite = async () => {
+    setDownloadingSqlite(true);
+    try {
+      await api.settings.downloadSqliteBackup();
+      showToast('تم تحميل نسخة قاعدة البيانات SQLite كاملة');
+    } catch {
+      showToast(t('settings.actions.backupFailed'));
+    } finally {
+      setDownloadingSqlite(false);
+    }
+  };
+
   const handleRestoreFile = async (e) => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
 
-    setRestoring(true);
     setRestoreMsg('');
     try {
       const text = await file.text();
       const parsed = JSON.parse(text);
       const prodCount = Array.isArray(parsed.products) ? parsed.products.length : 0;
       const invCount = Array.isArray(parsed.invoices) ? parsed.invoices.length : 0;
-      if (
-        !window.confirm(
-          `سيتم استيراد ${number(prodCount)} منتج و${number(invCount)} فاتورة وتطبيق الإعدادات مع الحفاظ على حسابات الدخول. هل تريد المتابعة؟`
-        )
-      ) {
-        setRestoring(false);
-        return;
-      }
+      const custCount = Array.isArray(parsed.customers) ? parsed.customers.length : 0;
+      setPendingRestore({ parsed, prodCount, invCount, custCount });
+    } catch (err) {
+      setRestoreMsg(`خطأ في الاستعادة: ${err.message || 'تأكد من صحة ملف JSON'}`);
+    }
+  };
 
+  const confirmRestore = async () => {
+    if (!pendingRestore) return;
+    const { parsed } = pendingRestore;
+    setPendingRestore(null);
+    setRestoring(true);
+    setRestoreMsg('');
+    try {
       const res = await api.settings.restoreBackup(parsed);
       await refreshSettingsFromServer?.();
       await loadDiagnostics();
       setRestoreMsg(
-        `تمت الاستعادة بنجاح: ${number(res.restoredProducts)} منتج، و${number(res.restoredInvoices)} فاتورة جديدة.`
+        `تمت الاستعادة بنجاح: ${number(res.restoredProducts)} منتج، ${number(res.restoredInvoices)} فاتورة، و${number(res.restoredCustomers || 0)} زبون.`
       );
     } catch (err) {
       setRestoreMsg(`خطأ في الاستعادة: ${err.message || 'تأكد من صحة ملف JSON'}`);
@@ -354,6 +370,20 @@ export default function AdvancedTab({ draft, onResetAll, showToast, refreshSetti
             <Download className="h-4 w-4" strokeWidth={1.75} /> {t('settings.advanced.exportBackup')}
           </GlowButton>
 
+          <button
+            type="button"
+            disabled={downloadingSqlite}
+            onClick={downloadSqlite}
+            className={SECONDARY_BTN_CLS}
+          >
+            {downloadingSqlite ? (
+              <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} />
+            ) : (
+              <Database className="h-4 w-4" strokeWidth={1.75} />
+            )}
+            نسخة SQLite كاملة (.sqlite)
+          </button>
+
           <label className={`${SECONDARY_BTN_CLS} cursor-pointer`}>
             {restoring ? (
               <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} />
@@ -434,6 +464,82 @@ export default function AdvancedTab({ draft, onResetAll, showToast, refreshSetti
         </button>
       </div>
 
+      {/* Desktop / Electron Preferences */}
+      <div className={`${CARD_CLS} space-y-4 p-6`}>
+        <div className="flex items-center gap-2 border-b border-border pb-3">
+          <Monitor className="h-4 w-4 text-primary" strokeWidth={1.75} />
+          <h3 className="font-semibold text-foreground">تفضيلات تطبيق سطح المكتب (Electron)</h3>
+        </div>
+
+        <div className="space-y-3">
+          <label className="flex items-center justify-between gap-4 rounded-[var(--radius-control)] border border-border bg-muted/40 px-4 py-3.5 cursor-pointer">
+            <div className="flex items-start gap-3">
+              <Power className="mt-0.5 h-4 w-4 shrink-0 text-primary" strokeWidth={1.75} />
+              <div>
+                <p className="text-sm font-medium text-foreground">إبقاء الخادم نشطاً في صينية النظام (Tray) عند الإغلاق</p>
+                <p className="text-xs text-muted-foreground">يسمح للهواتف المتصلة عبر الشبكة بالبقاء على اتصال حتى عند تصغير النافذة</p>
+              </div>
+            </div>
+            <input
+              type="checkbox"
+              checked={draft.closeToTray !== false}
+              onChange={(e) => onUpdateSetting?.({ closeToTray: e.target.checked })}
+              className="h-4 w-4 accent-primary"
+            />
+          </label>
+
+          <label className="flex items-center justify-between gap-4 rounded-[var(--radius-control)] border border-border bg-muted/40 px-4 py-3.5 cursor-pointer">
+            <div className="flex items-start gap-3">
+              <Monitor className="mt-0.5 h-4 w-4 shrink-0 text-primary" strokeWidth={1.75} />
+              <div>
+                <p className="text-sm font-medium text-foreground">دعم شاشة الزبون الثانية (Secondary Display)</p>
+                <p className="text-xs text-muted-foreground">عرض سلة المشتريات والإجمالي تلقائياً على الشاشة الخارجية الموصولة بالحاسوب</p>
+              </div>
+            </div>
+            <input
+              type="checkbox"
+              checked={draft.enableCustomerDisplay !== false}
+              onChange={(e) => onUpdateSetting?.({ enableCustomerDisplay: e.target.checked })}
+              className="h-4 w-4 accent-primary"
+            />
+          </label>
+
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-[var(--radius-control)] border border-border bg-muted/40 px-4 py-3.5">
+            <div>
+              <p className="text-sm font-medium text-foreground">الاحتفاظ بالنسخ التلقائية الدورية لقاعدة SQLite</p>
+              <p className="text-xs text-muted-foreground">يتم أخذ نسخة احتياطية مضغوطة تلقائياً عند كل إغلاق للبرنامج</p>
+            </div>
+            <select
+              value={String(draft.autoBackupCount ?? 7)}
+              onChange={(e) => onUpdateSetting?.({ autoBackupCount: Number(e.target.value) })}
+              className={`${INPUT_CLS} w-36`}
+            >
+              <option value="3">آخر 3 نسخ</option>
+              <option value="7">آخر 7 نسخ</option>
+              <option value="14">آخر 14 نسخة</option>
+              <option value="30">آخر 30 نسخة</option>
+            </select>
+          </div>
+
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={() => {
+                if (window.electronApp?.openCustomerDisplay) {
+                  window.electronApp.openCustomerDisplay({ preview: true });
+                } else {
+                  window.open('/customer-display', '_blank', 'width=960,height=640');
+                }
+              }}
+              className={SECONDARY_BTN_CLS}
+            >
+              <Monitor className="h-4 w-4" strokeWidth={1.75} />
+              فتح / معاينة شاشة الزبون الثانية
+            </button>
+          </div>
+        </div>
+      </div>
+
       {/* System Runtime Info */}
       <div className={`${CARD_CLS} space-y-4 p-6`}>
         <div>
@@ -465,6 +571,19 @@ export default function AdvancedTab({ draft, onResetAll, showToast, refreshSetti
           {t('settings.advanced.printNote')}
         </p>
       </div>
+
+      <ConfirmDialog
+        open={!!pendingRestore}
+        title="استعادة النسخة الاحتياطية"
+        message={
+          pendingRestore
+            ? `سيتم استيراد ${number(pendingRestore.prodCount)} منتج، ${number(pendingRestore.invCount)} فاتورة، و${number(pendingRestore.custCount)} زبون وتطبيق الإعدادات مع الحفاظ على حسابات الدخول. هل تريد المتابعة؟`
+            : ''
+        }
+        confirmLabel="متابعة الاستعادة"
+        onCancel={() => setPendingRestore(null)}
+        onConfirm={confirmRestore}
+      />
     </div>
   );
 }

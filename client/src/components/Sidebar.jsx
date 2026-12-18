@@ -11,6 +11,8 @@ import {
   Search,
   BarChart3,
   Store,
+  Truck,
+  Users,
   X,
 } from 'lucide-react';
 import {
@@ -48,6 +50,16 @@ const MANAGEMENT_ITEMS = [
       { to: '/products?filter=low', tKey: 'sidebar.sub.lowStock', match: (p, qs) => p === '/products' && qs.get('filter') === 'low' },
       { to: '/products?filter=frozen', tKey: 'sidebar.sub.frozenProducts', match: (p, qs) => p === '/products' && qs.get('filter') === 'frozen' },
     ],
+  },
+  {
+    base: '/customers',
+    tKey: 'sidebar.customers',
+    icon: Users,
+  },
+  {
+    base: '/suppliers',
+    tKey: 'sidebar.suppliers',
+    icon: Truck,
   },
   {
     base: '/reports',
@@ -97,9 +109,9 @@ export default function Sidebar() {
   }, [pathname]);
 
   return (
-    <AnimatedSidebar
+      <AnimatedSidebar
       ariaLabel={storeTitle}
-      side="right"
+      side={settings.language === 'ar' ? 'right' : 'left'}
       variant="sidebar"
       collapsible="offcanvas"
       className="min-h-0"
@@ -184,6 +196,19 @@ export default function Sidebar() {
               {MANAGEMENT_ITEMS.map(({ base, tKey, icon: Icon, children }) => {
                 const isGroupActive = matchRoute(pathname, base);
                 const isOpen = openSection === base;
+                if (!children) {
+                  return (
+                    <AnimatedSidebarMenuItem key={base}>
+                      <AnimatedSidebarMenuButton
+                        icon={<Icon className="size-4" strokeWidth={1.75} />}
+                        isActive={isGroupActive}
+                        onSelect={() => navigate(base)}
+                      >
+                        {t(tKey)}
+                      </AnimatedSidebarMenuButton>
+                    </AnimatedSidebarMenuItem>
+                  );
+                }
                 return (
                   <AnimatedSidebarMenuItem key={base}>
                     <AnimatedSidebarMenuButton

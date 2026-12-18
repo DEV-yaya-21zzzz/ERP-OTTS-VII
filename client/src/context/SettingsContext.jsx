@@ -1,11 +1,19 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { api } from '../lib/api';
+import { setAppLanguage } from '../i18n';
 
 const STORAGE_KEY = 'erp-otts:settings';
 const TOKEN_KEY = 'erp-otts:auth-token';
-const THEME_VERSION_KEY = 'erp-otts:theme-v2';
+const THEME_VERSION_KEY = 'erp-otts:theme-v3';
 
 export const PALETTE_OPTIONS = [
+  {
+    id: 'apple',
+    name: 'Apple Gallery (القياسي)',
+    subtitle: 'معرض أبيض #f5f5f7 وأزرق التفاعل #0066cc مع وضع ليلي أسود خالص',
+    light: { bg: '#f5f5f7', card: '#ffffff', primary: '#0066cc', secondary: '#1d1d1f' },
+    dark: { bg: '#000000', card: '#272729', primary: '#2997ff', secondary: '#cccccc' },
+  },
   {
     id: 'royal',
     name: 'الملكي الكلاسيكي',
@@ -31,9 +39,10 @@ export const PALETTE_OPTIONS = [
 
 export const SETTINGS_DEFAULTS = {
   theme: 'light',
-  palette: 'royal',
-  radius: 'medium',
+  palette: 'apple',
+  radius: 'pill',
   fontScale: 'md',
+  language: 'ar',
   storeName: 'ERP-OTTS',
   storeLogo: '',
   address: '',
@@ -44,20 +53,36 @@ export const SETTINGS_DEFAULTS = {
   rc: '',
   nis: '',
   ai: '',
+  legalForm: '',
+  capitalSocial: '',
   email: '',
   website: '',
   receiptFooter: '',
   currency: 'dzd-ar',
   lowStockThreshold: 5,
+  expiryWarningDays: 30,
   invoicePrefix: 'INV',
+  taxRegime: 'reel',
   taxRate: 0,
+  enableTimbreFiscal: false,
+  invoiceDocLang: 'ar',
   barcodeSound: true,
   maxDiscountPercent: 100,
   quickDirectSale: false,
+  allowNegativeStock: false,
+  requireOpenShift: false,
+  showQuickServicesBar: true,
+  enableCustomerCredit: true,
+  loyaltyPointsPerDzd: 100,
   sidebarCollapsedDefault: false,
   showStatusIndicator: true,
   lowStockAlerts: true,
   compactCards: false,
+  closeToTray: true,
+  enableCustomerDisplay: true,
+  autoBackupCount: 7,
+  invoicesFolder: '',
+  invoicesFolderConfigured: false,
 };
 
 function loadSettings() {
@@ -71,8 +96,9 @@ function loadSettings() {
         ...SETTINGS_DEFAULTS,
         ...parsed,
         theme: 'light',
-        palette: 'royal',
-        currency: 'dzd-ar',
+        palette: 'apple',
+        radius: 'pill',
+        currency: parsed.currency || 'dzd-ar',
       };
     }
     return { ...SETTINGS_DEFAULTS, ...parsed };
@@ -83,8 +109,8 @@ function loadSettings() {
 
 function applySettings(s) {
   const theme = s.theme === 'dark' ? 'dark' : 'light';
-  const palette = PALETTE_OPTIONS.some((p) => p.id === s.palette) ? s.palette : 'royal';
-  const radius = ['sharp', 'medium', 'pill'].includes(s.radius) ? s.radius : 'medium';
+  const palette = ['apple', 'royal', 'emerald', 'petrol'].includes(s.palette) ? s.palette : 'apple';
+  const radius = ['sharp', 'medium', 'pill'].includes(s.radius) ? s.radius : 'pill';
   const fontScale = ['sm', 'md', 'lg'].includes(s.fontScale) ? s.fontScale : 'md';
 
   const root = document.documentElement;
@@ -92,6 +118,7 @@ function applySettings(s) {
   root.dataset.palette = palette;
   root.dataset.radius = radius;
   root.dataset.fontScale = fontScale;
+  setAppLanguage(s.language || 'ar');
 
   const activePalette = PALETTE_OPTIONS.find((p) => p.id === palette) || PALETTE_OPTIONS[0];
   const metaTheme = document.querySelector('meta[name="theme-color"]');
@@ -113,6 +140,8 @@ function mapStoreToLocal(store) {
     rc: store.rc || '',
     nis: store.nis || '',
     ai: store.ai || '',
+    legalForm: store.legal_form || '',
+    capitalSocial: store.capital_social || '',
     email: store.email || '',
     website: store.website || '',
     receiptFooter: store.receipt_footer || '',
@@ -169,34 +198,45 @@ export function SettingsProvider({ children }) {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
       } catch {
-        /* storage unavailable — keep in-memory */
+        /* storage unavailable */
       }
       return next;
     });
 
     const token = localStorage.getItem(TOKEN_KEY);
     if (syncServer && token && nextSnapshot) {
-      try {
-        await api.settings.update({
-          theme: nextSnapshot.theme,
-          palette: nextSnapshot.palette,
-          radius: nextSnapshot.radius,
-          fontScale: nextSnapshot.fontScale,
-          currency: nextSnapshot.currency,
-          lowStockThreshold: nextSnapshot.lowStockThreshold,
-          invoicePrefix: nextSnapshot.invoicePrefix,
-          taxRate: nextSnapshot.taxRate,
-          barcodeSound: nextSnapshot.barcodeSound,
-          maxDiscountPercent: nextSnapshot.maxDiscountPercent,
-          quickDirectSale: nextSnapshot.quickDirectSale,
-          sidebarCollapsedDefault: nextSnapshot.sidebarCollapsedDefault,
-          showStatusIndicator: nextSnapshot.showStatusIndicator,
-          lowStockAlerts: nextSnapshot.lowStockAlerts,
-          compactCards: nextSnapshot.compactCards,
-        });
-      } catch {
-        /* localStorage already persisted even if user is non-admin cashier */
-      }
+      await api.settings.update({
+        theme: nextSnapshot.theme,
+        palette: nextSnapshot.palette,
+        radius: nextSnapshot.radius,
+        fontScale: nextSnapshot.fontScale,
+        language: nextSnapshot.language,
+        currency: nextSnapshot.currency,
+        lowStockThreshold: nextSnapshot.lowStockThreshold,
+        expiryWarningDays: nextSnapshot.expiryWarningDays,
+        invoicePrefix: nextSnapshot.invoicePrefix,
+        taxRegime: nextSnapshot.taxRegime,
+        taxRate: nextSnapshot.taxRate,
+        enableTimbreFiscal: nextSnapshot.enableTimbreFiscal,
+        invoiceDocLang: nextSnapshot.invoiceDocLang,
+        barcodeSound: nextSnapshot.barcodeSound,
+        maxDiscountPercent: nextSnapshot.maxDiscountPercent,
+        quickDirectSale: nextSnapshot.quickDirectSale,
+        allowNegativeStock: nextSnapshot.allowNegativeStock,
+        requireOpenShift: nextSnapshot.requireOpenShift,
+        showQuickServicesBar: nextSnapshot.showQuickServicesBar,
+        enableCustomerCredit: nextSnapshot.enableCustomerCredit,
+        loyaltyPointsPerDzd: nextSnapshot.loyaltyPointsPerDzd,
+        sidebarCollapsedDefault: nextSnapshot.sidebarCollapsedDefault,
+        showStatusIndicator: nextSnapshot.showStatusIndicator,
+        lowStockAlerts: nextSnapshot.lowStockAlerts,
+        compactCards: nextSnapshot.compactCards,
+        closeToTray: nextSnapshot.closeToTray,
+        enableCustomerDisplay: nextSnapshot.enableCustomerDisplay,
+        autoBackupCount: nextSnapshot.autoBackupCount,
+        invoicesFolder: nextSnapshot.invoicesFolder || '',
+        invoicesFolderConfigured: Boolean(nextSnapshot.invoicesFolderConfigured),
+      });
     }
   };
 

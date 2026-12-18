@@ -234,6 +234,20 @@ export default function StoreTab({ draft, setDraft, t }) {
             onChange={set('ai')}
             placeholder={t('settings.storeProfile.aiPlaceholder')}
           />
+          <Field
+            icon={Building2}
+            label="الشكل القانوني (Forme juridique)"
+            value={draft.legalForm || ''}
+            onChange={set('legalForm')}
+            placeholder="مثال: Ets / EURL / SARL"
+          />
+          <Field
+            icon={FileDigit}
+            label="رأس المال الاجتماعي (Capital social)"
+            value={draft.capitalSocial || ''}
+            onChange={set('capitalSocial')}
+            placeholder="مثال: 100,000 دج"
+          />
         </div>
       </div>
 

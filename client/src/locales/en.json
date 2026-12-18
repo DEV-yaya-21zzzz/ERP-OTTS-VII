@@ -6,6 +6,8 @@
     "dashboard": "Dashboard",
     "products": "Products",
     "quickPos": "Quick POS",
+    "customers": "Customers & Credit",
+    "suppliers": "Suppliers & Purchases",
     "invoicesReports": "Invoices & Reports",
     "settings": "Settings",
     "tagline": "Inventory & Billing",
@@ -37,11 +39,18 @@
       "dashboard": "Dashboard",
       "products": "Product Management",
       "quickPos": "Quick POS",
+      "customers": "Customers & Credit",
+      "suppliers": "Suppliers & Purchases",
       "invoicesReports": "Invoices & Reports",
       "settings": "Settings"
     },
     "toggleTheme": "Toggle theme",
-    "toggleLanguage": "Switch language"
+    "toggleLanguage": "Switch language",
+    "quickSearch": "Quick search",
+    "connectedSqlite": "Online · SQLite",
+    "disconnected": "Offline",
+    "lightLabel": "Light",
+    "darkLabel": "Dark"
   },
   "dashboard": {
     "periods": {
@@ -61,7 +70,12 @@
       "unitsInStock": "units in stock",
       "lowStock": "Low Stock Alerts",
       "outOfStockCount": "out of stock",
-      "allHealthy": "All levels healthy"
+      "allHealthy": "All levels healthy",
+      "expensesPeriod": "Operating Expenses (Period)",
+      "codPending": "Pending COD Parcels",
+      "parcels": "parcels",
+      "expiryLossAlerts": "Expiring / Below-Cost Alerts",
+      "alertCount": "alerts"
     },
     "charts": {
       "salesTrendTitle": "Revenue & Profit Trend",
@@ -138,9 +152,10 @@
       "advanced": "Backup, reset and system information"
     },
     "language": {
-      "label": "Language",
-      "description": "Interface language and layout direction (RTL)",
+      "label": "System Language",
+      "description": "Interface language and direction (RTL / LTR)",
       "english": "English",
+      "french": "Français",
       "arabic": "العربية"
     },
     "storeProfile": {
@@ -161,9 +176,16 @@
       "taxIdPlaceholder": "NIF / RC / NIS"
     },
     "appearance": {
+      "palette": "Color Theme (Supports Light & Dark)",
       "theme": "Theme",
       "darkMode": "Dark Mode",
       "lightMode": "Light Mode",
+      "radius": "Card & Control Radius",
+      "fontScale": "Interface Font Scale",
+      "sidebarCollapsed": "Start with collapsed sidebar",
+      "sidebarCollapsedDesc": "Gives extra screen room for POS by default",
+      "showStatusIndicator": "Show server status indicator",
+      "showStatusIndicatorDesc": "Display SQLite connection badge in the header",
       "lowStockAlerts": "Low stock alerts",
       "lowStockAlertsDesc": "Show a banner when stock drops below the threshold",
       "compactCards": "Compact product cards",
@@ -171,13 +193,20 @@
     },
     "general": {
       "currencyFormat": "Currency Format",
-      "lowStockThreshold": "Low Stock Threshold",
-      "invoicePrefix": "Invoice Number Prefix"
+      "lowStockThreshold": "Default Low Stock Threshold",
+      "invoicePrefix": "Invoice Number Prefix",
+      "taxRate": "VAT Rate (TVA %)",
+      "maxDiscount": "Max POS Discount (%)",
+      "barcodeSound": "Barcode scan beep",
+      "barcodeSoundDesc": "Play a subtle tone on barcode match",
+      "quickDirectSale": "Instant Direct Sale",
+      "quickDirectSaleDesc": "Complete checkout immediately unless delivery details are provided"
     },
     "advanced": {
       "backupRestore": "Backup & Restore",
-      "backupDesc": "Export all products, invoices and settings as a JSON file.",
-      "exportBackup": "Export Backup",
+      "backupDesc": "Export or restore full catalog, customers, invoices, and settings.",
+      "exportBackup": "Export JSON Backup",
+      "importBackup": "Import JSON Backup",
       "dangerZone": "Danger Zone",
       "dangerDesc": "Reset appearance and store settings to defaults.",
       "resetSettings": "Reset Settings",
@@ -203,10 +232,21 @@
       "networkPort": "TCP Port",
       "paperSize": "Default Paper Format",
       "papers": {
-        "thermal_80": "Thermal 80mm",
-        "thermal_58": "Thermal 58mm",
-        "a4": "A4 Standard"
+        "thermal_80": "80mm",
+        "thermal_58": "58mm",
+        "a4": "A4",
+        "a5": "A5",
+        "a6": "A6",
+        "letter": "Letter"
       },
+      "invoicesFolder": "Invoices folder",
+      "invoicesFolderDesc": "Shared with the print dialog for organized customer and Quick POS exports.",
+      "chooseFolder": "Choose folder",
+      "changeFolder": "Change",
+      "useDefaultFolder": "Use default",
+      "outsideProfileConfirm": "This folder is outside your user profile folders. Use it anyway?",
+      "confirmContinue": "Confirm",
+      "cancelAction": "Cancel",
       "copies": "Copies",
       "cutPaper": "Auto-cut paper after receipt",
       "cutPaperDesc": "Sends ESC/POS partial cut command (GS V)",
@@ -220,7 +260,44 @@
       "clearCompleted": "Clear Completed",
       "emptyQueue": "No print jobs recorded yet",
       "retry": "Retry",
-      "downloadPdf": "Download PDF"
+      "downloadPdf": "Download PDF",
+      "dialog": {
+        "options": "Options",
+        "close": "Close",
+        "printer": "Printer",
+        "defaultPrinter": "System Default",
+        "refreshPrinters": "Refresh printers",
+        "paperSize": "Paper size",
+        "orientation": "Orientation",
+        "portrait": "Portrait",
+        "landscape": "Landscape",
+        "copies": "Copies",
+        "margins": "Margins",
+        "marginsDefault": "Default",
+        "marginsNone": "None",
+        "marginsCustom": "Custom",
+        "marginTop": "Top (mm)",
+        "marginRight": "Right (mm)",
+        "marginBottom": "Bottom (mm)",
+        "marginLeft": "Left (mm)",
+        "scale": "Scale",
+        "scaleFit": "Fit to page",
+        "scale100": "100%",
+        "scaleCustom": "Custom (%)",
+        "saveLocation": "Save location",
+        "change": "Change",
+        "finalFile": "File:",
+        "downloadImage": "Download image",
+        "downloadPdf": "Download as PDF",
+        "cancel": "Cancel",
+        "print": "Print",
+        "showInFolder": "Show in folder",
+        "savedToFolder": "Saved to:",
+        "fallbackUsed": "Selected folder unavailable; saved cleanly to default folder.",
+        "fileConflict": "File already exists and will not be overwritten:",
+        "setupTitle": "Choose Invoices Folder",
+        "setupDesc": "Pick where organized PDF and image invoices are stored, or keep the default folder."
+      }
     },
     "actions": {
       "saving": "Saving…",

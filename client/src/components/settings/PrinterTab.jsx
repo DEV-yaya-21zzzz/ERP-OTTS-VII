@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   Download,
+  FolderOpen,
   Loader2,
   Printer,
   RefreshCw,
@@ -10,6 +11,12 @@ import {
 } from 'lucide-react';
 import { api } from '../../lib/api';
 import { number } from '../../lib/format';
+import { useSettings } from '../../context/SettingsContext';
+import {
+  middleEllipsis,
+  pickInvoicesDirectory,
+  resolveDefaultInvoicesPath,
+} from '../../lib/invoicesFolder';
 import {
   ALERT_ERROR_CLS,
   BADGE_DANGER_CLS,
@@ -59,6 +66,9 @@ function Toggle({ label, description, checked, onChange }) {
 }
 
 export default function PrinterTab({ t, showToast }) {
+  const { settings, persist } = useSettings();
+  const [defaultFolder, setDefaultFolder] = useState('');
+  const [pendingOutsideFolder, setPendingOutsideFolder] = useState('');
   const [config, setConfig] = useState({
     engine: 'pdf',
     printer_name: '',
@@ -76,6 +86,35 @@ export default function PrinterTab({ t, showToast }) {
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    resolveDefaultInvoicesPath().then((p) => {
+      if (active) setDefaultFolder(p);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const chooseInvoicesFolder = async () => {
+    const res = await pickInvoicesDirectory(settings.invoicesFolder || defaultFolder);
+    if (res?.unsupportedNativePicker) {
+      const next = window.prompt(t('settings.printer.invoicesFolder'), settings.invoicesFolder || defaultFolder);
+      if (next !== null && next.trim()) {
+        await persist({ invoicesFolder: next.trim(), invoicesFolderConfigured: true });
+        showToast?.(t('settings.printer.saved'));
+      }
+      return;
+    }
+    if (!res || res.canceled || !res.path) return;
+    if (res.outsideProfile) {
+      setPendingOutsideFolder(res.path);
+      return;
+    }
+    await persist({ invoicesFolder: res.path, invoicesFolderConfigured: true });
+    showToast?.(t('settings.printer.saved'));
+  };
 
   const refreshAll = async () => {
     setLoadingPrinters(true);
@@ -217,6 +256,9 @@ export default function PrinterTab({ t, showToast }) {
               <option value="thermal_80">{t('settings.printer.papers.thermal_80')}</option>
               <option value="thermal_58">{t('settings.printer.papers.thermal_58')}</option>
               <option value="a4">{t('settings.printer.papers.a4')}</option>
+              <option value="a5">{t('settings.printer.papers.a5')}</option>
+              <option value="a6">{t('settings.printer.papers.a6')}</option>
+              <option value="letter">{t('settings.printer.papers.letter')}</option>
             </select>
           </div>
         </div>
@@ -286,6 +328,66 @@ export default function PrinterTab({ t, showToast }) {
             onChange={(e) => setConfig({ ...config, copies: Number(e.target.value) || 1 })}
             className={`${INPUT_CLS} num-tabular`}
           />
+        </div>
+
+        <div className="space-y-2 rounded-[var(--radius-control)] border border-border bg-muted/25 p-4">
+          <label className={LABEL_CLS}>{t('settings.printer.invoicesFolder')}</label>
+          <p className="text-xs text-muted-foreground">{t('settings.printer.invoicesFolderDesc')}</p>
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            <div
+              title={settings.invoicesFolder || defaultFolder}
+              dir="ltr"
+              className="flex h-11 min-w-0 flex-1 items-center rounded-[10px] border border-input bg-card px-3.5 font-mono text-xs text-foreground"
+            >
+              <span className="truncate">
+                {middleEllipsis(settings.invoicesFolder || defaultFolder || 'Documents\\ERP-OTTS\\Invoices', 48)}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={chooseInvoicesFolder}
+              className={SECONDARY_BTN_CLS}
+            >
+              <FolderOpen className="h-4 w-4" strokeWidth={1.75} />
+              {t('settings.printer.changeFolder')}
+            </button>
+            <button
+              type="button"
+              onClick={async () => {
+                await persist({ invoicesFolder: defaultFolder || '', invoicesFolderConfigured: true });
+                setPendingOutsideFolder('');
+                showToast?.(t('settings.printer.saved'));
+              }}
+              className={SECONDARY_BTN_CLS}
+            >
+              {t('settings.printer.useDefaultFolder')}
+            </button>
+          </div>
+          {pendingOutsideFolder && (
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--warning-border)] bg-[var(--warning-soft)] px-3 py-2 text-xs text-warning">
+              <span>{t('settings.printer.outsideProfileConfirm')}</span>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPendingOutsideFolder('')}
+                  className={`${SECONDARY_BTN_CLS} min-h-8 px-3 py-1 text-xs`}
+                >
+                  {t('settings.printer.cancelAction')}
+                </button>
+                <GlowButton
+                  onClick={async () => {
+                    const target = pendingOutsideFolder;
+                    setPendingOutsideFolder('');
+                    await persist({ invoicesFolder: target, invoicesFolderConfigured: true });
+                    showToast?.(t('settings.printer.saved'));
+                  }}
+                  className="min-h-8 px-3 py-1 text-xs"
+                >
+                  {t('settings.printer.confirmContinue')}
+                </GlowButton>
+              </div>
+            </div>
+          )}
         </div>
 
         {isEscPos && (

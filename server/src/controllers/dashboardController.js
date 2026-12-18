@@ -1,7 +1,15 @@
-const db = require('../db');
+'use strict';
 
-function toIsoDate(date) {
-  return date.toISOString().slice(0, 10);
+const db = require('../db');
+const { roundMoney, sanitizeAppSettings, toLocalIsoDate, toLocalMonthPrefix } = require('../utils/fiscal');
+
+function getAppConfig() {
+  try {
+    const row = db.prepare("SELECT config_json FROM app_settings WHERE id = 'default'").get();
+    return sanitizeAppSettings(row ? JSON.parse(row.config_json || '{}') : {});
+  } catch {
+    return sanitizeAppSettings({});
+  }
 }
 
 function buildDailyBuckets(fromDate, toDate, rowsByKey) {
@@ -10,16 +18,16 @@ function buildDailyBuckets(fromDate, toDate, rowsByKey) {
   const end = new Date(`${toDate}T00:00:00Z`);
 
   while (cursor <= end) {
-    const key = toIsoDate(cursor);
+    const key = cursor.toISOString().slice(0, 10);
     const hit = rowsByKey.get(key);
     const sell = Number(hit?.sell) || 0;
     const buy = Number(hit?.buy) || 0;
     result.push({
       key,
       label: key.slice(5),
-      revenue: Math.round(sell * 100) / 100,
-      cost: Math.round(buy * 100) / 100,
-      profit: Math.round((sell - buy) * 100) / 100,
+      revenue: roundMoney(sell),
+      cost: roundMoney(buy),
+      profit: roundMoney(sell - buy),
       invoices: Number(hit?.invoices) || 0,
     });
     cursor.setUTCDate(cursor.getUTCDate() + 1);
@@ -37,9 +45,9 @@ function buildHourlyBuckets(rowsByKey) {
     result.push({
       key,
       label: `${key}:00`,
-      revenue: Math.round(sell * 100) / 100,
-      cost: Math.round(buy * 100) / 100,
-      profit: Math.round((sell - buy) * 100) / 100,
+      revenue: roundMoney(sell),
+      cost: roundMoney(buy),
+      profit: roundMoney(sell - buy),
       invoices: Number(hit?.invoices) || 0,
     });
   }
@@ -48,12 +56,13 @@ function buildHourlyBuckets(rowsByKey) {
 
 exports.stats = (req, res) => {
   const period = req.query.period || 'today';
+  const cfg = getAppConfig();
   const now = new Date();
-  const today = toIsoDate(now);
-  const monthStart = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}-01`;
+  const today = toLocalIsoDate(now);
+  const monthStart = `${toLocalMonthPrefix(now)}-01`;
   const weekStartDate = new Date(now);
-  weekStartDate.setUTCDate(weekStartDate.getUTCDate() - 6);
-  const weekStart = toIsoDate(weekStartDate);
+  weekStartDate.setDate(weekStartDate.getDate() - 6);
+  const weekStart = toLocalIsoDate(weekStartDate);
 
   const from =
     period === 'month' ? monthStart : period === '7d' ? weekStart : today;
@@ -72,28 +81,35 @@ exports.stats = (req, res) => {
     .prepare(
       `SELECT COUNT(*) AS invoices,
               COALESCE(SUM(total_sell_amount), 0) AS sell,
-              COALESCE(SUM(total_buy_amount), 0) AS buy
+              COALESCE(SUM(total_buy_amount), 0) AS buy,
+              COALESCE(SUM(tax_amount), 0) AS tax,
+              COALESCE(SUM(timbre_amount), 0) AS timbre,
+              COALESCE(SUM(delivery_fee), 0) AS delivery
        FROM invoices WHERE created_at >= ? AND created_at <= ?`
     )
     .get(fromTs, toTs);
 
+  const fallbackThreshold = Number(cfg.lowStockThreshold) || 5;
   const lowStock = db
     .prepare(
       `SELECT id, name, category, image_url, stock_quantity, min_stock, sell_price, buy_price
-       FROM products WHERE is_frozen = 0 AND is_service = 0 AND stock_quantity <= min_stock
+       FROM products
+       WHERE is_frozen = 0 AND is_service = 0
+         AND stock_quantity <= (CASE WHEN min_stock > 0 THEN min_stock ELSE ? END)
        ORDER BY stock_quantity ASC`
     )
-    .all();
+    .all(fallbackThreshold);
 
   const hotProducts = db
     .prepare(
-      `SELECT p.id, p.name, p.category, p.image_url, p.sell_price, p.buy_price, p.stock_quantity,
+      `SELECT p.id, COALESCE(p.name, ii.product_name, 'عنصر محذوف') AS name, p.category, p.image_url,
+              p.sell_price, p.buy_price, p.stock_quantity,
               SUM(ii.quantity) AS sold_qty, SUM(ii.quantity * ii.unit_sell_price) AS revenue
        FROM invoice_items ii
        LEFT JOIN products p ON p.id = ii.product_id
        JOIN invoices i ON i.id = ii.invoice_id
-       WHERE i.created_at >= datetime('now', '-30 days')
-       GROUP BY p.id
+       WHERE i.doc_type = 'sale' AND i.created_at >= datetime('now', 'localtime', '-30 days')
+       GROUP BY COALESCE(p.id, ii.product_name)
        ORDER BY sold_qty DESC
        LIMIT 10`
     )
@@ -103,7 +119,7 @@ exports.stats = (req, res) => {
     .prepare(
       `SELECT product_id, SUM(quantity) AS qty FROM invoice_items ii
        JOIN invoices i ON i.id = ii.invoice_id
-       WHERE i.created_at >= datetime('now', '-30 days')
+       WHERE i.doc_type = 'sale' AND i.created_at >= datetime('now', 'localtime', '-30 days')
        GROUP BY product_id`
     )
     .all();
@@ -143,7 +159,7 @@ exports.stats = (req, res) => {
 
   const categoryBreakdown = db
     .prepare(
-      `SELECT COALESCE(NULLIF(TRIM(p.category), ''), 'Uncategorized') AS category,
+      `SELECT COALESCE(NULLIF(TRIM(p.category), ''), 'غير مصنف') AS category,
               COALESCE(SUM(ii.quantity), 0) AS units,
               COALESCE(SUM(ii.quantity * ii.unit_sell_price), 0) AS revenue,
               COALESCE(SUM(ii.quantity * (ii.unit_sell_price - ii.unit_buy_price)), 0) AS profit
@@ -159,33 +175,92 @@ exports.stats = (req, res) => {
     .map((c) => ({
       category: c.category,
       units: Number(c.units) || 0,
-      revenue: Math.round((Number(c.revenue) || 0) * 100) / 100,
-      profit: Math.round((Number(c.profit) || 0) * 100) / 100,
+      revenue: roundMoney(c.revenue),
+      profit: roundMoney(c.profit),
     }));
 
   const inventoryHealth = { healthy: 0, low: 0, outOfStock: 0, services: 0, bundles: 0 };
   for (const p of allProducts) {
+    const threshold = (p.min_stock || 0) > 0 ? p.min_stock : fallbackThreshold;
     if (p.is_service) {
       inventoryHealth.services += 1;
     } else if (p.is_bundle) {
       inventoryHealth.bundles += 1;
     } else if ((p.stock_quantity || 0) <= 0) {
       inventoryHealth.outOfStock += 1;
-    } else if ((p.stock_quantity || 0) <= (p.min_stock || 0)) {
+    } else if ((p.stock_quantity || 0) <= threshold) {
       inventoryHealth.low += 1;
     } else {
       inventoryHealth.healthy += 1;
     }
   }
 
+  // Previous-period comparison delta
+  const prevEnd = new Date(`${from}T00:00:00`);
+  prevEnd.setDate(prevEnd.getDate() - 1);
+  const daysSpan = period === 'month' ? 30 : period === '7d' ? 7 : 1;
+  const prevStart = new Date(prevEnd);
+  prevStart.setDate(prevStart.getDate() - (daysSpan - 1));
+  const prevSales = db
+    .prepare(
+      `SELECT COALESCE(SUM(total_sell_amount), 0) AS sell,
+              COALESCE(SUM(total_buy_amount), 0) AS buy
+       FROM invoices WHERE created_at >= ? AND created_at <= ?`
+    )
+    .get(`${toLocalIsoDate(prevStart)} 00:00:00`, `${toLocalIsoDate(prevEnd)} 23:59:59`);
+
+  const curSell = roundMoney(sales.sell);
+  const curProfit = roundMoney((sales.sell || 0) - (sales.buy || 0));
+  const prevSell = roundMoney(prevSales?.sell);
+  const prevProfit = roundMoney((prevSales?.sell || 0) - (prevSales?.buy || 0));
+  const calcDeltaPct = (cur, prev) => {
+    if (!prev || Math.abs(prev) < 0.01) return cur > 0 ? 100 : 0;
+    return Math.round(((cur - prev) / Math.abs(prev)) * 1000) / 10;
+  };
+
+  const expensesRow = db
+    .prepare('SELECT COALESCE(SUM(amount), 0) AS total FROM expenses WHERE expense_date >= ? AND expense_date <= ?')
+    .get(from, today);
+
+  const codPending = db
+    .prepare(
+      `SELECT COUNT(*) AS cnt, COALESCE(SUM(total_sell_amount + tax_amount + COALESCE(delivery_fee, 0)), 0) AS total
+       FROM invoices
+       WHERE delivery_status IN ('pending', 'shipped') AND cod_settled_at IS NULL`
+    )
+    .get();
+
+  const lossAlerts = allProducts
+    .filter((p) => Number(p.buy_price) > 0 && Number(p.sell_price) < Number(p.buy_price))
+    .slice(0, 8);
+
+  const warnDate = new Date(now);
+  warnDate.setDate(warnDate.getDate() + (Number(cfg.expiryWarningDays) || 30));
+  const expiringCount = db
+    .prepare(
+      `SELECT COUNT(*) AS c FROM products
+       WHERE is_frozen = 0 AND expiry_date IS NOT NULL AND expiry_date != '' AND expiry_date <= ?`
+    )
+    .get(toLocalIsoDate(warnDate)).c;
+
   res.json({
     period,
     invoiceCount: sales.invoices || 0,
     totalProducts,
     totalStock,
-    total_sell: sales.sell,
-    total_buy: sales.buy,
-    profit: sales.sell - sales.buy,
+    total_sell: curSell,
+    total_buy: roundMoney(sales.buy),
+    total_tax: roundMoney(sales.tax),
+    total_timbre: roundMoney(sales.timbre),
+    total_delivery: roundMoney(sales.delivery),
+    profit: curProfit,
+    sell_delta_pct: calcDeltaPct(curSell, prevSell),
+    profit_delta_pct: calcDeltaPct(curProfit, prevProfit),
+    expenses_total: roundMoney(expensesRow?.total || 0),
+    cod_pending_count: Number(codPending?.cnt) || 0,
+    cod_pending_total: roundMoney(codPending?.total || 0),
+    lossAlerts,
+    expiringCount: Number(expiringCount) || 0,
     lowStock,
     hotProducts,
     stagnantProducts,
@@ -196,7 +271,7 @@ exports.stats = (req, res) => {
 };
 
 exports.zreport = (req, res) => {
-  const date = req.query.date || new Date().toISOString().slice(0, 10);
+  const date = req.query.date || toLocalIsoDate();
 
   const invoices = db
     .prepare(
@@ -211,33 +286,95 @@ exports.zreport = (req, res) => {
     card: { count: 0, total: 0, received: 0, change: 0 },
     baridimob: { count: 0, total: 0, received: 0, change: 0 },
     cheque: { count: 0, total: 0, received: 0, change: 0 },
+    credit: { count: 0, total: 0, received: 0, change: 0 },
   };
 
-  const totals = { sell: 0, buy: 0, discount: 0, delivery: 0, items: 0, invoices: invoices.length };
+  const totals = {
+    sell: 0,
+    buy: 0,
+    discount: 0,
+    tax: 0,
+    timbre: 0,
+    delivery: 0,
+    credit: 0,
+    returns: 0,
+    items: 0,
+    invoices: invoices.length,
+    collected: 0,
+    debtCash: 0,
+  };
 
   for (const inv of invoices) {
-    const m = methods[inv.payment_method] || methods.cash;
-    m.count += 1;
-    m.total += Number(inv.total_sell_amount) || 0;
-    m.received += Number(inv.amount_received) || 0;
-    m.change += Number(inv.change_due) || 0;
-    totals.sell += Number(inv.total_sell_amount) || 0;
-    totals.buy += Number(inv.total_buy_amount) || 0;
-    totals.discount += Number(inv.discount_amount) || 0;
-    totals.delivery += Number(inv.delivery_fee) || 0;
+    const invSell = Number(inv.total_sell_amount) || 0;
+    const invTax = Number(inv.tax_amount) || 0;
+    const invTimbre = Number(inv.timbre_amount) || 0;
+    const invDel = Number(inv.delivery_fee) || 0;
+    const invTotal = roundMoney(invSell + invTax + invTimbre + invDel);
+    const invCredit = Number(inv.credit_amount) || 0;
+    const paidPart = roundMoney(invTotal - invCredit);
+
+    if (inv.doc_type === 'return') {
+      totals.returns = roundMoney(totals.returns + Math.abs(invTotal));
+    }
+
+    const mKey = methods[inv.payment_method] ? inv.payment_method : 'cash';
+    methods[mKey].count += 1;
+    methods[mKey].total = roundMoney(methods[mKey].total + paidPart);
+    methods[mKey].received = roundMoney(methods[mKey].received + (Number(inv.amount_received) || 0));
+    methods[mKey].change = roundMoney(methods[mKey].change + (Number(inv.change_due) || 0));
+
+    if (invCredit !== 0) {
+      methods.credit.total = roundMoney(methods.credit.total + invCredit);
+      if (mKey !== 'credit') methods.credit.count += 1;
+    }
+
+    totals.sell = roundMoney(totals.sell + invSell);
+    totals.buy = roundMoney(totals.buy + (Number(inv.total_buy_amount) || 0));
+    totals.discount = roundMoney(totals.discount + (Number(inv.discount_amount) || 0));
+    totals.tax = roundMoney(totals.tax + invTax);
+    totals.timbre = roundMoney(totals.timbre + invTimbre);
+    totals.delivery = roundMoney(totals.delivery + invDel);
+    totals.credit = roundMoney(totals.credit + invCredit);
+    totals.collected = roundMoney(totals.collected + paidPart);
   }
+
+  const debtCash = db
+    .prepare(
+      `SELECT COALESCE(SUM(amount), 0) AS total
+       FROM customer_payments
+       WHERE payment_method = 'cash' AND created_at >= ? AND created_at <= ?`
+    )
+    .get(`${date} 00:00:00`, `${date} 23:59:59`).total;
+  totals.debtCash = roundMoney(debtCash || 0);
 
   const itemRows = db
     .prepare(
-      `SELECT COUNT(*) AS c FROM invoice_items ii
+      `SELECT COALESCE(SUM(ii.quantity), 0) AS c FROM invoice_items ii
        JOIN invoices i ON i.id = ii.invoice_id
        WHERE i.created_at >= ? AND i.created_at <= ?`
     )
     .get(`${date} 00:00:00`, `${date} 23:59:59`);
-  totals.items = itemRows.c;
+  totals.items = Number(itemRows.c) || 0;
+  totals.profit = roundMoney(totals.sell - totals.buy);
 
-  totals.profit = Math.round((totals.sell - totals.buy) * 100) / 100;
-  totals.collected = Math.round(totals.sell * 100) / 100;
+  const activeShift = db
+    .prepare("SELECT id, opening_float, opened_at FROM pos_shifts WHERE status = 'open' ORDER BY opened_at DESC LIMIT 1")
+    .get();
+  let shiftMovements = { in: 0, out: 0 };
+  if (activeShift) {
+    const movs = db
+      .prepare('SELECT type, COALESCE(SUM(amount), 0) AS s FROM cash_movements WHERE shift_id = ? GROUP BY type')
+      .all(activeShift.id);
+    for (const r of movs) {
+      if (r.type === 'in') shiftMovements.in = roundMoney(r.s);
+      if (r.type === 'out') shiftMovements.out = roundMoney(r.s);
+    }
+  }
 
-  res.json({ date, totals, methods });
+  res.json({
+    date,
+    totals,
+    methods,
+    shift: activeShift ? { ...activeShift, movements: shiftMovements } : null,
+  });
 };

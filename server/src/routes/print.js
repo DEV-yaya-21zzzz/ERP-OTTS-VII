@@ -15,8 +15,12 @@ router.get('/jobs/:id/file', ctrl.downloadJobFile);
 router.post('/invoice', ctrl.printInvoice);
 router.post('/zreport', ctrl.printZReport);
 router.post('/test', requireRole('admin'), ctrl.printTest);
+router.get('/save-preview', ctrl.previewSavePath);
+router.post('/export', ctrl.exportDocument);
 
 router.get('/pdf/invoice/:id', ctrl.invoicePdf);
 router.get('/pdf/zreport', ctrl.zreportPdf);
+router.get('/pdf/customer/:id', ctrl.customerStatementPdf);
+router.get('/pdf/labels', ctrl.labelsPdf);
 
 module.exports = router;

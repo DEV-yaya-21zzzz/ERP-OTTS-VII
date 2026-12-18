@@ -1,0 +1,784 @@
+/* PrintInvoiceModal exact layout, sizing, and responsive geometry (8px base grid) */
+
+.pim-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.52);
+  backdrop-filter: blur(6px);
+}
+
+@keyframes pimEnter {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.pim-shell {
+  width: min(1120px, 92vw);
+  height: min(740px, 90vh);
+  min-width: 900px;
+  min-height: 600px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  gap: 0;
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--card);
+  color: var(--foreground);
+  border: 1px solid var(--border);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.28);
+  animation: pimEnter 180ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pim-shell,
+  .pim-custom-margins-wrap {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+@media (max-width: 999px) {
+  .pim-shell {
+    grid-template-columns: minmax(0, 1fr) 340px;
+  }
+}
+
+@media (max-width: 978px) {
+  .pim-shell {
+    min-width: 0;
+    width: min(1120px, 94vw);
+  }
+}
+
+/* LEFT PREVIEW PANE — physical left in every language */
+.pim-preview-pane {
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  padding: 24px;
+  background: color-mix(in srgb, var(--muted) 72%, var(--background));
+  display: flex;
+  flex-direction: column;
+}
+
+.pim-preview-stage {
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+.pim-preview-stage::-webkit-scrollbar {
+  width: 6px;
+}
+
+.pim-preview-stage::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 9999px;
+}
+
+.pim-paper-frame {
+  position: relative;
+  margin: auto;
+  flex-shrink: 0;
+}
+
+.pim-paper-stack {
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  flex-shrink: 0;
+}
+
+.pim-paper-scale-box {
+  position: relative;
+  transform-origin: top left;
+  background: #ffffff;
+  color: #0f172a;
+  box-shadow:
+    0 10px 30px rgba(0, 0, 0, 0.14),
+    0 2px 8px rgba(0, 0, 0, 0.08);
+  overflow: hidden;
+}
+
+.pim-margin-guide {
+  position: absolute;
+  pointer-events: none;
+  border: 1px dashed rgba(100, 116, 139, 0.45);
+  z-index: 2;
+}
+
+.pim-skeleton-paper {
+  margin: auto;
+  flex-shrink: 0;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--card) 60%, #ffffff);
+  box-shadow:
+    0 10px 30px rgba(0, 0, 0, 0.12),
+    0 2px 8px rgba(0, 0, 0, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 24px;
+  opacity: 0.72;
+}
+
+/* RIGHT OPTIONS PANE — physical right in every language */
+.pim-options-pane {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--card);
+  border-left: 1px solid var(--border);
+}
+
+.pim-header {
+  height: 64px;
+  flex-shrink: 0;
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+}
+
+.pim-header-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+  color: var(--foreground);
+}
+
+.pim-close-btn {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted-foreground);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.pim-close-btn:hover {
+  background: var(--muted);
+  color: var(--foreground);
+}
+
+.pim-close-btn:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.pim-options-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+.pim-options-list::-webkit-scrollbar {
+  width: 6px;
+}
+
+.pim-options-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.pim-options-list::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 9999px;
+}
+
+.pim-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pim-label {
+  height: 20px;
+  line-height: 20px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--foreground);
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pim-control {
+  height: 44px;
+  border-radius: 10px;
+  padding: 0 14px;
+  width: 100%;
+  border: 1px solid var(--input);
+  background: var(--background);
+  color: var(--foreground);
+  font-size: 13px;
+  line-height: 20px;
+  outline: none;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.pim-control:focus-visible {
+  border-color: var(--ring);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--ring) 28%, transparent);
+}
+
+.pim-control:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.pim-printer-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.pim-printer-select {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.pim-icon-btn {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  border-radius: 10px;
+  border: 1px solid var(--input);
+  background: var(--background);
+  color: var(--foreground);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.pim-icon-btn:hover:not(:disabled) {
+  background: var(--muted);
+}
+
+.pim-icon-btn:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.pim-orientation-copies-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  width: 100%;
+}
+
+.pim-orientation-col {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pim-copies-col {
+  width: 120px;
+  flex: 0 0 120px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pim-segmented {
+  height: 44px;
+  border-radius: 10px;
+  border: 1px solid var(--input);
+  background: var(--muted);
+  padding: 3px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.pim-seg-btn {
+  height: 100%;
+  border-radius: 7px;
+  border: none;
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 0 8px;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.pim-seg-btn.is-active {
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.pim-seg-btn:focus-visible {
+  outline: 2px solid var(--ring);
+}
+
+.pim-stepper {
+  width: 120px;
+  height: 44px;
+  border-radius: 10px;
+  border: 1px solid var(--input);
+  background: var(--background);
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) 34px;
+  align-items: center;
+  overflow: hidden;
+}
+
+.pim-stepper-btn {
+  height: 100%;
+  border: none;
+  background: transparent;
+  color: var(--foreground);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.pim-stepper-btn:hover:not(:disabled) {
+  background: var(--muted);
+}
+
+.pim-stepper-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.pim-stepper-input {
+  width: 100%;
+  height: 100%;
+  border: none;
+  background: transparent;
+  color: var(--foreground);
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  outline: none;
+}
+
+.pim-custom-margins-wrap {
+  overflow: hidden;
+  transition: max-height 200ms ease, opacity 200ms ease;
+}
+
+.pim-custom-margins-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding-top: 4px;
+}
+
+.pim-margin-field {
+  position: relative;
+}
+
+.pim-margin-input {
+  height: 44px;
+  border-radius: 10px;
+  padding: 0 14px;
+  width: 100%;
+  border: 1px solid var(--input);
+  background: var(--background);
+  color: var(--foreground);
+  font-size: 13px;
+  outline: none;
+}
+
+.pim-margin-input:focus-visible {
+  border-color: var(--ring);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--ring) 28%, transparent);
+}
+
+.pim-save-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.pim-path-readonly {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 44px;
+  border-radius: 10px;
+  border: 1px solid var(--input);
+  background: color-mix(in srgb, var(--muted) 45%, var(--background));
+  color: var(--foreground);
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pim-change-btn {
+  height: 44px;
+  min-width: 88px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  border: 1px solid var(--input);
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+  padding: 0 14px;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pim-change-btn:hover:not(:disabled) {
+  background: var(--muted);
+}
+
+.pim-change-btn:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.pim-helper-col {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pim-helper-text {
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pim-status-box {
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 12px;
+  line-height: 17px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pim-status-box.is-error {
+  border: 1px solid var(--destructive-border);
+  background: var(--destructive-soft);
+  color: var(--destructive);
+}
+
+.pim-status-box.is-warning {
+  border: 1px solid var(--warning-border);
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.pim-status-box.is-success {
+  border: 1px solid var(--success-border);
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+/* FOOTER — 80px fixed, physical L-to-R [104][84][128] */
+.pim-footer {
+  position: relative;
+  height: 80px;
+  flex-shrink: 0;
+  padding: 16px 24px;
+  border-top: 1px solid var(--border);
+  background: var(--card);
+  display: flex;
+  align-items: center;
+}
+
+.pim-footer-actions {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pim-btn {
+  height: 48px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 10px;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: opacity 140ms ease, background-color 140ms ease;
+}
+
+.pim-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.pim-btn:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.pim-btn-image {
+  flex: 0 0 104px;
+  width: 104px;
+  padding: 0 4px;
+  font-size: 11.5px;
+  border-color: var(--input);
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+}
+
+.pim-btn-image:hover:not(:disabled) {
+  background: var(--muted);
+}
+
+.pim-btn-cancel {
+  flex: 0 0 84px;
+  width: 84px;
+  padding: 0 8px;
+  border-color: var(--input);
+  background: transparent;
+  color: var(--foreground);
+}
+
+.pim-btn-cancel:hover:not(:disabled) {
+  background: var(--muted);
+}
+
+.pim-primary-split {
+  position: relative;
+  flex: 0 0 128px;
+  width: 128px;
+  height: 48px;
+  border-radius: 10px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  display: flex;
+  align-items: stretch;
+  overflow: visible;
+}
+
+.pim-primary-main {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 48px;
+  border: none;
+  border-radius: 10px 0 0 10px;
+  background: transparent;
+  color: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 0 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  cursor: pointer;
+}
+
+.pim-primary-main:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.pim-primary-main:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+.pim-primary-chevron {
+  width: 40px;
+  flex: 0 0 40px;
+  height: 48px;
+  border: none;
+  border-left: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 0 10px 10px 0;
+  background: transparent;
+  color: inherit;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.pim-primary-chevron:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.pim-primary-chevron:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+.pim-split-menu {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  right: 0;
+  min-width: 196px;
+  padding: 6px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  z-index: 20;
+}
+
+.pim-split-menu-item {
+  width: 100%;
+  height: 38px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: var(--foreground);
+  padding: 0 10px;
+  font-size: 13px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pim-split-menu-item:hover:not(:disabled) {
+  background: var(--muted);
+}
+
+/* Narrow desktop (820px - 999px): 340px options pane with 16px side padding -> 308px content */
+@media (max-width: 999px) and (min-width: 820px) {
+  .pim-header {
+    padding: 0 16px;
+  }
+  .pim-options-list {
+    padding: 16px;
+  }
+  .pim-footer {
+    padding: 16px;
+  }
+  .pim-btn-image {
+    flex: 104 1 0;
+    width: auto;
+    padding: 0 6px;
+  }
+  .pim-btn-cancel {
+    flex: 84 1 0;
+    width: auto;
+    padding: 0 6px;
+  }
+  .pim-primary-split {
+    flex: 128 1 0;
+    width: auto;
+  }
+}
+
+/* Under 820px wide: stacked vertical layout */
+@media (max-width: 819px) {
+  .pim-shell {
+    width: 100vw;
+    height: 100dvh;
+    min-width: 0;
+    min-height: 0;
+    max-width: 100vw;
+    max-height: 100dvh;
+    border-radius: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .pim-preview-pane {
+    height: 50vh;
+    flex: 0 0 50vh;
+    padding: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .pim-options-pane {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    border-left: 0;
+  }
+  .pim-header {
+    padding: 0 16px;
+  }
+  .pim-options-list {
+    padding: 16px;
+  }
+  .pim-footer {
+    position: sticky;
+    bottom: 0;
+    padding: 16px;
+  }
+  .pim-footer-actions {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+  }
+  .pim-btn-image,
+  .pim-btn-cancel,
+  .pim-primary-split {
+    width: 100%;
+    flex: initial;
+  }
+}

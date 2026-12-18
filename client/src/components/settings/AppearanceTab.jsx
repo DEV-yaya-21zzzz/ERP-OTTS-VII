@@ -37,18 +37,18 @@ export default function AppearanceTab({ settings, persist, t }) {
 
   return (
     <div className="space-y-6">
-      {/* 3 Dual Light/Dark Themes */}
+      {/* 4 Dual Light/Dark Themes */}
       <div className={`${CARD_CLS} space-y-6 p-6`}>
         <div>
           <label className={LABEL_CLS}>
             <span className="flex items-center gap-2">
               <Sparkles className="h-4 w-4 text-primary" strokeWidth={1.75} />
-              {t('settings.appearance.palette')}
+              اختر نظام المظهر اللوني (يدعم الوضع الفاتح والداكن)
             </span>
           </label>
-          <div className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-3">
+          <div className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
             {PALETTE_OPTIONS.map((pal) => {
-              const active = (settings.palette || 'royal') === pal.id;
+              const active = (settings.palette || 'apple') === pal.id;
               const lightSample = pal.light;
               const darkSample = pal.dark;
               return (
@@ -172,14 +172,14 @@ export default function AppearanceTab({ settings, persist, t }) {
             {[
               { id: 'sharp', label: 'حادة', sample: 'rounded-sm' },
               { id: 'medium', label: 'متوسطة', sample: 'rounded-xl' },
-              { id: 'pill', label: 'ناعم', sample: 'rounded-2xl' },
+              { id: 'pill', label: 'كبسولة Apple (18px)', sample: 'rounded-2xl' },
             ].map((r) => (
               <button
                 key={r.id}
                 type="button"
                 onClick={() => applyVisual({ radius: r.id })}
                 className={`flex min-h-11 items-center justify-center gap-2 border px-3 py-2 text-xs font-semibold transition-colors ${r.sample} ${
-                  (settings.radius || 'medium') === r.id
+                  (settings.radius || 'pill') === r.id
                     ? 'border-primary bg-accent text-accent-foreground'
                     : 'border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground'
                 }`}

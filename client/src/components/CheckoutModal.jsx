@@ -13,8 +13,14 @@ import {
   Banknote,
   ArrowRight,
   CheckCircle2,
+  CreditCard,
+  Smartphone,
+  FileCheck2,
+  BookOpenCheck,
 } from 'lucide-react';
 import { currency, number } from '../lib/format';
+import { calculateCashTimbre, PAYMENT_LABELS, roundMoney } from '../lib/fiscal';
+import { useSettings } from '../context/SettingsContext';
 import {
   ALERT_ERROR_CLS,
   INPUT_CLS,
@@ -36,12 +42,13 @@ const DELIVERY_COMPANIES = [
   'شركة أخرى',
 ];
 
-const PAYMENT_LABELS = {
-  cash: 'نقداً',
-  card: 'بطاقة بنكية',
-  baridimob: 'بريدي موب',
-  cheque: 'شيك',
-};
+const PAYMENT_OPTIONS = [
+  { id: 'cash', label: 'نقداً', icon: Banknote },
+  { id: 'card', label: 'بطاقة', icon: CreditCard },
+  { id: 'baridimob', label: 'بريدي موب', icon: Smartphone },
+  { id: 'cheque', label: 'شيك', icon: FileCheck2 },
+  { id: 'credit', label: 'آجل (كارني)', icon: BookOpenCheck },
+];
 
 function Field({ label, required, children }) {
   return (
@@ -59,18 +66,24 @@ export default function CheckoutModal({
   discountAmount = 0,
   taxRate = 0,
   taxAmount = 0,
-  payment,
+  payment: initialPayment = 'cash',
+  selectedCustomer = null,
   itemCount,
   submitting,
   error: serverError,
   onConfirm,
   onClose,
 }) {
+  const { settings } = useSettings();
   const [mode, setMode] = useState('direct');
+  const [paymentMethod, setPaymentMethod] = useState(initialPayment);
+  const [creditPaidNow, setCreditPaidNow] = useState('0');
   const [form, setForm] = useState({
-    customer_name: '',
-    customer_phone: '',
-    shipping_address: '',
+    customer_name: selectedCustomer?.name || '',
+    customer_phone: selectedCustomer?.phone || '',
+    shipping_address: [selectedCustomer?.address, selectedCustomer?.commune, selectedCustomer?.wilaya]
+      .filter(Boolean)
+      .join('، '),
     delivery_company: DELIVERY_COMPANIES[0],
     tracking_number: '',
     delivery_fee: '',
@@ -82,9 +95,19 @@ export default function CheckoutModal({
 
   const isOrder = mode === 'order';
   const fee = isOrder ? Math.max(0, Number(form.delivery_fee) || 0) : 0;
-  const total = Math.round((subtotal - discountAmount + taxAmount + fee) * 100) / 100;
+  const preTimbreTotal = roundMoney(subtotal - discountAmount + taxAmount + fee);
+  const timbreAmount = calculateCashTimbre(preTimbreTotal, paymentMethod, !!settings.enableTimbreFiscal);
+  const total = roundMoney(preTimbreTotal + timbreAmount);
+
+  const isCredit = paymentMethod === 'credit';
+  const partialPaid = isCredit
+    ? Math.min(total, Math.max(0, roundMoney(creditPaidNow || 0)))
+    : total;
+  const creditPart = isCredit ? roundMoney(total - partialPaid) : 0;
+
   const receivedNum = Math.max(0, Number(received) || 0);
-  const change = Math.round((receivedNum - total) * 100) / 100;
+  const cashTarget = isCredit ? partialPaid : total;
+  const change = roundMoney(receivedNum - cashTarget);
 
   useEffect(() => {
     if (step === 'cash') receivedRef.current?.focus();
@@ -103,8 +126,9 @@ export default function CheckoutModal({
           delivery_fee: fee,
         }
       : {}),
-    payment_method: payment,
+    payment_method: paymentMethod,
     discount: discountAmount,
+    ...(isCredit ? { credit_amount: creditPart } : {}),
     ...extra,
   });
 
@@ -120,15 +144,36 @@ export default function CheckoutModal({
         return;
       }
     }
-    if (payment === 'cash') {
+    if (isCredit) {
+      if (!settings.enableCustomerCredit) {
+        setError('البيع بالآجل (الكارني) معطّل في الإعدادات');
+        return;
+      }
+      if (!selectedCustomer) {
+        setError('يجب اختيار زبون مسجّل في سلة المبيعات لإتمام البيع بالآجل');
+        return;
+      }
+      if (creditPart <= 0) {
+        setError('للدفع الكامل بدون دين، اختر طريقة دفع مباشرة (نقداً/بطاقة/بريدي موب)');
+        return;
+      }
+      onConfirm(
+        buildOrderInfo({
+          amount_received: partialPaid > 0 ? partialPaid : null,
+        })
+      );
+      return;
+    }
+
+    if (paymentMethod === 'cash') {
       setReceived(String(total));
       setStep('cash');
       return;
     }
+
     onConfirm(
       buildOrderInfo({
         amount_received: total,
-        change_due: 0,
       })
     );
   };
@@ -142,12 +187,16 @@ export default function CheckoutModal({
     onConfirm(
       buildOrderInfo({
         amount_received: receivedNum,
-        change_due: Math.max(change, 0),
       })
     );
   };
 
-  const quickChips = [total, Math.ceil(total / 100) * 100, Math.ceil(total / 500) * 500, Math.ceil(total / 1000) * 1000]
+  const quickChips = [
+    total,
+    Math.ceil(total / 100) * 100,
+    Math.ceil(total / 500) * 500,
+    Math.ceil(total / 1000) * 1000,
+  ]
     .filter((v, i, a) => v >= total && a.indexOf(v) === i)
     .slice(0, 4);
 
@@ -161,6 +210,7 @@ export default function CheckoutModal({
                 <h2 className="text-lg font-bold text-foreground">تأكيد عملية البيع</h2>
                 <p className="num-tabular text-xs text-muted-foreground">
                   {number(itemCount)} {itemCount === 1 ? 'عنصر' : 'عناصر'} في السلة · {currency(subtotal)}
+                  {selectedCustomer ? ` · الزبون: ${selectedCustomer.name}` : ''}
                 </p>
               </div>
               <button
@@ -173,29 +223,88 @@ export default function CheckoutModal({
               </button>
             </div>
 
-            <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
-              <div className={`mb-5 flex w-full ${SEGMENT_WRAP_CLS}`}>
+            <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-6 py-5">
+              {/* Sale Mode */}
+              <div className={`flex w-full ${SEGMENT_WRAP_CLS}`}>
                 <button type="button" onClick={() => setMode('direct')} className={`flex-1 ${segmentBtnCls(mode === 'direct')}`}>
                   <Store className="h-4 w-4" strokeWidth={1.75} /> بيع مباشر
                 </button>
                 <button type="button" onClick={() => setMode('order')} className={`flex-1 ${segmentBtnCls(mode === 'order')}`}>
-                  <Truck className="h-4 w-4" strokeWidth={1.75} /> طلبية توصيل
+                  <Truck className="h-4 w-4" strokeWidth={1.75} /> طلبية توصيل (COD)
                 </button>
               </div>
 
-              {!isOrder && (
+              {/* Payment Method Selector */}
+              <div>
+                <label className="mb-2 block text-xs font-semibold text-muted-foreground">
+                  طريقة الدفع
+                </label>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+                  {PAYMENT_OPTIONS.filter((opt) => opt.id !== 'credit' || settings.enableCustomerCredit).map(
+                    ({ id, label, icon: Icon }) => (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => setPaymentMethod(id)}
+                        className={`flex flex-col items-center justify-center gap-1.5 rounded-xl border px-2 py-2.5 text-xs font-semibold transition-all ${
+                          paymentMethod === id
+                            ? 'border-primary bg-accent text-accent-foreground ring-2 ring-ring/25'
+                            : 'border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground'
+                        }`}
+                      >
+                        <Icon className="h-4 w-4" strokeWidth={1.75} />
+                        <span>{label}</span>
+                      </button>
+                    )
+                  )}
+                </div>
+              </div>
+
+              {isCredit && (
+                <div className="space-y-3 rounded-xl border border-border bg-muted/40 p-4">
+                  {!selectedCustomer ? (
+                    <p className="text-xs font-medium text-destructive">
+                      تنبيه: أغلق هذه النافذة وحدد زبوناً مسجّلاً في سلة المبيعات لتتمكن من تسجيل الآجل (الكارني).
+                    </p>
+                  ) : (
+                    <>
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="text-muted-foreground">الزبون المحدّد:</span>
+                        <span className="font-bold text-foreground">
+                          {selectedCustomer.name} (الرصيد الحالي: {currency(selectedCustomer.balance_due || 0)})
+                        </span>
+                      </div>
+                      <Field label="تسبيق / مبلغ مدفوع الآن (دج - اتركه 0 للدين الكامل)">
+                        <input
+                          type="number"
+                          min="0"
+                          max={total}
+                          step="50"
+                          value={creditPaidNow}
+                          onChange={(e) => setCreditPaidNow(e.target.value)}
+                          className={`${INPUT_CLS} num-tabular`}
+                        />
+                      </Field>
+                      <div className="flex justify-between text-xs font-semibold">
+                        <span className="text-muted-foreground">المبلغ المضاف لدين الزبون (الكارني):</span>
+                        <span className="num-tabular text-destructive">{currency(creditPart)}</span>
+                      </div>
+                    </>
+                  )}
+                </div>
+              )}
+
+              {!isOrder && !isCredit && (
                 <div className="flex items-start gap-3 rounded-xl border border-border bg-muted/50 px-4 py-3.5 text-sm text-muted-foreground">
                   <ShoppingBag className="mt-0.5 h-4 w-4 shrink-0 text-primary" strokeWidth={1.75} />
-                  <p>
-                    بيع مباشر على الطاولة — إصدار وصل فوري بدون بيانات شحن أو توصيل.
-                  </p>
+                  <p>بيع مباشر على الطاولة — إصدار وصل فوري بدون بيانات شحن أو توصيل.</p>
                 </div>
               )}
 
               {isOrder && (
                 <div className="space-y-4">
                   <p className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
-                    <User className="h-4 w-4 text-primary" strokeWidth={1.75} /> بيانات الزبون
+                    <User className="h-4 w-4 text-primary" strokeWidth={1.75} /> بيانات الزبون والشحن
                   </p>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <Field label="اسم الزبون" required>
@@ -225,7 +334,7 @@ export default function CheckoutModal({
                     />
                   </Field>
 
-                  <p className="flex items-center gap-2 pt-2 text-xs font-semibold text-muted-foreground">
+                  <p className="flex items-center gap-2 pt-1 text-xs font-semibold text-muted-foreground">
                     <PackageSearch className="h-4 w-4 text-primary" strokeWidth={1.75} /> معلومات الشحن
                   </p>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -236,9 +345,7 @@ export default function CheckoutModal({
                         className={INPUT_CLS}
                       >
                         {DELIVERY_COMPANIES.map((c) => (
-                          <option key={c} value={c}>
-                            {c}
-                          </option>
+                          <option key={c} value={c}>{c}</option>
                         ))}
                       </select>
                     </Field>
@@ -269,7 +376,7 @@ export default function CheckoutModal({
               )}
 
               {(error || serverError) && (
-                <div className={`mt-4 ${ALERT_ERROR_CLS}`}>
+                <div className={ALERT_ERROR_CLS}>
                   <AlertTriangle className="h-4 w-4 shrink-0" strokeWidth={1.75} /> {error || serverError}
                 </div>
               )}
@@ -299,6 +406,12 @@ export default function CheckoutModal({
                     <span className="num-tabular text-foreground">{currency(fee)}</span>
                   </div>
                 )}
+                {timbreAmount > 0 && (
+                  <div className="flex justify-between text-muted-foreground">
+                    <span>الطابع الجبائي (نقداً)</span>
+                    <span className="num-tabular text-foreground">{currency(timbreAmount)}</span>
+                  </div>
+                )}
                 <div className="flex items-center justify-between border-t border-border pt-2">
                   <span className="font-semibold text-foreground">الإجمالي المستحق</span>
                   <span className="num-tabular text-2xl font-bold text-primary">{currency(total)}</span>
@@ -306,14 +419,14 @@ export default function CheckoutModal({
                 <div className="flex items-center justify-between pt-1 text-xs text-muted-foreground">
                   <span>طريقة الدفع</span>
                   <span className="font-semibold text-foreground">
-                    {PAYMENT_LABELS[payment] || payment}
+                    {PAYMENT_LABELS[paymentMethod] || paymentMethod}
                   </span>
                 </div>
               </div>
 
               <GlowButton
                 onClick={submit}
-                disabled={submitting}
+                disabled={submitting || (isCredit && !selectedCustomer)}
                 className="mt-4 w-full py-3"
               >
                 {submitting ? (
@@ -323,7 +436,7 @@ export default function CheckoutModal({
                 ) : (
                   <>
                     <Hash className="h-4 w-4" strokeWidth={1.75} />
-                    {payment === 'cash'
+                    {paymentMethod === 'cash'
                       ? `متابعة الدفع النقدي · ${currency(total)}`
                       : `تأكيد ${isOrder ? 'الطلبية' : 'البيع'} · ${currency(total)}`}
                   </>
@@ -354,9 +467,7 @@ export default function CheckoutModal({
                 <span className="num-tabular text-2xl font-bold text-primary">{currency(total)}</span>
               </div>
 
-              <label className="mb-1.5 block text-sm font-medium text-foreground">
-                المبلغ المستلم
-              </label>
+              <label className="mb-1.5 block text-sm font-medium text-foreground">المبلغ المستلم</label>
               <div className="relative">
                 <Banknote className="absolute start-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" strokeWidth={1.75} />
                 <input
@@ -402,11 +513,7 @@ export default function CheckoutModal({
                 }`}
               >
                 <span className="text-sm font-medium text-foreground">الباقي للزبون</span>
-                <span
-                  className={`num-tabular text-3xl font-bold ${
-                    change >= 0 ? 'text-success' : 'text-destructive'
-                  }`}
-                >
+                <span className={`num-tabular text-3xl font-bold ${change >= 0 ? 'text-success' : 'text-destructive'}`}>
                   {change >= 0 ? currency(change) : `−${currency(Math.abs(change))}`}
                 </span>
               </div>

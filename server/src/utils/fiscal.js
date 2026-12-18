@@ -1,0 +1,161 @@
+'use strict';
+
+/**
+ * Shared fiscal, local-calendar date, and tax calculation utilities for ERP-OTTS.
+ * NOTE: Algerian Timbre Fiscal and IFU rules should always be verified with a certified accountant.
+ */
+
+function toLocalIsoDate(date = new Date()) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function toLocalMonthPrefix(date = new Date()) {
+  return toLocalIsoDate(date).slice(0, 7);
+}
+
+/**
+ * Algerian Cash Timbre Fiscal (droit de timbre de quittance) bareme helper.
+ * Applies strictly to cash settlements when TTC > 300 DZD; excluded from TVA base.
+ * Rates per 100 DZD slice (rounded up): 1 DA (<=30k), 1.5 DA (<=100k), 2 DA (>100k), min 5 DA.
+ */
+function calculateCashTimbre(ttcAmount, paymentMethod, enabled) {
+  if (!enabled || paymentMethod !== 'cash') return 0;
+  const ttc = Number(ttcAmount) || 0;
+  if (ttc <= 300) return 0;
+
+  const slices = Math.ceil(ttc / 100);
+  let rate = 1;
+  if (ttc > 100000) rate = 2;
+  else if (ttc > 30000) rate = 1.5;
+
+  const raw = Math.round(slices * rate * 100) / 100;
+  return Math.max(5, raw);
+}
+
+function roundMoney(n) {
+  return Math.round((Number(n) || 0) * 100) / 100;
+}
+
+const DEFAULT_APP_SETTINGS = {
+  theme: 'light',
+  palette: 'apple',
+  radius: 'pill',
+  fontScale: 'md',
+  language: 'ar',
+  currency: 'dzd-ar',
+  lowStockThreshold: 5,
+  expiryWarningDays: 30,
+  invoicePrefix: 'INV',
+  taxRegime: 'reel',
+  taxRate: 0,
+  enableTimbreFiscal: false,
+  invoiceDocLang: 'ar',
+  barcodeSound: true,
+  maxDiscountPercent: 100,
+  quickDirectSale: false,
+  allowNegativeStock: false,
+  requireOpenShift: false,
+  showQuickServicesBar: true,
+  enableCustomerCredit: true,
+  loyaltyPointsPerDzd: 100,
+  sidebarCollapsedDefault: false,
+  showStatusIndicator: true,
+  lowStockAlerts: true,
+  compactCards: false,
+  closeToTray: true,
+  enableCustomerDisplay: true,
+  autoBackupCount: 7,
+  invoicesFolder: '',
+  invoicesFolderConfigured: false,
+};
+
+function sanitizeAppSettings(raw = {}, current = DEFAULT_APP_SETTINGS) {
+  const merged = { ...DEFAULT_APP_SETTINGS, ...current, ...raw };
+  const palette = ['apple', 'royal', 'emerald', 'petrol'].includes(merged.palette)
+    ? merged.palette
+    : 'apple';
+  const theme = merged.theme === 'dark' ? 'dark' : 'light';
+  const radius = ['sharp', 'medium', 'pill'].includes(merged.radius) ? merged.radius : 'pill';
+  const fontScale = ['sm', 'md', 'lg'].includes(merged.fontScale) ? merged.fontScale : 'md';
+  const language = ['ar', 'fr', 'en'].includes(merged.language) ? merged.language : 'ar';
+  const currency = merged.currency === 'dzd-code' ? 'dzd-code' : 'dzd-ar';
+  const taxRegime = merged.taxRegime === 'ifu' ? 'ifu' : 'reel';
+  const invoiceDocLang = ['ar', 'fr', 'bilingual'].includes(merged.invoiceDocLang)
+    ? merged.invoiceDocLang
+    : 'ar';
+
+  const lowStockThreshold = Math.min(10000, Math.max(1, Math.round(Number(merged.lowStockThreshold) || 5)));
+  const expiryWarningDays = Math.min(365, Math.max(1, Math.round(Number(merged.expiryWarningDays) || 30)));
+  const rawPrefix = String(merged.invoicePrefix || 'INV')
+    .trim()
+    .replace(/[^A-Za-z0-9_-]/g, '')
+    .slice(0, 10);
+  const invoicePrefix = rawPrefix || 'INV';
+  const rawTax = Number(merged.taxRate);
+  const taxRate =
+    taxRegime === 'ifu'
+      ? 0
+      : Number.isFinite(rawTax)
+        ? Math.min(100, Math.max(0, Math.round(rawTax * 100) / 100))
+        : 0;
+  const rawDiscountCap = Number(merged.maxDiscountPercent);
+  const maxDiscountPercent = Number.isFinite(rawDiscountCap)
+    ? Math.min(100, Math.max(0, Math.round(rawDiscountCap)))
+    : 100;
+  const loyaltyPointsPerDzd = Math.min(
+    100000,
+    Math.max(0, Math.round(Number(merged.loyaltyPointsPerDzd ?? 100) || 0))
+  );
+  const autoBackupCount = Math.min(30, Math.max(0, Math.round(Number(merged.autoBackupCount ?? 7) || 0)));
+  const rawInvoicesFolder = typeof merged.invoicesFolder === 'string'
+    ? merged.invoicesFolder.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 500)
+    : '';
+  const invoicesFolderConfigured = merged.invoicesFolderConfigured !== undefined
+    ? !!merged.invoicesFolderConfigured
+    : Boolean(rawInvoicesFolder);
+
+  return {
+    theme,
+    palette,
+    radius,
+    fontScale,
+    language,
+    currency,
+    lowStockThreshold,
+    expiryWarningDays,
+    invoicePrefix,
+    taxRegime,
+    taxRate,
+    enableTimbreFiscal: !!merged.enableTimbreFiscal,
+    invoiceDocLang,
+    barcodeSound: !!merged.barcodeSound,
+    maxDiscountPercent,
+    quickDirectSale: !!merged.quickDirectSale,
+    allowNegativeStock: !!merged.allowNegativeStock,
+    requireOpenShift: !!merged.requireOpenShift,
+    showQuickServicesBar: merged.showQuickServicesBar !== false,
+    enableCustomerCredit: merged.enableCustomerCredit !== false,
+    loyaltyPointsPerDzd,
+    sidebarCollapsedDefault: !!merged.sidebarCollapsedDefault,
+    showStatusIndicator: merged.showStatusIndicator !== false,
+    lowStockAlerts: !!merged.lowStockAlerts,
+    compactCards: !!merged.compactCards,
+    closeToTray: merged.closeToTray !== false,
+    enableCustomerDisplay: merged.enableCustomerDisplay !== false,
+    autoBackupCount,
+    invoicesFolder: rawInvoicesFolder,
+    invoicesFolderConfigured,
+  };
+}
+
+module.exports = {
+  DEFAULT_APP_SETTINGS,
+  calculateCashTimbre,
+  roundMoney,
+  sanitizeAppSettings,
+  toLocalIsoDate,
+  toLocalMonthPrefix,
+};

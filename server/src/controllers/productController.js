@@ -83,10 +83,15 @@ exports.create = (req, res) => {
     image_url = '',
     buy_price = 0,
     sell_price = 0,
+    half_wholesale_price = 0,
+    wholesale_price = 0,
+    wholesale_min_qty = 10,
     stock_quantity = 0,
     min_stock = 0,
     category = '',
     barcode = '',
+    sku = '',
+    unit = 'قطعة',
     expiry_date = '',
     brand_name = '',
     brand_logo = '',
@@ -98,16 +103,22 @@ exports.create = (req, res) => {
   if (!name || !String(name).trim()) {
     return res.status(400).json({ error: 'اسم المنتج مطلوب' });
   }
-  const numericFields = [buy_price, sell_price, stock_quantity, min_stock].map(Number);
+  const numericFields = [buy_price, sell_price, half_wholesale_price, wholesale_price, stock_quantity, min_stock].map(Number);
   if (numericFields.some((n) => !Number.isFinite(n) || n < 0)) {
     return res.status(400).json({ error: 'الأسعار وكمية المخزون يجب أن تكون أرقاماً غير سالبة' });
   }
 
   const id = randomUUID();
+  const qty = Number(stock_quantity) || 0;
   const insert = db.transaction(() => {
     db.prepare(
-      `INSERT INTO products (id, name, description, image_url, buy_price, sell_price, stock_quantity, min_stock, category, barcode, expiry_date, brand_name, brand_logo, is_frozen, is_bundle, is_service)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`
+      `INSERT INTO products (
+         id, name, description, image_url, buy_price, sell_price,
+         half_wholesale_price, wholesale_price, wholesale_min_qty,
+         stock_quantity, min_stock, category, barcode, sku, unit,
+         expiry_date, brand_name, brand_logo, is_frozen, is_bundle, is_service, updated_at
+       )
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, datetime('now', 'localtime'))`
     ).run(
       id,
       String(name).trim(),
@@ -115,16 +126,28 @@ exports.create = (req, res) => {
       image_url,
       Number(buy_price),
       Number(sell_price),
-      Number(stock_quantity),
+      Number(half_wholesale_price) || 0,
+      Number(wholesale_price) || 0,
+      Math.max(1, Math.round(Number(wholesale_min_qty) || 10)),
+      qty,
       Number(min_stock),
       String(category).trim(),
       String(barcode).trim(),
+      String(sku || '').trim(),
+      String(unit || 'قطعة').trim() || 'قطعة',
       expiry_date,
       String(brand_name).trim(),
       brand_logo,
       is_bundle ? 1 : 0,
       is_service ? 1 : 0
     );
+
+    if (!is_service && !is_bundle && qty > 0) {
+      db.prepare(
+        `INSERT INTO stock_movements (id, product_id, delta, prev_qty, new_qty, reason, ref_id, note, created_at)
+         VALUES (?, ?, ?, 0, ?, 'initial', ?, 'رصيد افتتاحي عند الإنشاء', datetime('now', 'localtime'))`
+      ).run(randomUUID(), id, qty, qty, id);
+    }
 
     if (is_bundle) {
       const insertRelation = db.prepare(
@@ -162,10 +185,15 @@ exports.update = (req, res) => {
     image_url,
     buy_price,
     sell_price,
+    half_wholesale_price,
+    wholesale_price,
+    wholesale_min_qty,
     stock_quantity,
     min_stock,
     category,
     barcode,
+    sku,
+    unit,
     expiry_date,
     brand_name,
     brand_logo,
@@ -174,7 +202,7 @@ exports.update = (req, res) => {
     relations,
   } = req.body;
 
-  const numericChecks = [buy_price, sell_price, stock_quantity, min_stock]
+  const numericChecks = [buy_price, sell_price, half_wholesale_price, wholesale_price, stock_quantity, min_stock]
     .filter((v) => v !== undefined)
     .map(Number);
   if (numericChecks.some((n) => !Number.isFinite(n) || n < 0)) {
@@ -189,15 +217,21 @@ exports.update = (req, res) => {
          image_url = COALESCE(?, image_url),
          buy_price = COALESCE(?, buy_price),
          sell_price = COALESCE(?, sell_price),
+         half_wholesale_price = COALESCE(?, half_wholesale_price),
+         wholesale_price = COALESCE(?, wholesale_price),
+         wholesale_min_qty = COALESCE(?, wholesale_min_qty),
          stock_quantity = COALESCE(?, stock_quantity),
          min_stock = COALESCE(?, min_stock),
          category = COALESCE(?, category),
          barcode = COALESCE(?, barcode),
+         sku = COALESCE(?, sku),
+         unit = COALESCE(?, unit),
          expiry_date = COALESCE(?, expiry_date),
          brand_name = COALESCE(?, brand_name),
          brand_logo = COALESCE(?, brand_logo),
          is_bundle = COALESCE(?, is_bundle),
-         is_service = COALESCE(?, is_service)
+         is_service = COALESCE(?, is_service),
+         updated_at = datetime('now', 'localtime')
        WHERE id = ?`
     ).run(
       name !== undefined ? String(name).trim() : null,
@@ -205,10 +239,15 @@ exports.update = (req, res) => {
       image_url !== undefined ? image_url : null,
       buy_price !== undefined ? Number(buy_price) : null,
       sell_price !== undefined ? Number(sell_price) : null,
+      half_wholesale_price !== undefined ? Number(half_wholesale_price) : null,
+      wholesale_price !== undefined ? Number(wholesale_price) : null,
+      wholesale_min_qty !== undefined ? Math.max(1, Math.round(Number(wholesale_min_qty) || 10)) : null,
       stock_quantity !== undefined ? Number(stock_quantity) : null,
       min_stock !== undefined ? Number(min_stock) : null,
       category !== undefined ? String(category).trim() : null,
       barcode !== undefined ? String(barcode).trim() : null,
+      sku !== undefined ? String(sku).trim() : null,
+      unit !== undefined ? (String(unit).trim() || 'قطعة') : null,
       expiry_date !== undefined ? expiry_date : null,
       brand_name !== undefined ? String(brand_name).trim() : null,
       brand_logo !== undefined ? brand_logo : null,
@@ -216,6 +255,15 @@ exports.update = (req, res) => {
       is_service !== undefined ? (is_service ? 1 : 0) : null,
       existing.id
     );
+
+    if (stock_quantity !== undefined && Number(stock_quantity) !== Number(existing.stock_quantity) && !existing.is_service) {
+      const nextQ = Number(stock_quantity);
+      const prevQ = Number(existing.stock_quantity) || 0;
+      db.prepare(
+        `INSERT INTO stock_movements (id, product_id, delta, prev_qty, new_qty, reason, ref_id, note, created_at)
+         VALUES (?, ?, ?, ?, ?, 'manual', ?, 'تعديل مباشر من بطاقة المنتج', datetime('now', 'localtime'))`
+      ).run(randomUUID(), existing.id, nextQ - prevQ, prevQ, nextQ, existing.id);
+    }
 
     if (Array.isArray(relations)) {
       db.prepare('DELETE FROM product_relations WHERE parent_product_id = ?').run(existing.id);
@@ -274,12 +322,18 @@ exports.unfreeze = (req, res) => {
 
 exports.remove = (req, res) => {
   const id = req.params.id;
-  const existing = db.prepare('SELECT id, name FROM products WHERE id = ?').get(id);
+  const existing = db.prepare('SELECT id, name, barcode FROM products WHERE id = ?').get(id);
   if (!existing) return res.status(404).json({ error: 'المنتج غير موجود' });
 
   db.pragma('foreign_keys = OFF');
   try {
     const del = db.transaction(() => {
+      db.prepare(
+        `UPDATE invoice_items
+         SET product_name = CASE WHEN product_name IS NULL OR product_name = '' THEN ? ELSE product_name END,
+             unit_barcode = CASE WHEN unit_barcode IS NULL OR unit_barcode = '' THEN ? ELSE unit_barcode END
+         WHERE product_id = ?`
+      ).run(existing.name, existing.barcode || '', id);
       db.prepare(
         'DELETE FROM product_relations WHERE parent_product_id = ? OR child_product_id = ?'
       ).run(id, id);
@@ -291,4 +345,225 @@ exports.remove = (req, res) => {
   } finally {
     db.pragma('foreign_keys = ON');
   }
+};
+
+exports.movements = (req, res) => {
+  const existing = db.prepare('SELECT id, name, stock_quantity, unit FROM products WHERE id = ?').get(req.params.id);
+  if (!existing) return res.status(404).json({ error: 'المنتج غير موجود' });
+
+  const movements = db
+    .prepare(
+      `SELECT * FROM stock_movements
+       WHERE product_id = ?
+       ORDER BY created_at DESC
+       LIMIT 150`
+    )
+    .all(existing.id);
+
+  res.json({ product: existing, movements });
+};
+
+exports.adjust = (req, res) => {
+  const existing = db.prepare('SELECT * FROM products WHERE id = ?').get(req.params.id);
+  if (!existing) return res.status(404).json({ error: 'المنتج غير موجود' });
+  if (existing.is_service) {
+    return res.status(400).json({ error: 'لا يمكن تعديل مخزون الخدمات' });
+  }
+
+  const { delta, new_qty, reason = 'adjustment', note = '' } = req.body || {};
+  const allowedReasons = ['adjustment', 'damage', 'inventory_count', 'loss', 'restock'];
+  const safeReason = allowedReasons.includes(reason) ? reason : 'adjustment';
+  const prevQty = Number(existing.stock_quantity) || 0;
+
+  let nextQty;
+  if (new_qty !== undefined && new_qty !== null && new_qty !== '') {
+    nextQty = Math.round(Number(new_qty));
+  } else if (delta !== undefined && delta !== null && delta !== '') {
+    nextQty = Math.round(prevQty + Number(delta));
+  } else {
+    return res.status(400).json({ error: 'حدد التغيير (delta) أو الكمية الجديدة (new_qty)' });
+  }
+
+  if (!Number.isFinite(nextQty)) {
+    return res.status(400).json({ error: 'قيمة الكمية غير صالحة' });
+  }
+
+  const diff = nextQty - prevQty;
+  const run = db.transaction(() => {
+    db.prepare(
+      "UPDATE products SET stock_quantity = ?, updated_at = datetime('now', 'localtime') WHERE id = ?"
+    ).run(nextQty, existing.id);
+
+    db.prepare(
+      `INSERT INTO stock_movements (id, product_id, delta, prev_qty, new_qty, reason, ref_id, note, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, datetime('now', 'localtime'))`
+    ).run(randomUUID(), existing.id, diff, prevQty, nextQty, safeReason, existing.id, String(note || '').trim());
+
+    return db.prepare('SELECT * FROM products WHERE id = ?').get(existing.id);
+  });
+
+  res.json(serialize(run()));
+};
+
+function csvEscape(val) {
+  const s = String(val ?? '');
+  if (/[",\r\n]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
+  return s;
+}
+
+exports.exportCsv = (req, res) => {
+  const rows = db.prepare('SELECT * FROM products ORDER BY name').all();
+  const headers = [
+    'name',
+    'barcode',
+    'sku',
+    'category',
+    'unit',
+    'buy_price',
+    'sell_price',
+    'half_wholesale_price',
+    'wholesale_price',
+    'wholesale_min_qty',
+    'stock_quantity',
+    'min_stock',
+    'expiry_date',
+    'is_service',
+  ];
+
+  const lines = [headers.join(',')];
+  for (const r of rows) {
+    lines.push(headers.map((h) => csvEscape(r[h])).join(','));
+  }
+
+  const csvWithBom = '\uFEFF' + lines.join('\r\n');
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', 'attachment; filename="erp-otts-products.csv"');
+  res.send(csvWithBom);
+};
+
+exports.importBulk = (req, res) => {
+  const items = Array.isArray(req.body?.items) ? req.body.items : [];
+  if (items.length === 0) {
+    return res.status(400).json({ error: 'لا توجد صفوف صالحة للاستيراد' });
+  }
+
+  let inserted = 0;
+  let updated = 0;
+
+  const findByBarcode = db.prepare("SELECT * FROM products WHERE barcode = ? AND barcode != '' LIMIT 1");
+  const findBySku = db.prepare("SELECT * FROM products WHERE sku = ? AND sku != '' LIMIT 1");
+  const findByName = db.prepare('SELECT * FROM products WHERE LOWER(name) = LOWER(?) LIMIT 1');
+
+  const run = db.transaction(() => {
+    const ins = db.prepare(
+      `INSERT INTO products (
+         id, name, description, image_url, buy_price, sell_price, half_wholesale_price, wholesale_price, wholesale_min_qty,
+         stock_quantity, min_stock, category, barcode, sku, unit, expiry_date, brand_name, brand_logo, is_bundle, is_service, updated_at
+       )
+       VALUES (?, ?, ?, '', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', '', 0, ?, datetime('now', 'localtime'))`
+    );
+    const upd = db.prepare(
+      `UPDATE products SET
+         name = ?, buy_price = ?, sell_price = ?, half_wholesale_price = ?, wholesale_price = ?, wholesale_min_qty = ?,
+         stock_quantity = ?, min_stock = ?, category = ?, barcode = ?, sku = ?, unit = ?, expiry_date = ?, is_service = ?,
+         updated_at = datetime('now', 'localtime')
+       WHERE id = ?`
+    );
+    const insMov = db.prepare(
+      `INSERT INTO stock_movements (id, product_id, delta, prev_qty, new_qty, reason, ref_id, note, created_at)
+       VALUES (?, ?, ?, ?, ?, 'import', ?, ?, datetime('now', 'localtime'))`
+    );
+
+    for (const raw of items) {
+      const name = String(raw.name || '').trim();
+      if (!name) continue;
+      const barcode = String(raw.barcode || '').trim();
+      const sku = String(raw.sku || '').trim();
+      const buyPrice = Math.max(0, Number(raw.buy_price) || 0);
+      const sellPrice = Math.max(0, Number(raw.sell_price) || 0);
+      const halfWholesale = Math.max(0, Number(raw.half_wholesale_price) || 0);
+      const wholesale = Math.max(0, Number(raw.wholesale_price) || 0);
+      const wholesaleMin = Math.max(1, Math.round(Number(raw.wholesale_min_qty) || 10));
+      const stockQty = Math.round(Number(raw.stock_quantity) || 0);
+      const minStock = Math.max(0, Math.round(Number(raw.min_stock) || 0));
+      const category = String(raw.category || '').trim();
+      const unit = String(raw.unit || 'قطعة').trim() || 'قطعة';
+      const expiryDate = String(raw.expiry_date || '').trim();
+      const isService = raw.is_service === true || raw.is_service === 1 || String(raw.is_service) === '1' ? 1 : 0;
+
+      const existing =
+        (barcode && findByBarcode.get(barcode)) ||
+        (sku && findBySku.get(sku)) ||
+        findByName.get(name) ||
+        null;
+
+      if (existing) {
+        const nextBuy =
+          raw.buy_price !== undefined && raw.buy_price !== '' ? Math.max(0, Number(raw.buy_price) || 0) : existing.buy_price;
+        const nextSell =
+          raw.sell_price !== undefined && raw.sell_price !== '' ? Math.max(0, Number(raw.sell_price) || 0) : existing.sell_price;
+        const nextHalf =
+          raw.half_wholesale_price !== undefined && raw.half_wholesale_price !== ''
+            ? Math.max(0, Number(raw.half_wholesale_price) || 0)
+            : existing.half_wholesale_price;
+        const nextWholesale =
+          raw.wholesale_price !== undefined && raw.wholesale_price !== ''
+            ? Math.max(0, Number(raw.wholesale_price) || 0)
+            : existing.wholesale_price;
+        const nextWholesaleMin =
+          raw.wholesale_min_qty !== undefined && raw.wholesale_min_qty !== ''
+            ? Math.max(1, Math.round(Number(raw.wholesale_min_qty) || 10))
+            : existing.wholesale_min_qty;
+        const nextMinStock =
+          raw.min_stock !== undefined && raw.min_stock !== '' ? Math.max(0, Math.round(Number(raw.min_stock) || 0)) : existing.min_stock;
+        const nextCategory = raw.category !== undefined ? String(raw.category).trim() : existing.category;
+        const nextUnit = raw.unit !== undefined && String(raw.unit).trim() ? String(raw.unit).trim() : existing.unit;
+        const nextExpiry = raw.expiry_date !== undefined ? String(raw.expiry_date).trim() : existing.expiry_date;
+
+        upd.run(
+          name,
+          nextBuy,
+          nextSell,
+          nextHalf,
+          nextWholesale,
+          nextWholesaleMin,
+          stockQty,
+          nextMinStock,
+          nextCategory,
+          barcode || existing.barcode,
+          sku || existing.sku,
+          nextUnit,
+          nextExpiry,
+          raw.is_service !== undefined ? isService : existing.is_service,
+          existing.id
+        );
+        if (!isService && stockQty !== Number(existing.stock_quantity)) {
+          insMov.run(
+            randomUUID(),
+            existing.id,
+            stockQty - Number(existing.stock_quantity),
+            Number(existing.stock_quantity) || 0,
+            stockQty,
+            existing.id,
+            'استيراد جدول CSV'
+          );
+        }
+        updated += 1;
+      } else {
+        const newId = randomUUID();
+        ins.run(
+          newId, name, String(raw.description || ''),
+          buyPrice, sellPrice, halfWholesale, wholesale, wholesaleMin,
+          stockQty, minStock, category, barcode, sku, unit, expiryDate, isService
+        );
+        if (!isService && stockQty !== 0) {
+          insMov.run(randomUUID(), newId, stockQty, 0, stockQty, newId, 'استيراد جدول CSV');
+        }
+        inserted += 1;
+      }
+    }
+  });
+
+  run();
+  res.json({ inserted, updated, total: inserted + updated });
 };

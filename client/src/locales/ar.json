@@ -6,6 +6,8 @@
     "dashboard": "لوحة التحكم",
     "products": "المنتجات",
     "quickPos": "نقطة البيع السريعة",
+    "customers": "الزبائن والديون",
+    "suppliers": "الموردون والمشتريات",
     "invoicesReports": "الفواتير والتقارير",
     "settings": "الإعدادات",
     "tagline": "المخزون والفواتير",
@@ -37,11 +39,18 @@
       "dashboard": "لوحة التحكم",
       "products": "إدارة المنتجات",
       "quickPos": "نقطة البيع السريعة",
+      "customers": "الزبائن والديون (الكارني)",
+      "suppliers": "الموردون والمشتريات",
       "invoicesReports": "الفواتير والتقارير",
       "settings": "الإعدادات"
     },
     "toggleTheme": "تبديل المظهر",
-    "toggleLanguage": "تبديل اللغة"
+    "toggleLanguage": "تبديل اللغة",
+    "quickSearch": "بحث سريع",
+    "connectedSqlite": "متصل · SQLite",
+    "disconnected": "غير متصل",
+    "lightLabel": "نهاري",
+    "darkLabel": "داكن"
   },
   "dashboard": {
     "periods": {
@@ -61,7 +70,12 @@
       "unitsInStock": "وحدة في المخزون",
       "lowStock": "تنبيهات المخزون",
       "outOfStockCount": "نافد من المخزون",
-      "allHealthy": "جميع الكميات كافية"
+      "allHealthy": "جميع الكميات كافية",
+      "expensesPeriod": "المصاريف التشغيلية (الفترة)",
+      "codPending": "طرود التوصيل قيد التحصيل (COD)",
+      "parcels": "طرد",
+      "expiryLossAlerts": "منتجات قريبة الانتهاء / بأقل من التكلفة",
+      "alertCount": "تنبيه"
     },
     "charts": {
       "salesTrendTitle": "منحنى المداخيل والأرباح",
@@ -132,7 +146,7 @@
     },
     "descriptions": {
       "general": "إعدادات الفوترة، الضريبة TVA، المخزون وسلوك نقطة البيع (تُحفظ في SQLite)",
-      "appearance": "اختر من بين 3 ثيمات لونية (كل ثيم يدعم الوضع الفاتح والداكن) مع تخصيص الحواف والخط",
+      "appearance": "نظام تصميم Apple Gallery القياسي إضافة إلى 3 ثيمات إضافية (بالوضعين الفاتح والداكن) وتخصيص الحواف والخط",
       "store": "البيانات التجارية والجبائية الجزائرية وتذييل الفواتير المزامنة عبر كل الأجهزة وPDF",
       "printer": "إعداد محرك الطباعة المستقل عن المتصفح، الطابعات، وطابور المهام",
       "advanced": "تغيير كلمة المرور ورمز PIN، رابط الشبكة للهواتف، النسخ الاحتياطي وصيانة النظام"
@@ -219,8 +233,19 @@
       "papers": {
         "thermal_80": "حراري 80mm",
         "thermal_58": "حراري 58mm",
-        "a4": "ورق A4"
+        "a4": "ورق A4",
+        "a5": "ورق A5",
+        "a6": "ورق A6",
+        "letter": "Letter"
       },
+      "invoicesFolder": "مجلد حفظ الفواتير",
+      "invoicesFolderDesc": "يُشارك نفس المسار تلقائياً مع نافذة الطباعة لحفظ ملفات PDF والصور.",
+      "chooseFolder": "اختيار مجلد",
+      "changeFolder": "تغيير",
+      "useDefaultFolder": "استخدام الافتراضي",
+      "outsideProfileConfirm": "هذا المجلد خارج مجلدات حسابك الشخصي في ويندوز. هل تريد المتابعة وحفظ الفواتير فيه؟",
+      "confirmContinue": "متابعة",
+      "cancelAction": "إلغاء",
       "copies": "عدد النسخ",
       "cutPaper": "قص الورق تلقائياً بعد الوصل",
       "cutPaperDesc": "إرسال أمر القص الجزئي ESC/POS (GS V)",
@@ -234,7 +259,44 @@
       "clearCompleted": "مسح المكتملة",
       "emptyQueue": "لا توجد مهام طباعة مسجلة في هذه الفئة",
       "retry": "إعادة المحاولة",
-      "downloadPdf": "تحميل PDF"
+      "downloadPdf": "تحميل PDF",
+      "dialog": {
+        "options": "الخيارات",
+        "close": "إغلاق",
+        "printer": "الطابعة",
+        "defaultPrinter": "الطابعة الافتراضية",
+        "refreshPrinters": "تحديث قائمة الطابعات",
+        "paperSize": "حجم الورق",
+        "orientation": "الاتجاه",
+        "portrait": "عمودي",
+        "landscape": "أفقي",
+        "copies": "النسخ",
+        "margins": "الهوامش",
+        "marginsDefault": "افتراضي",
+        "marginsNone": "بدون هوامش",
+        "marginsCustom": "مخصص",
+        "marginTop": "أعلى (mm)",
+        "marginRight": "يمين (mm)",
+        "marginBottom": "أسفل (mm)",
+        "marginLeft": "يسار (mm)",
+        "scale": "المقياس",
+        "scaleFit": "ملاءمة الصفحة",
+        "scale100": "100%",
+        "scaleCustom": "مخصص (%)",
+        "saveLocation": "مسار الحفظ",
+        "change": "تغيير",
+        "finalFile": "الملف النهائي:",
+        "downloadImage": "حفظ كصورة",
+        "downloadPdf": "تحميل كـ PDF",
+        "cancel": "إلغاء",
+        "print": "طباعة",
+        "showInFolder": "إظهار في المجلد",
+        "savedToFolder": "تم الحفظ في:",
+        "fallbackUsed": "تعذر الكتابة في المجلد المحدد؛ تم الحفظ بأمان في المجلد الافتراضي.",
+        "fileConflict": "الملف موجود مسبقاً ولن يتم استبداله:",
+        "setupTitle": "تحديد مجلد الفواتير",
+        "setupDesc": "اختر مكان حفظ فواتير PDF والصور المنظم حسب الزبائن والبيع السريع، أو اعتمد المجلد الافتراضي."
+      }
     },
     "advanced": {
       "backupRestore": "النسخ الاحتياطي والاستعادة",

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
@@ -6,17 +6,24 @@ import {
   Printer,
   Calendar,
   CalendarDays,
+  CalendarRange,
   RefreshCw,
   Receipt,
+  RotateCcw,
   BarChart3,
   Search,
   AlertTriangle,
+  Truck,
+  Wallet,
+  Calculator,
 } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, Tooltip, XAxis, YAxis } from 'recharts';
 import { api } from '../lib/api';
 import { currency, number } from '../lib/format';
+import { PAYMENT_LABELS } from '../lib/fiscal';
 import {
   ALERT_ERROR_CLS,
+  BADGE_DANGER_CLS,
   BADGE_NEUTRAL_CLS,
   CARD_CLS,
   INPUT_AUTO_CLS,
@@ -27,6 +34,10 @@ import {
 } from '../lib/ui';
 import { ChartContainer, ChartTooltip } from '@/components/ui/chart';
 import PrintInvoiceModal from '../components/PrintInvoiceModal';
+import ReturnModal from '../components/ReturnModal';
+import CodPanel from '../components/reports/CodPanel';
+import ExpensesPanel from '../components/reports/ExpensesPanel';
+import AccountantPanel from '../components/reports/AccountantPanel';
 import GlowButton from '../components/GlowButton';
 
 const today = () => new Date().toLocaleDateString('en-CA');
@@ -34,34 +45,61 @@ const today = () => new Date().toLocaleDateString('en-CA');
 export default function Reports() {
   const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
-  const type = searchParams.get('type') === 'monthly' ? 'monthly' : 'daily';
+  const paramSection = searchParams.get('section');
+  const section = ['sales', 'cod', 'expenses', 'accountant'].includes(paramSection)
+    ? paramSection
+    : 'sales';
+  const paramType = searchParams.get('type');
+  const type = paramType === 'monthly' || paramType === 'range' ? paramType : 'daily';
+
+  const setSection = (nextSection) => {
+    const next = new URLSearchParams(searchParams);
+    if (nextSection === 'sales') next.delete('section');
+    else next.set('section', nextSection);
+    setSearchParams(next, { replace: true });
+  };
 
   const [date, setDate] = useState(today());
+  const [fromDate, setFromDate] = useState(() => `${today().slice(0, 7)}-01`);
+  const [toDate, setToDate] = useState(today());
+  const [paymentFilter, setPaymentFilter] = useState('');
   const [report, setReport] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [print, setPrint] = useState(null);
+  const [returnTarget, setReturnTarget] = useState(null);
   const [query, setQuery] = useState('');
 
   const setType = (nextType) => {
     setSearchParams({ type: nextType }, { replace: true });
   };
 
-  useEffect(() => {
-    const load = async () => {
-      setLoading(true);
-      setError('');
-      try {
-        const paramDate = type === 'monthly' ? date.slice(0, 7) : date.length === 7 ? `${date}-01` : date;
-        setReport(await api.invoices.report({ type, date: paramDate }));
-      } catch (e) {
-        setError(e.message);
-      } finally {
-        setLoading(false);
+  const loadReport = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const params = {};
+      if (paymentFilter) params.payment_method = paymentFilter;
+      if (type === 'range') {
+        params.type = 'range';
+        params.from = fromDate;
+        params.to = toDate;
+      } else {
+        params.type = type;
+        params.date =
+          type === 'monthly' ? date.slice(0, 7) : date.length === 7 ? `${date}-01` : date;
       }
-    };
-    load();
-  }, [type, date]);
+      setReport(await api.invoices.report(params));
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setLoading(false);
+    }
+  }, [type, date, fromDate, toDate, paymentFilter]);
+
+  useEffect(() => {
+    loadReport();
+  }, [loadReport]);
 
   const invoicesWithItems = useMemo(() => {
     if (!report) return [];
@@ -84,7 +122,15 @@ export default function Reports() {
   const chartData = useMemo(() => {
     if (!report) return [];
     const buckets = new Map();
-    if (type === 'monthly' && report.from && report.to) {
+    if (type === 'range') {
+      for (const inv of report.invoices) {
+        const key = String(inv.created_at || '').slice(0, 10) || '—';
+        const cur = buckets.get(key) || { label: key.slice(5), revenue: 0, profit: 0 };
+        cur.revenue += Number(inv.total_sell_amount) || 0;
+        cur.profit += (Number(inv.total_sell_amount) || 0) - (Number(inv.total_buy_amount) || 0);
+        buckets.set(key, cur);
+      }
+    } else if (type === 'monthly' && report.from && report.to) {
       const startDay = Number(report.from.slice(8, 10)) || 1;
       const endDay = Number(report.to.slice(8, 10)) || 31;
       for (let d = startDay; d <= endDay; d += 1) {
@@ -120,11 +166,33 @@ export default function Reports() {
     }));
   }, [report, type]);
 
-  const typeLabel = type === 'daily' ? 'اليومي' : 'الشهري';
+  const typeLabel = type === 'daily' ? 'اليومي' : type === 'monthly' ? 'الشهري' : 'المخصص';
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center gap-3">
+      {/* Reports Sub-Sections */}
+      <div className={SEGMENT_WRAP_CLS}>
+        <button type="button" onClick={() => setSection('sales')} className={segmentBtnCls(section === 'sales')}>
+          <FileText className="h-4 w-4" strokeWidth={1.75} /> المبيعات والفواتير
+        </button>
+        <button type="button" onClick={() => setSection('cod')} className={segmentBtnCls(section === 'cod')}>
+          <Truck className="h-4 w-4" strokeWidth={1.75} /> متابعة التوصيل COD
+        </button>
+        <button type="button" onClick={() => setSection('expenses')} className={segmentBtnCls(section === 'expenses')}>
+          <Wallet className="h-4 w-4" strokeWidth={1.75} /> المصاريف اليومية
+        </button>
+        <button type="button" onClick={() => setSection('accountant')} className={segmentBtnCls(section === 'accountant')}>
+          <Calculator className="h-4 w-4" strokeWidth={1.75} /> ملخص المحاسب (DGI)
+        </button>
+      </div>
+
+      {section === 'cod' && <CodPanel />}
+      {section === 'expenses' && <ExpensesPanel />}
+      {section === 'accountant' && <AccountantPanel />}
+
+      {section === 'sales' && (
+        <>
+          <div className="flex flex-wrap items-center gap-3">
         <div className={SEGMENT_WRAP_CLS}>
           <button
             type="button"
@@ -140,17 +208,55 @@ export default function Reports() {
           >
             <CalendarDays className="h-4 w-4" strokeWidth={1.75} /> التقرير الشهري
           </button>
+          <button
+            type="button"
+            onClick={() => setType('range')}
+            className={segmentBtnCls(type === 'range')}
+          >
+            <CalendarRange className="h-4 w-4" strokeWidth={1.75} /> فترة مخصصة
+          </button>
         </div>
 
-        <input
-          type={type === 'daily' ? 'date' : 'month'}
-          value={type === 'monthly' ? date.slice(0, 7) : date}
-          onChange={(e) => {
-            const v = e.target.value;
-            setDate(type === 'monthly' && v.length === 7 ? `${v}-01` : v);
-          }}
+        {type === 'range' ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              type="date"
+              value={fromDate}
+              onChange={(e) => setFromDate(e.target.value)}
+              className={INPUT_AUTO_CLS}
+            />
+            <span className="text-xs text-muted-foreground">إلى</span>
+            <input
+              type="date"
+              value={toDate}
+              onChange={(e) => setToDate(e.target.value)}
+              className={INPUT_AUTO_CLS}
+            />
+          </div>
+        ) : (
+          <input
+            type={type === 'daily' ? 'date' : 'month'}
+            value={type === 'monthly' ? date.slice(0, 7) : date}
+            onChange={(e) => {
+              const v = e.target.value;
+              setDate(type === 'monthly' && v.length === 7 ? `${v}-01` : v);
+            }}
+            className={INPUT_AUTO_CLS}
+          />
+        )}
+
+        <select
+          value={paymentFilter}
+          onChange={(e) => setPaymentFilter(e.target.value)}
           className={INPUT_AUTO_CLS}
-        />
+        >
+          <option value="">كل طرق الدفع</option>
+          {Object.entries(PAYMENT_LABELS).map(([k, lbl]) => (
+            <option key={k} value={k}>
+              {lbl}
+            </option>
+          ))}
+        </select>
 
         {report && report.invoices.length > 0 && (
           <GlowButton onClick={() => setPrint(invoicesWithItems)} className="ms-auto">
@@ -191,6 +297,33 @@ export default function Reports() {
               <p className="text-sm font-medium text-muted-foreground">صافي الربح</p>
               <p className="num-tabular mt-1.5 text-2xl font-bold text-success">
                 {currency(report.totals.profit)}
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className={`${CARD_CLS} px-4 py-3`}>
+              <p className="text-xs text-muted-foreground">ضريبة القيمة المضافة (TVA)</p>
+              <p className="num-tabular mt-0.5 text-base font-bold text-foreground">
+                {currency(report.totals.tax_total || 0)}
+              </p>
+            </div>
+            <div className={`${CARD_CLS} px-4 py-3`}>
+              <p className="text-xs text-muted-foreground">الطابع الجبائي (Timbre)</p>
+              <p className="num-tabular mt-0.5 text-base font-bold text-foreground">
+                {currency(report.totals.timbre_total || 0)}
+              </p>
+            </div>
+            <div className={`${CARD_CLS} px-4 py-3`}>
+              <p className="text-xs text-muted-foreground">الآجل المسجل (كارني)</p>
+              <p className="num-tabular mt-0.5 text-base font-bold text-warning">
+                {currency(report.totals.credit_total || 0)}
+              </p>
+            </div>
+            <div className={`${CARD_CLS} px-4 py-3`}>
+              <p className="text-xs text-muted-foreground">إجمالي المرتجعات</p>
+              <p className="num-tabular mt-0.5 text-base font-bold text-destructive">
+                {currency(report.totals.returns_total || 0)}
               </p>
             </div>
           </div>
@@ -244,12 +377,14 @@ export default function Reports() {
                   name={t('dashboard.charts.revenueSeries')}
                   fill="var(--chart-primary)"
                   radius={[5, 5, 0, 0]}
+                  isAnimationActive={false}
                 />
                 <Bar
                   dataKey="profit"
                   name={t('dashboard.charts.profitSeries')}
                   fill="var(--chart-profit)"
                   radius={[5, 5, 0, 0]}
+                  isAnimationActive={false}
                 />
               </BarChart>
             </ChartContainer>
@@ -288,41 +423,86 @@ export default function Reports() {
                 <table className="w-full text-start text-sm">
                   <thead className="border-b border-border bg-muted/60 text-xs text-muted-foreground">
                     <tr>
-                      <th className="px-5 py-3.5 font-semibold">رقم الفاتورة</th>
-                      <th className="px-5 py-3.5 font-semibold">التاريخ والوقت</th>
-                      <th className="px-5 py-3.5 font-semibold">عدد العناصر</th>
-                      <th className="px-5 py-3.5 font-semibold">المداخيل</th>
-                      <th className="px-5 py-3.5 font-semibold">صافي الربح</th>
-                      <th className="px-5 py-3.5 text-end font-semibold">إجراء</th>
+                      <th className="px-4 py-3.5 font-semibold">رقم الفاتورة</th>
+                      <th className="px-4 py-3.5 font-semibold">الزبون وطريقة الدفع</th>
+                      <th className="px-4 py-3.5 font-semibold">التاريخ والوقت</th>
+                      <th className="px-4 py-3.5 font-semibold">العناصر</th>
+                      <th className="px-4 py-3.5 font-semibold">الصافي / TTC</th>
+                      <th className="px-4 py-3.5 font-semibold">صافي الربح</th>
+                      <th className="px-4 py-3.5 text-end font-semibold">إجراء</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
-                    {filteredInvoices.map((inv) => (
-                      <tr key={inv.id} className="transition-colors hover:bg-muted/40">
-                        <td className="num-tabular px-5 py-3.5 font-mono text-xs font-semibold text-foreground">
-                          {inv.invoice_number}
-                        </td>
-                        <td className="num-tabular px-5 py-3.5 text-muted-foreground">{inv.created_at}</td>
-                        <td className="num-tabular px-5 py-3.5 text-muted-foreground">
-                          {number(inv.items.reduce((s, i) => s + i.quantity, 0))}
-                        </td>
-                        <td className="num-tabular px-5 py-3.5 font-semibold text-foreground">
-                          {currency(inv.total_sell_amount)}
-                        </td>
-                        <td className="num-tabular px-5 py-3.5 font-semibold text-success">
-                          {currency(inv.total_sell_amount - inv.total_buy_amount)}
-                        </td>
-                        <td className="px-5 py-3.5 text-end">
-                          <button
-                            type="button"
-                            onClick={() => setPrint([inv])}
-                            className={`${SECONDARY_BTN_CLS} min-h-9 px-3 py-1.5 text-xs`}
+                    {filteredInvoices.map((inv) => {
+                      const isReturn = inv.doc_type === 'return';
+                      const ttc =
+                        (Number(inv.total_sell_amount) || 0) +
+                        (Number(inv.tax_amount) || 0) +
+                        (Number(inv.timbre_amount) || 0) +
+                        (Number(inv.delivery_fee) || 0);
+                      return (
+                        <tr key={inv.id} className="transition-colors hover:bg-muted/40">
+                          <td className="num-tabular px-4 py-3.5">
+                            <div className="flex items-center gap-2">
+                              <span className="font-mono text-xs font-semibold text-foreground">
+                                {inv.invoice_number}
+                              </span>
+                              {isReturn && <span className={BADGE_DANGER_CLS}>مرتجع</span>}
+                            </div>
+                          </td>
+                          <td className="px-4 py-3.5 text-xs">
+                            <p className="font-medium text-foreground">{inv.customer_name || 'زبون عابر'}</p>
+                            <p className="text-muted-foreground">
+                              {PAYMENT_LABELS[inv.payment_method] || inv.payment_method || 'نقداً'}
+                            </p>
+                          </td>
+                          <td className="num-tabular px-4 py-3.5 text-xs text-muted-foreground">
+                            {inv.created_at}
+                          </td>
+                          <td className="num-tabular px-4 py-3.5 text-muted-foreground">
+                            {number(inv.items.reduce((s, i) => s + i.quantity, 0))}
+                          </td>
+                          <td className="num-tabular px-4 py-3.5">
+                            <p className="font-semibold text-foreground">
+                              {currency(inv.total_sell_amount)}
+                            </p>
+                            {Math.abs(ttc - inv.total_sell_amount) > 0.01 && (
+                              <p className="text-[11px] text-muted-foreground">TTC: {currency(ttc)}</p>
+                            )}
+                          </td>
+                          <td
+                            className={`num-tabular px-4 py-3.5 font-semibold ${
+                              inv.total_sell_amount - inv.total_buy_amount < 0
+                                ? 'text-destructive'
+                                : 'text-success'
+                            }`}
                           >
-                            <Receipt className="h-4 w-4" strokeWidth={1.75} /> عرض وطباعة
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
+                            {currency(inv.total_sell_amount - inv.total_buy_amount)}
+                          </td>
+                          <td className="px-4 py-3.5 text-end">
+                            <div className="inline-flex items-center justify-end gap-1.5">
+                              {!isReturn && (
+                                <button
+                                  type="button"
+                                  onClick={() => setReturnTarget(inv)}
+                                  className={`${SECONDARY_BTN_CLS} min-h-9 px-2.5 py-1.5 text-xs`}
+                                  title="إرجاع / إشعار دائن"
+                                >
+                                  <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} /> إرجاع
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => setPrint([inv])}
+                                className={`${SECONDARY_BTN_CLS} min-h-9 px-3 py-1.5 text-xs`}
+                              >
+                                <Receipt className="h-4 w-4" strokeWidth={1.75} /> عرض وطباعة
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -334,6 +514,11 @@ export default function Reports() {
       {print && (
         <PrintInvoiceModal
           invoices={print}
+          reportLabel={
+            print.length > 1
+              ? `${typeLabel}-${report.label}`
+              : ''
+          }
           title={
             print.length > 1
               ? `التقرير ${typeLabel} — ${report.label}`
@@ -341,6 +526,19 @@ export default function Reports() {
           }
           onClose={() => setPrint(null)}
         />
+      )}
+
+      {returnTarget && (
+        <ReturnModal
+          invoice={returnTarget}
+          onClose={() => setReturnTarget(null)}
+          onReturned={() => {
+            setReturnTarget(null);
+            loadReport();
+          }}
+        />
+      )}
+        </>
       )}
     </div>
   );

@@ -57,6 +57,8 @@ exports.setup = (req, res) => {
     password,
     full_name = '',
     pin_code = '',
+    invoices_folder = '',
+    invoices_folder_configured = false,
   } = req.body || {};
 
   if (!store_name || !String(store_name).trim()) {
@@ -119,6 +121,23 @@ exports.setup = (req, res) => {
         String(full_name || '').trim() || String(username).trim(),
         pinHash
       );
+
+      if (invoices_folder_configured || (invoices_folder && String(invoices_folder).trim())) {
+        const { sanitizeAppSettings } = require('../utils/fiscal');
+        const existingCfg = db.prepare("SELECT config_json FROM app_settings WHERE id = 'default'").get();
+        let parsed = {};
+        try { parsed = existingCfg ? JSON.parse(existingCfg.config_json || '{}') : {}; } catch { parsed = {}; }
+        const nextCfg = sanitizeAppSettings({
+          ...parsed,
+          invoicesFolder: String(invoices_folder || '').trim(),
+          invoicesFolderConfigured: true,
+        });
+        db.prepare(
+          `INSERT INTO app_settings (id, config_json, updated_at)
+           VALUES ('default', ?, datetime('now'))
+           ON CONFLICT(id) DO UPDATE SET config_json = excluded.config_json, updated_at = excluded.updated_at`
+        ).run(JSON.stringify(nextCfg));
+      }
     });
 
     runSetup();

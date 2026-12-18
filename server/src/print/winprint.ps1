@@ -116,12 +116,13 @@ function Render-DocumentToGraphics([System.Drawing.Graphics]$g, $doc, [float]$pa
         if ($doc.kind -eq "invoices") {
             $list = if ($invoiceIdx -ge 0) { @($doc.invoices[$invoiceIdx]) } else { $doc.invoices }
             foreach ($inv in $list) {
-                $y += (Draw-AlignedText $g $inv.invoiceNumber $fBold $bBlack $margin $y $cw "auto") + 1
+                $disp = if ($inv.displayName) { $inv.displayName } else { $inv.invoiceNumber }
+                $y += (Draw-AlignedText $g $disp $fBold $bBlack $margin $y $cw "auto") + 1
                 $y += (Draw-AlignedText $g ($inv.createdAt + " - " + $inv.typeLabel) $fSmall $bGray $margin $y $cw "auto") + 4
                 $g.DrawLine($pThick, $margin, $y, ($margin + $cw), $y)
                 $y += 6
 
-                if ($inv.isOrder -and $null -ne $inv.customer) {
+                if ($null -ne $inv.customer -and $inv.customer.name) {
                     $y += (Draw-AlignedText $g ("Customer: " + $inv.customer.name) $fBold $bBlack $margin $y $cw "auto") + 1
                     if ($inv.customer.phone) {
                         $y += (Draw-AlignedText $g ("Phone: " + $inv.customer.phone) $fSmall $bGray $margin $y $cw "auto") + 1
@@ -176,7 +177,11 @@ function Render-DocumentToGraphics([System.Drawing.Graphics]$g, $doc, [float]$pa
                 $y += 6
                 $g.DrawLine($pThin, $margin, $y, ($margin + $cw), $y)
                 $y += 4
-                $y += (Draw-AlignedText $g ("Thank you - " + $doc.store.storeName) $fSmall $bGray $margin $y $cw "center") + 10
+                $y += (Draw-AlignedText $g ("Thank you - " + $doc.store.storeName) $fSmall $bGray $margin $y $cw "center") + 3
+                $metaStr = "Ref: " + $inv.invoiceNumber
+                if ($inv.serialCode) { $metaStr += " | SN: " + $inv.serialCode }
+                if ($inv.integrityCode) { $metaStr += " | HMAC: " + $inv.integrityCode }
+                $y += (Draw-AlignedText $g $metaStr $fSmall $bGray $margin $y $cw "center") + 10
             }
         } elseif ($doc.kind -eq "zreport") {
             $zr = $doc.zreport
@@ -271,8 +276,18 @@ if ($Action -eq "gdi") {
         $pd.DefaultPageSettings.PaperSize = New-Object System.Drawing.Printing.PaperSize("Thermal58", 228, 1200)
     } elseif ($doc.paperSize -eq "thermal_80") {
         $pd.DefaultPageSettings.PaperSize = New-Object System.Drawing.Printing.PaperSize("Thermal80", 315, 1400)
+    } elseif ($doc.paperSize -eq "a5") {
+        $pd.DefaultPageSettings.PaperSize = New-Object System.Drawing.Printing.PaperSize("A5", 583, 827)
+    } elseif ($doc.paperSize -eq "a6") {
+        $pd.DefaultPageSettings.PaperSize = New-Object System.Drawing.Printing.PaperSize("A6", 413, 583)
+    } elseif ($doc.paperSize -eq "letter") {
+        $pd.DefaultPageSettings.PaperSize = New-Object System.Drawing.Printing.PaperSize("Letter", 850, 1100)
     } else {
         $pd.DefaultPageSettings.PaperSize = New-Object System.Drawing.Printing.PaperSize("A4", 827, 1169)
+    }
+
+    if ((-not $isThermal) -and ($doc.orientation -eq "landscape")) {
+        $pd.DefaultPageSettings.Landscape = $true
     }
 
     $script:pageCursor = 0
@@ -280,9 +295,24 @@ if ($Action -eq "gdi") {
     $pd.add_PrintPage({
         param($sender, $e)
         $pw = [float]$e.PageBounds.Width
-        $mg = if ($isThermal) { 8.0 } else { 36.0 }
+        $mg = if ($isThermal) { 11.0 } else { 38.0 }
+        if ($null -ne $doc.margins) {
+            if ($doc.margins.mode -eq "none") {
+                $mg = 0.0
+            } elseif ($doc.margins.mode -eq "custom" -and $null -ne $doc.margins.left) {
+                $mg = [float](([double]$doc.margins.left) * 96.0 / 25.4)
+            }
+        }
         $idx = if ($doc.kind -eq "invoices") { $script:pageCursor } else { -1 }
+        $state = $e.Graphics.Save()
+        if ($null -ne $doc.scale -and $doc.scale.mode -eq "custom" -and $null -ne $doc.scale.percent) {
+            $sf = [Math]::Max(0.25, [Math]::Min(2.0, ([double]$doc.scale.percent) / 100.0))
+            if ($sf -ne 1.0) {
+                $e.Graphics.ScaleTransform([float]$sf, [float]$sf)
+            }
+        }
         [void](Render-DocumentToGraphics $e.Graphics $doc $pw $mg $isThermal $idx)
+        $e.Graphics.Restore($state)
         $script:pageCursor += 1
         $e.HasMorePages = ($script:pageCursor -lt $totalPages)
     })

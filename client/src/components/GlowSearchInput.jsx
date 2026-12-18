@@ -19,7 +19,7 @@ const GlowSearchInput = forwardRef(function GlowSearchInput(
 ) {
   return (
     <div
-      className={`flex min-h-11 w-full items-center gap-2.5 rounded-[var(--radius-control)] border border-input bg-card px-3.5 py-2 text-sm shadow-xs transition-colors focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/30 ${className}`}
+      className={`flex min-h-11 w-full items-center gap-2.5 rounded-full border border-border bg-card px-5 py-2 text-sm transition-colors focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/35 ${className}`}
     >
       <Search className="h-4 w-4 shrink-0 text-muted-foreground" strokeWidth={1.75} />
       <input

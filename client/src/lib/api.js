@@ -23,7 +23,7 @@ async function request(path, options = {}) {
   return data;
 }
 
-async function fetchPdfBlob(url) {
+async function fetchAuthorizedBlob(url) {
   const token = localStorage.getItem(TOKEN_KEY);
   const res = await fetch(url, {
     headers: token ? { Authorization: `Bearer ${token}` } : {},
@@ -35,14 +35,14 @@ async function fetchPdfBlob(url) {
 
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
-    throw new Error(data.error || `تعذر تحميل ملف PDF (${res.status})`);
+    throw new Error(data.error || `تعذر تحميل الملف (${res.status})`);
   }
 
   return res.blob();
 }
 
-export async function downloadAuthorizedPdf(url, fallbackFilename = 'document.pdf') {
-  const blob = await fetchPdfBlob(url);
+export async function downloadAuthorizedFile(url, fallbackFilename = 'document.pdf') {
+  const blob = await fetchAuthorizedBlob(url);
   const objectUrl = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = objectUrl;
@@ -57,7 +57,10 @@ export const api = {
   get: (path) => request(path),
   post: (path, body) => request(path, { method: 'POST', body: JSON.stringify(body) }),
   put: (path, body) => request(path, { method: 'PUT', body: JSON.stringify(body) }),
+  patch: (path, body) => request(path, { method: 'PATCH', body: JSON.stringify(body) }),
   del: (path) => request(path, { method: 'DELETE' }),
+
+  health: () => request('/health'),
 
   auth: {
     status: () => request('/auth/status'),
@@ -73,7 +76,13 @@ export const api = {
     updateStore: (body) => request('/settings/store', { method: 'PUT', body: JSON.stringify(body) }),
     diagnostics: () => request('/settings/diagnostics'),
     clearPrintsCache: () => request('/settings/prints-cache', { method: 'DELETE' }),
+    exportBackup: () => request('/settings/backup'),
     restoreBackup: (body) => request('/settings/restore', { method: 'POST', body: JSON.stringify(body) }),
+    downloadSqliteBackup: () =>
+      downloadAuthorizedFile(
+        `${API_BASE}/settings/sqlite-backup`,
+        `erp-otts-database-${new Date().toISOString().slice(0, 10)}.sqlite`
+      ),
   },
 
   products: {
@@ -87,10 +96,16 @@ export const api = {
     freeze: (id) => request(`/products/${id}/freeze`, { method: 'POST' }),
     unfreeze: (id) => request(`/products/${id}/unfreeze`, { method: 'POST' }),
     decrement: (id) => request(`/products/${id}/decrement`, { method: 'POST' }),
+    adjust: (id, body) => request(`/products/${id}/adjust`, { method: 'POST', body: JSON.stringify(body) }),
+    movements: (id) => request(`/products/${id}/movements`),
+    importBulk: (items) => request('/products/import', { method: 'POST', body: JSON.stringify({ items }) }),
+    exportCsv: () => downloadAuthorizedFile(`${API_BASE}/products/export.csv`, 'erp-otts-products.csv'),
   },
 
   invoices: {
     create: (body) => request('/invoices', { method: 'POST', body: JSON.stringify(body) }),
+    returnInvoice: (id, body) => request(`/invoices/${id}/return`, { method: 'POST', body: JSON.stringify(body) }),
+    updateDelivery: (id, body) => request(`/invoices/${id}/delivery`, { method: 'PATCH', body: JSON.stringify(body) }),
     list: (params = {}) => {
       const qs = new URLSearchParams(params).toString();
       return request(`/invoices${qs ? `?${qs}` : ''}`);
@@ -100,6 +115,38 @@ export const api = {
       const qs = new URLSearchParams(params).toString();
       return request(`/invoices/report${qs ? `?${qs}` : ''}`);
     },
+    accountantSummary: (month) => request(`/invoices/accountant-summary${month ? `?month=${encodeURIComponent(month)}` : ''}`),
+  },
+
+  suppliers: {
+    list: (params = {}) => {
+      const qs = new URLSearchParams(params).toString();
+      return request(`/suppliers${qs ? `?${qs}` : ''}`);
+    },
+    get: (id) => request(`/suppliers/${id}`),
+    create: (body) => request('/suppliers', { method: 'POST', body: JSON.stringify(body) }),
+    update: (id, body) => request(`/suppliers/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
+    remove: (id) => request(`/suppliers/${id}`, { method: 'DELETE' }),
+    purchases: () => request('/suppliers/purchases'),
+    createPurchase: (body) => request('/suppliers/purchases', { method: 'POST', body: JSON.stringify(body) }),
+    settlePurchase: (id, amount) => request(`/suppliers/purchases/${id}/settle`, { method: 'POST', body: JSON.stringify({ amount }) }),
+  },
+
+  expenses: {
+    list: (params = {}) => {
+      const qs = new URLSearchParams(params).toString();
+      return request(`/expenses${qs ? `?${qs}` : ''}`);
+    },
+    create: (body) => request('/expenses', { method: 'POST', body: JSON.stringify(body) }),
+    remove: (id) => request(`/expenses/${id}`, { method: 'DELETE' }),
+  },
+
+  shifts: {
+    current: () => request('/shifts/current'),
+    list: () => request('/shifts'),
+    open: (body) => request('/shifts/open', { method: 'POST', body: JSON.stringify(body) }),
+    movement: (id, body) => request(`/shifts/${id}/movement`, { method: 'POST', body: JSON.stringify(body) }),
+    close: (id, body) => request(`/shifts/${id}/close`, { method: 'POST', body: JSON.stringify(body) }),
   },
 
   dashboard: {
@@ -112,7 +159,14 @@ export const api = {
       const qs = new URLSearchParams(params).toString();
       return request(`/customers${qs ? `?${qs}` : ''}`);
     },
+    get: (id) => request(`/customers/${id}`),
     create: (body) => request('/customers', { method: 'POST', body: JSON.stringify(body) }),
+    update: (id, body) => request(`/customers/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
+    remove: (id) => request(`/customers/${id}`, { method: 'DELETE' }),
+    recordPayment: (id, body) => request(`/customers/${id}/payments`, { method: 'POST', body: JSON.stringify(body) }),
+    redeemPoints: (id, body) => request(`/customers/${id}/redeem-points`, { method: 'POST', body: JSON.stringify(body) }),
+    statementPdfUrl: (id, download = true) =>
+      `${API_BASE}/print/pdf/customer/${encodeURIComponent(id)}?paper=a4&download=${download ? 1 : 0}`,
   },
 
   templates: {
@@ -134,11 +188,33 @@ export const api = {
     printInvoices: (body) => request('/print/invoice', { method: 'POST', body: JSON.stringify(body) }),
     printZReport: (body) => request('/print/zreport', { method: 'POST', body: JSON.stringify(body) }),
     testPrint: (body = {}) => request('/print/test', { method: 'POST', body: JSON.stringify(body) }),
-    invoicePdfUrl: (ids, paper = 'thermal_80', download = true) =>
-      `${API_BASE}/print/pdf/invoice/${encodeURIComponent(ids[0])}?ids=${encodeURIComponent(ids.join(','))}&paper=${encodeURIComponent(paper)}&download=${download ? 1 : 0}`,
+    previewSavePath: (params = {}) => {
+      const qs = new URLSearchParams();
+      if (params.ids) qs.set('ids', Array.isArray(params.ids) ? params.ids.join(',') : params.ids);
+      if (params.ext) qs.set('ext', params.ext);
+      if (params.format) qs.set('format', params.format);
+      if (params.reportLabel) qs.set('reportLabel', params.reportLabel);
+      if (params.folder !== undefined && params.folder !== null) qs.set('folder', params.folder);
+      return request(`/print/save-preview?${qs.toString()}`);
+    },
+    exportDocument: (body) => request('/print/export', { method: 'POST', body: JSON.stringify(body) }),
+    invoicePdfUrl: (ids, paper = 'thermal_80', download = true, lang = '', extra = {}) => {
+      const qs = new URLSearchParams();
+      qs.set('ids', ids.join(','));
+      qs.set('paper', paper);
+      qs.set('download', download ? '1' : '0');
+      if (lang) qs.set('lang', lang);
+      if (extra.orientation) qs.set('orientation', extra.orientation);
+      if (extra.margins) qs.set('margins', JSON.stringify(extra.margins));
+      if (extra.scale) qs.set('scale', JSON.stringify(extra.scale));
+      if (extra.reportLabel) qs.set('reportLabel', extra.reportLabel);
+      return `${API_BASE}/print/pdf/invoice/${encodeURIComponent(ids[0])}?${qs.toString()}`;
+    },
     zreportPdfUrl: (date, paper = 'thermal_80', download = true) =>
       `${API_BASE}/print/pdf/zreport?date=${encodeURIComponent(date)}&paper=${encodeURIComponent(paper)}&download=${download ? 1 : 0}`,
+    labelsPdfUrl: (itemsSpec, paper = 'label_58x30', download = true) =>
+      `${API_BASE}/print/pdf/labels?items=${encodeURIComponent(itemsSpec)}&paper=${encodeURIComponent(paper)}&download=${download ? 1 : 0}`,
     jobFileUrl: (id) => `${API_BASE}/print/jobs/${encodeURIComponent(id)}/file`,
-    downloadPdf: downloadAuthorizedPdf,
+    downloadPdf: downloadAuthorizedFile,
   },
 };

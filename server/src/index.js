@@ -12,6 +12,9 @@ const templatesRouter = require('./routes/templates');
 const authRouter = require('./routes/auth');
 const printRouter = require('./routes/print');
 const settingsRouter = require('./routes/settings');
+const shiftsRouter = require('./routes/shifts');
+const suppliersRouter = require('./routes/suppliers');
+const expensesRouter = require('./routes/expenses');
 
 const app = express();
 const PORT = Number(process.env.PORT) || 5050;
@@ -73,6 +76,9 @@ app.use('/api/customers', customersRouter);
 app.use('/api/templates', templatesRouter);
 app.use('/api/print', printRouter);
 app.use('/api/settings', settingsRouter);
+app.use('/api/shifts', shiftsRouter);
+app.use('/api/suppliers', suppliersRouter);
+app.use('/api/expenses', expensesRouter);
 
 const CLIENT_DIST = path.join(__dirname, '..', '..', 'client', 'dist');
 

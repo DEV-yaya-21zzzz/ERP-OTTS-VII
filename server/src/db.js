@@ -17,6 +17,7 @@ function resolveDataDir() {
 
 const DATA_DIR = resolveDataDir();
 const DB_PATH = path.join(DATA_DIR, 'database.sqlite');
+const BACKUPS_DIR = path.join(DATA_DIR, 'backups');
 
 if (!fs.existsSync(DATA_DIR)) {
   fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -27,26 +28,46 @@ const db = new Database(DB_PATH);
 db.pragma('journal_mode = WAL');
 db.pragma('foreign_keys = ON');
 
+function snapshotBeforeMigration(tag = 'pre-migration') {
+  try {
+    if (!fs.existsSync(DB_PATH) || fs.statSync(DB_PATH).size === 0) return null;
+    if (!fs.existsSync(BACKUPS_DIR)) fs.mkdirSync(BACKUPS_DIR, { recursive: true });
+    const ts = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+    const dst = path.join(BACKUPS_DIR, `${tag}-${ts}.sqlite`).replace(/\\/g, '/');
+    db.exec(`VACUUM INTO '${dst}'`);
+    return dst;
+  } catch (err) {
+    console.warn('Pre-migration snapshot skipped:', err.message);
+    return null;
+  }
+}
+
 function initializeDB() {
   db.exec(`
     CREATE TABLE IF NOT EXISTS products (
-      id             TEXT PRIMARY KEY,
-      name           TEXT NOT NULL,
-      description    TEXT DEFAULT '',
-      image_url      TEXT DEFAULT '',
-      buy_price      REAL NOT NULL DEFAULT 0,
-      sell_price     REAL NOT NULL DEFAULT 0,
-      stock_quantity INTEGER NOT NULL DEFAULT 0,
-      min_stock      INTEGER NOT NULL DEFAULT 0,
-      category       TEXT NOT NULL DEFAULT '',
-      barcode        TEXT NOT NULL DEFAULT '',
-      expiry_date    TEXT NOT NULL DEFAULT '',
-      brand_name     TEXT NOT NULL DEFAULT '',
-      brand_logo     TEXT NOT NULL DEFAULT '',
-      is_frozen      INTEGER NOT NULL DEFAULT 0,
-      is_bundle      INTEGER NOT NULL DEFAULT 0,
-      is_service     INTEGER NOT NULL DEFAULT 0,
-      created_at     TEXT NOT NULL DEFAULT (datetime('now'))
+      id                   TEXT PRIMARY KEY,
+      name                 TEXT NOT NULL,
+      description          TEXT DEFAULT '',
+      image_url            TEXT DEFAULT '',
+      buy_price            REAL NOT NULL DEFAULT 0,
+      sell_price           REAL NOT NULL DEFAULT 0,
+      half_wholesale_price REAL NOT NULL DEFAULT 0,
+      wholesale_price      REAL NOT NULL DEFAULT 0,
+      wholesale_min_qty    INTEGER NOT NULL DEFAULT 10,
+      stock_quantity       INTEGER NOT NULL DEFAULT 0,
+      min_stock            INTEGER NOT NULL DEFAULT 0,
+      category             TEXT NOT NULL DEFAULT '',
+      barcode              TEXT NOT NULL DEFAULT '',
+      sku                  TEXT NOT NULL DEFAULT '',
+      unit                 TEXT NOT NULL DEFAULT 'قطعة',
+      expiry_date          TEXT NOT NULL DEFAULT '',
+      brand_name           TEXT NOT NULL DEFAULT '',
+      brand_logo           TEXT NOT NULL DEFAULT '',
+      is_frozen            INTEGER NOT NULL DEFAULT 0,
+      is_bundle            INTEGER NOT NULL DEFAULT 0,
+      is_service           INTEGER NOT NULL DEFAULT 0,
+      created_at           TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at           TEXT
     );
 
     CREATE TABLE IF NOT EXISTS product_relations (
@@ -59,8 +80,11 @@ function initializeDB() {
     );
 
     CREATE TABLE IF NOT EXISTS invoices (
-      id               TEXT PRIMARY KEY,
-      invoice_number   TEXT NOT NULL UNIQUE,
+      id                TEXT PRIMARY KEY,
+      invoice_number    TEXT NOT NULL UNIQUE,
+      doc_type          TEXT NOT NULL DEFAULT 'sale',
+      parent_invoice_id TEXT,
+      shift_id          TEXT,
       total_sell_amount REAL NOT NULL DEFAULT 0,
       total_buy_amount  REAL NOT NULL DEFAULT 0,
       customer_name     TEXT,
@@ -69,29 +93,95 @@ function initializeDB() {
       delivery_company  TEXT,
       tracking_number   TEXT,
       delivery_fee      REAL,
+      delivery_status   TEXT NOT NULL DEFAULT 'none',
+      cod_settled_at    TEXT,
       payment_method    TEXT NOT NULL DEFAULT 'cash',
       discount_amount   REAL NOT NULL DEFAULT 0,
       tax_rate          REAL NOT NULL DEFAULT 0,
       tax_amount        REAL NOT NULL DEFAULT 0,
+      timbre_amount     REAL NOT NULL DEFAULT 0,
       amount_received   REAL,
       change_due        REAL,
+      paid_amount       REAL,
+      credit_amount     REAL NOT NULL DEFAULT 0,
       customer_id       TEXT,
+      notes             TEXT DEFAULT '',
       created_at        TEXT NOT NULL DEFAULT (datetime('now'))
     );
 
     CREATE TABLE IF NOT EXISTS invoice_items (
-      id             TEXT PRIMARY KEY,
-      invoice_id     TEXT NOT NULL REFERENCES invoices(id) ON DELETE CASCADE,
-      product_id     TEXT NOT NULL REFERENCES products(id),
-      quantity       INTEGER NOT NULL DEFAULT 1,
+      id              TEXT PRIMARY KEY,
+      invoice_id      TEXT NOT NULL REFERENCES invoices(id) ON DELETE CASCADE,
+      product_id      TEXT NOT NULL,
+      product_name    TEXT DEFAULT '',
+      unit_barcode    TEXT DEFAULT '',
+      quantity        INTEGER NOT NULL DEFAULT 1,
       unit_sell_price REAL NOT NULL DEFAULT 0,
       unit_buy_price  REAL NOT NULL DEFAULT 0
     );
 
     CREATE TABLE IF NOT EXISTS customers (
+      id               TEXT PRIMARY KEY,
+      name             TEXT NOT NULL,
+      phone            TEXT NOT NULL DEFAULT '',
+      email            TEXT NOT NULL DEFAULT '',
+      wilaya           TEXT NOT NULL DEFAULT '',
+      commune          TEXT NOT NULL DEFAULT '',
+      address          TEXT NOT NULL DEFAULT '',
+      rc               TEXT NOT NULL DEFAULT '',
+      nif              TEXT NOT NULL DEFAULT '',
+      nis              TEXT NOT NULL DEFAULT '',
+      ai               TEXT NOT NULL DEFAULT '',
+      price_tier       TEXT NOT NULL DEFAULT 'retail',
+      discount_percent REAL NOT NULL DEFAULT 0,
+      credit_limit     REAL NOT NULL DEFAULT 0,
+      loyalty_points   INTEGER NOT NULL DEFAULT 0,
+      notes            TEXT NOT NULL DEFAULT '',
+      created_at       TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at       TEXT
+    );
+
+    CREATE TABLE IF NOT EXISTS customer_payments (
+      id             TEXT PRIMARY KEY,
+      customer_id    TEXT NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
+      invoice_id     TEXT,
+      shift_id       TEXT,
+      amount         REAL NOT NULL DEFAULT 0,
+      payment_method TEXT NOT NULL DEFAULT 'cash',
+      note           TEXT NOT NULL DEFAULT '',
+      created_at     TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS pos_shifts (
+      id               TEXT PRIMARY KEY,
+      opening_float    REAL NOT NULL DEFAULT 0,
+      closing_expected REAL,
+      closing_counted  REAL,
+      variance         REAL,
+      status           TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'closed')),
+      notes            TEXT NOT NULL DEFAULT '',
+      opened_at        TEXT NOT NULL DEFAULT (datetime('now')),
+      closed_at        TEXT
+    );
+
+    CREATE TABLE IF NOT EXISTS cash_movements (
       id         TEXT PRIMARY KEY,
-      name       TEXT NOT NULL,
-      phone      TEXT NOT NULL DEFAULT '',
+      shift_id   TEXT NOT NULL REFERENCES pos_shifts(id) ON DELETE CASCADE,
+      type       TEXT NOT NULL CHECK (type IN ('in', 'out')),
+      amount     REAL NOT NULL DEFAULT 0,
+      reason     TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS stock_movements (
+      id         TEXT PRIMARY KEY,
+      product_id TEXT NOT NULL,
+      delta      INTEGER NOT NULL DEFAULT 0,
+      prev_qty   INTEGER NOT NULL DEFAULT 0,
+      new_qty    INTEGER NOT NULL DEFAULT 0,
+      reason     TEXT NOT NULL DEFAULT 'manual',
+      ref_id     TEXT DEFAULT '',
+      note       TEXT DEFAULT '',
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
 
@@ -128,6 +218,8 @@ function initializeDB() {
       rc                 TEXT DEFAULT '',
       nis                TEXT DEFAULT '',
       ai                 TEXT DEFAULT '',
+      legal_form         TEXT DEFAULT '',
+      capital_social     TEXT DEFAULT '',
       email              TEXT DEFAULT '',
       website            TEXT DEFAULT '',
       receipt_footer     TEXT DEFAULT '',
@@ -174,6 +266,65 @@ function initializeDB() {
       completed_at   TEXT
     );
 
+    CREATE TABLE IF NOT EXISTS audit_logs (
+      id          TEXT PRIMARY KEY,
+      action      TEXT NOT NULL,
+      entity_type TEXT NOT NULL,
+      entity_id   TEXT DEFAULT '',
+      details_json TEXT NOT NULL DEFAULT '{}',
+      created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS suppliers (
+      id         TEXT PRIMARY KEY,
+      name       TEXT NOT NULL,
+      phone      TEXT DEFAULT '',
+      email      TEXT DEFAULT '',
+      address    TEXT DEFAULT '',
+      wilaya     TEXT DEFAULT '',
+      rc         TEXT DEFAULT '',
+      nif        TEXT DEFAULT '',
+      nis        TEXT DEFAULT '',
+      ai         TEXT DEFAULT '',
+      notes      TEXT DEFAULT '',
+      created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+    );
+
+    CREATE TABLE IF NOT EXISTS purchases (
+      id              TEXT PRIMARY KEY,
+      purchase_number TEXT NOT NULL UNIQUE,
+      supplier_id     TEXT REFERENCES suppliers(id) ON DELETE SET NULL,
+      supplier_name   TEXT DEFAULT '',
+      subtotal        REAL NOT NULL DEFAULT 0,
+      tax_amount      REAL NOT NULL DEFAULT 0,
+      total_amount    REAL NOT NULL DEFAULT 0,
+      paid_amount     REAL NOT NULL DEFAULT 0,
+      payment_method  TEXT NOT NULL DEFAULT 'cash',
+      notes           TEXT DEFAULT '',
+      created_at      TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+    );
+
+    CREATE TABLE IF NOT EXISTS purchase_items (
+      id           TEXT PRIMARY KEY,
+      purchase_id  TEXT NOT NULL REFERENCES purchases(id) ON DELETE CASCADE,
+      product_id   TEXT REFERENCES products(id) ON DELETE SET NULL,
+      product_name TEXT NOT NULL DEFAULT '',
+      quantity     REAL NOT NULL,
+      unit_cost    REAL NOT NULL DEFAULT 0
+    );
+
+    CREATE TABLE IF NOT EXISTS expenses (
+      id             TEXT PRIMARY KEY,
+      category       TEXT NOT NULL DEFAULT 'أخرى',
+      title          TEXT NOT NULL,
+      amount         REAL NOT NULL DEFAULT 0,
+      payment_method TEXT NOT NULL DEFAULT 'cash',
+      expense_date   TEXT NOT NULL DEFAULT (date('now', 'localtime')),
+      notes          TEXT DEFAULT '',
+      created_at     TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+    );
+
     CREATE INDEX IF NOT EXISTS idx_relations_parent ON product_relations(parent_product_id);
     CREATE INDEX IF NOT EXISTS idx_invoice_items_invoice ON invoice_items(invoice_id);
     CREATE INDEX IF NOT EXISTS idx_invoice_items_product ON invoice_items(product_id);
@@ -197,6 +348,17 @@ function initializeDB() {
   `).run();
 
   migrate();
+
+  db.exec(`
+    CREATE INDEX IF NOT EXISTS idx_invoices_parent ON invoices(parent_invoice_id);
+    CREATE INDEX IF NOT EXISTS idx_invoices_shift ON invoices(shift_id);
+    CREATE INDEX IF NOT EXISTS idx_customer_payments_cust ON customer_payments(customer_id, created_at);
+    CREATE INDEX IF NOT EXISTS idx_stock_movements_prod ON stock_movements(product_id, created_at);
+    CREATE INDEX IF NOT EXISTS idx_cash_movements_shift ON cash_movements(shift_id, created_at);
+    CREATE INDEX IF NOT EXISTS idx_purchases_supplier ON purchases(supplier_id, created_at);
+    CREATE INDEX IF NOT EXISTS idx_purchase_items_purchase ON purchase_items(purchase_id);
+    CREATE INDEX IF NOT EXISTS idx_expenses_date ON expenses(expense_date);
+  `);
 }
 
 function migrate() {
@@ -205,25 +367,60 @@ function migrate() {
       ['min_stock', 'INTEGER NOT NULL DEFAULT 0'],
       ['category', "TEXT NOT NULL DEFAULT ''"],
       ['barcode', "TEXT NOT NULL DEFAULT ''"],
+      ['sku', "TEXT NOT NULL DEFAULT ''"],
+      ['unit', "TEXT NOT NULL DEFAULT 'قطعة'"],
+      ['half_wholesale_price', 'REAL NOT NULL DEFAULT 0'],
+      ['wholesale_price', 'REAL NOT NULL DEFAULT 0'],
+      ['wholesale_min_qty', 'INTEGER NOT NULL DEFAULT 10'],
       ['expiry_date', "TEXT NOT NULL DEFAULT ''"],
       ['brand_name', "TEXT NOT NULL DEFAULT ''"],
       ['brand_logo', "TEXT NOT NULL DEFAULT ''"],
       ['is_service', 'INTEGER NOT NULL DEFAULT 0'],
+      ['updated_at', 'TEXT'],
     ],
     invoices: [
+      ['doc_type', "TEXT NOT NULL DEFAULT 'sale'"],
+      ['parent_invoice_id', 'TEXT'],
+      ['shift_id', 'TEXT'],
       ['customer_name', 'TEXT'],
       ['customer_phone', 'TEXT'],
       ['shipping_address', 'TEXT'],
       ['delivery_company', 'TEXT'],
       ['tracking_number', 'TEXT'],
       ['delivery_fee', 'REAL'],
+      ['delivery_status', "TEXT NOT NULL DEFAULT 'none'"],
+      ['cod_settled_at', 'TEXT'],
       ['payment_method', "TEXT NOT NULL DEFAULT 'cash'"],
       ['discount_amount', 'REAL NOT NULL DEFAULT 0'],
       ['tax_rate', 'REAL NOT NULL DEFAULT 0'],
       ['tax_amount', 'REAL NOT NULL DEFAULT 0'],
+      ['timbre_amount', 'REAL NOT NULL DEFAULT 0'],
       ['amount_received', 'REAL'],
       ['change_due', 'REAL'],
+      ['paid_amount', 'REAL'],
+      ['credit_amount', 'REAL NOT NULL DEFAULT 0'],
       ['customer_id', 'TEXT'],
+      ['notes', "TEXT DEFAULT ''"],
+    ],
+    invoice_items: [
+      ['product_name', "TEXT DEFAULT ''"],
+      ['unit_barcode', "TEXT DEFAULT ''"],
+    ],
+    customers: [
+      ['email', "TEXT NOT NULL DEFAULT ''"],
+      ['wilaya', "TEXT NOT NULL DEFAULT ''"],
+      ['commune', "TEXT NOT NULL DEFAULT ''"],
+      ['address', "TEXT NOT NULL DEFAULT ''"],
+      ['rc', "TEXT NOT NULL DEFAULT ''"],
+      ['nif', "TEXT NOT NULL DEFAULT ''"],
+      ['nis', "TEXT NOT NULL DEFAULT ''"],
+      ['ai', "TEXT NOT NULL DEFAULT ''"],
+      ['price_tier', "TEXT NOT NULL DEFAULT 'retail'"],
+      ['discount_percent', 'REAL NOT NULL DEFAULT 0'],
+      ['credit_limit', 'REAL NOT NULL DEFAULT 0'],
+      ['loyalty_points', 'INTEGER NOT NULL DEFAULT 0'],
+      ['notes', "TEXT NOT NULL DEFAULT ''"],
+      ['updated_at', 'TEXT'],
     ],
     store_profile: [
       ['wilaya', "TEXT DEFAULT ''"],
@@ -231,6 +428,8 @@ function migrate() {
       ['rc', "TEXT DEFAULT ''"],
       ['nis', "TEXT DEFAULT ''"],
       ['ai', "TEXT DEFAULT ''"],
+      ['legal_form', "TEXT DEFAULT ''"],
+      ['capital_social', "TEXT DEFAULT ''"],
       ['email', "TEXT DEFAULT ''"],
       ['website', "TEXT DEFAULT ''"],
       ['receipt_footer', "TEXT DEFAULT ''"],
@@ -238,23 +437,78 @@ function migrate() {
     users: [
       ['pin_hash', "TEXT DEFAULT ''"],
     ],
+    print_settings: [
+      ['orientation', "TEXT NOT NULL DEFAULT 'portrait'"],
+      ['margins_mode', "TEXT NOT NULL DEFAULT 'default'"],
+      ['margins_json', "TEXT NOT NULL DEFAULT '{}'"],
+      ['scale_mode', "TEXT NOT NULL DEFAULT 'fit'"],
+      ['scale_percent', 'INTEGER NOT NULL DEFAULT 100'],
+    ],
   };
 
-  const applied = [];
-  for (const [table, additions] of Object.entries(tables)) {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS invoice_counters (
+      counter_key TEXT PRIMARY KEY,
+      last_seq    INTEGER NOT NULL DEFAULT 0,
+      updated_at  TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+  `);
+
+  const extraAdditions = {
+    invoices: [
+      ['display_name', "TEXT DEFAULT ''"],
+      ['serial_code', "TEXT DEFAULT ''"],
+      ['integrity_code', "TEXT DEFAULT ''"],
+      ['invoice_type', "TEXT NOT NULL DEFAULT 'quick_pos'"],
+    ],
+    customers: [
+      ['folder_name', "TEXT DEFAULT ''"],
+    ],
+  };
+
+  const pending = [];
+  for (const [table, additions] of [...Object.entries(tables), ...Object.entries(extraAdditions)]) {
     const columns = db
       .prepare(`PRAGMA table_info(${table})`)
       .all()
       .map((c) => c.name);
-
     for (const [column, definition] of additions) {
       if (!columns.includes(column)) {
-        db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
-        applied.push(`${table}.${column}`);
+        pending.push({ table, column, definition });
       }
     }
   }
-  if (applied.length) console.log('Schema migrated — added columns:', applied.join(', '));
+
+  if (pending.length > 0) {
+    snapshotBeforeMigration('pre-schema');
+    for (const { table, column, definition } of pending) {
+      db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+    }
+    console.log('Schema migrated — added columns:', pending.map((p) => `${p.table}.${p.column}`).join(', '));
+  }
+
+  db.exec(`
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_invoices_serial_code
+      ON invoices(serial_code)
+      WHERE serial_code <> '';
+    CREATE INDEX IF NOT EXISTS idx_customers_folder_name
+      ON customers(folder_name);
+  `);
+
+  // Backfill historical invoice_items snapshots so deleted/renamed products never alter past receipts
+  const unbackfilled = db
+    .prepare("SELECT COUNT(*) AS c FROM invoice_items WHERE product_name IS NULL OR product_name = ''")
+    .get().c;
+  if (unbackfilled > 0) {
+    db.prepare(`
+      UPDATE invoice_items
+      SET
+        product_name = COALESCE((SELECT p.name FROM products p WHERE p.id = invoice_items.product_id), 'عنصر محذوف'),
+        unit_barcode = COALESCE((SELECT p.barcode FROM products p WHERE p.id = invoice_items.product_id), '')
+      WHERE product_name IS NULL OR product_name = ''
+    `).run();
+    console.log(`Backfilled product_name snapshot on ${unbackfilled} invoice_item(s).`);
+  }
 
   const legacyPinUsers = db
     .prepare("SELECT id, salt, pin_code FROM users WHERE pin_code != '' AND (pin_hash IS NULL OR pin_hash = '')")
@@ -267,10 +521,16 @@ function migrate() {
     }
     console.log(`Migrated ${legacyPinUsers.length} user PIN(s) to salted scrypt hash.`);
   }
+
+  const { backfillExistingInvoicesAndCustomers } = require('./utils/invoiceNaming');
+  backfillExistingInvoicesAndCustomers(db, DATA_DIR);
 }
 
 initializeDB();
 
 module.exports = db;
 module.exports.DATA_DIR = DATA_DIR;
+module.exports.BACKUPS_DIR = BACKUPS_DIR;
+module.exports.DB_PATH = DB_PATH;
 module.exports.initializeDB = initializeDB;
+module.exports.snapshotBeforeMigration = snapshotBeforeMigration;
