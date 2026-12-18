@@ -1,0 +1,379 @@
+@import "tailwindcss";
+
+/* ---------- Thmanyah Arabic Font (100% Self-Hosted Offline) ---------- */
+@font-face {
+  font-family: "Thmanyah";
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+  src: url("/fonts/thmanyah.otf") format("opentype");
+}
+
+/* ---------- Vend Sans (Self-Hosted Latin / Western Numerals Fallback) ---------- */
+@font-face {
+  font-family: "Vend Sans";
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+  src: url("/fonts/vend-sans-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Vend Sans";
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+  src: url("/fonts/vend-sans-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@theme {
+  --font-sans: "Thmanyah", "Vend Sans", system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+}
+
+/* ============================================================================
+ *  THEME 1: ROYAL CLASSIC (Default — Warm Stone + Royal Blue + Emerald)
+ * ========================================================================== */
+:root,
+html[data-palette="royal"] {
+  color-scheme: light;
+  --background: #f7f6f2;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --popover: #ffffff;
+  --popover-foreground: #0f172a;
+  --primary: #1d4ed8;
+  --primary-foreground: #ffffff;
+  --secondary: #efede6;
+  --secondary-foreground: #1e293b;
+  --muted: #f2f0ea;
+  --muted-foreground: #475569;
+  --accent: #eff6ff;
+  --accent-foreground: #1e40af;
+  --border: #e2dfd7;
+  --input: #d4d0c7;
+  --ring: #2563eb;
+  --success: #047857;
+  --success-foreground: #ffffff;
+  --success-soft: #ecfdf5;
+  --success-border: #a7f3d0;
+  --warning: #b45309;
+  --warning-foreground: #ffffff;
+  --warning-soft: #fffbeb;
+  --warning-border: #fde68a;
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+  --destructive-soft: #fef2f2;
+  --destructive-border: #fecaca;
+  --chart-primary: #1d4ed8;
+  --chart-profit: #059669;
+  --chart-warning: #d97706;
+  --chart-danger: #dc2626;
+  --chart-neutral: #64748b;
+  --shadow-card: 0 1px 2px 0 rgba(15, 23, 42, 0.04), 0 1px 3px 0 rgba(15, 23, 42, 0.03);
+
+  --radius-card: 0.75rem;
+  --radius-control: 0.625rem;
+}
+
+html[data-theme="dark"],
+html[data-palette="royal"][data-theme="dark"] {
+  color-scheme: dark;
+  --background: #0f141d;
+  --foreground: #f8fafc;
+  --card: #161d29;
+  --card-foreground: #f8fafc;
+  --popover: #1a2230;
+  --popover-foreground: #f8fafc;
+  --primary: #3b82f6;
+  --primary-foreground: #ffffff;
+  --secondary: #1e2634;
+  --secondary-foreground: #f1f5f9;
+  --muted: #1b2331;
+  --muted-foreground: #94a3b8;
+  --accent: rgba(59, 130, 246, 0.16);
+  --accent-foreground: #bfdbfe;
+  --border: #263244;
+  --input: #314056;
+  --ring: #60a5fa;
+  --success: #10b981;
+  --success-foreground: #052e16;
+  --success-soft: rgba(16, 185, 129, 0.14);
+  --success-border: rgba(16, 185, 129, 0.32);
+  --warning: #f59e0b;
+  --warning-foreground: #451a03;
+  --warning-soft: rgba(245, 158, 11, 0.14);
+  --warning-border: rgba(245, 158, 11, 0.32);
+  --destructive: #ef4444;
+  --destructive-foreground: #ffffff;
+  --destructive-soft: rgba(239, 68, 68, 0.14);
+  --destructive-border: rgba(239, 68, 68, 0.34);
+  --chart-primary: #3b82f6;
+  --chart-profit: #10b981;
+  --chart-warning: #f59e0b;
+  --chart-danger: #ef4444;
+  --chart-neutral: #94a3b8;
+  --shadow-card: 0 1px 3px 0 rgba(0, 0, 0, 0.25);
+}
+
+/* ============================================================================
+ *  THEME 2: EMERALD COMMERCE (Forest Emerald + Warm Sage + Commercial Gold)
+ * ========================================================================== */
+html[data-palette="emerald"] {
+  color-scheme: light;
+  --background: #f3f7f4;
+  --foreground: #0c1f17;
+  --card: #ffffff;
+  --card-foreground: #0c1f17;
+  --popover: #ffffff;
+  --popover-foreground: #0c1f17;
+  --primary: #047857;
+  --primary-foreground: #ffffff;
+  --secondary: #e7efe9;
+  --secondary-foreground: #143326;
+  --muted: #ecf2ed;
+  --muted-foreground: #41594d;
+  --accent: #ecfdf5;
+  --accent-foreground: #065f46;
+  --border: #d5e2d8;
+  --input: #c2d4c7;
+  --ring: #059669;
+  --success: #047857;
+  --success-foreground: #ffffff;
+  --success-soft: #ecfdf5;
+  --success-border: #a7f3d0;
+  --warning: #b45309;
+  --warning-foreground: #ffffff;
+  --warning-soft: #fffbeb;
+  --warning-border: #fde68a;
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+  --destructive-soft: #fef2f2;
+  --destructive-border: #fecaca;
+  --chart-primary: #047857;
+  --chart-profit: #d97706;
+  --chart-warning: #b45309;
+  --chart-danger: #dc2626;
+  --chart-neutral: #64748b;
+  --shadow-card: 0 1px 2px 0 rgba(12, 31, 23, 0.05);
+}
+
+html[data-palette="emerald"][data-theme="dark"] {
+  color-scheme: dark;
+  --background: #0b1512;
+  --foreground: #ecfdf5;
+  --card: #12211c;
+  --card-foreground: #ecfdf5;
+  --popover: #162822;
+  --popover-foreground: #ecfdf5;
+  --primary: #10b981;
+  --primary-foreground: #032217;
+  --secondary: #192d26;
+  --secondary-foreground: #d1fae5;
+  --muted: #172821;
+  --muted-foreground: #8fb3a2;
+  --accent: rgba(16, 185, 129, 0.16);
+  --accent-foreground: #a7f3d0;
+  --border: #213a31;
+  --input: #2b4b3f;
+  --ring: #34d399;
+  --success: #10b981;
+  --success-foreground: #032217;
+  --success-soft: rgba(16, 185, 129, 0.16);
+  --success-border: rgba(16, 185, 129, 0.35);
+  --warning: #f59e0b;
+  --warning-foreground: #451a03;
+  --warning-soft: rgba(245, 158, 11, 0.16);
+  --warning-border: rgba(245, 158, 11, 0.35);
+  --destructive: #ef4444;
+  --destructive-foreground: #ffffff;
+  --destructive-soft: rgba(239, 68, 68, 0.16);
+  --destructive-border: rgba(239, 68, 68, 0.36);
+  --chart-primary: #10b981;
+  --chart-profit: #f59e0b;
+  --chart-warning: #fbbf24;
+  --chart-danger: #ef4444;
+  --chart-neutral: #94a3b8;
+  --shadow-card: 0 1px 3px 0 rgba(0, 0, 0, 0.3);
+}
+
+/* ============================================================================
+ *  THEME 3: MODERN PETROL (Deep Petrol Teal + Cool Mist + Balanced Violet)
+ * ========================================================================== */
+html[data-palette="petrol"] {
+  color-scheme: light;
+  --background: #f2f6f8;
+  --foreground: #0e1b24;
+  --card: #ffffff;
+  --card-foreground: #0e1b24;
+  --popover: #ffffff;
+  --popover-foreground: #0e1b24;
+  --primary: #0f766e;
+  --primary-foreground: #ffffff;
+  --secondary: #e4edf2;
+  --secondary-foreground: #142a38;
+  --muted: #eaf1f5;
+  --muted-foreground: #435a68;
+  --accent: #f0fdfa;
+  --accent-foreground: #115e59;
+  --border: #d4e0e7;
+  --input: #bfd0da;
+  --ring: #0d9488;
+  --success: #047857;
+  --success-foreground: #ffffff;
+  --success-soft: #ecfdf5;
+  --success-border: #a7f3d0;
+  --warning: #b45309;
+  --warning-foreground: #ffffff;
+  --warning-soft: #fffbeb;
+  --warning-border: #fde68a;
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+  --destructive-soft: #fef2f2;
+  --destructive-border: #fecaca;
+  --chart-primary: #0f766e;
+  --chart-profit: #6d28d9;
+  --chart-warning: #d97706;
+  --chart-danger: #dc2626;
+  --chart-neutral: #64748b;
+  --shadow-card: 0 1px 2px 0 rgba(14, 27, 36, 0.05);
+}
+
+html[data-palette="petrol"][data-theme="dark"] {
+  color-scheme: dark;
+  --background: #0b1318;
+  --foreground: #f1f6f9;
+  --card: #121e26;
+  --card-foreground: #f1f6f9;
+  --popover: #172630;
+  --popover-foreground: #f1f6f9;
+  --primary: #14b8a6;
+  --primary-foreground: #04201d;
+  --secondary: #1a2a34;
+  --secondary-foreground: #e2ecf2;
+  --muted: #17252f;
+  --muted-foreground: #8fa6b5;
+  --accent: rgba(20, 184, 166, 0.16);
+  --accent-foreground: #99f6e4;
+  --border: #223542;
+  --input: #2c4454;
+  --ring: #2dd4bf;
+  --success: #10b981;
+  --success-foreground: #052e16;
+  --success-soft: rgba(16, 185, 129, 0.16);
+  --success-border: rgba(16, 185, 129, 0.35);
+  --warning: #f59e0b;
+  --warning-foreground: #451a03;
+  --warning-soft: rgba(245, 158, 11, 0.16);
+  --warning-border: rgba(245, 158, 11, 0.35);
+  --destructive: #ef4444;
+  --destructive-foreground: #ffffff;
+  --destructive-soft: rgba(239, 68, 68, 0.16);
+  --destructive-border: rgba(239, 68, 68, 0.36);
+  --chart-primary: #14b8a6;
+  --chart-profit: #a78bfa;
+  --chart-warning: #f59e0b;
+  --chart-danger: #ef4444;
+  --chart-neutral: #94a3b8;
+  --shadow-card: 0 1px 3px 0 rgba(0, 0, 0, 0.3);
+}
+
+/* ============================================================================
+ *  CORNER RADIUS & FONT SCALE TOKENS
+ * ========================================================================== */
+html[data-radius="sharp"] {
+  --radius-card: 0.375rem;
+  --radius-control: 0.25rem;
+}
+html[data-radius="medium"] {
+  --radius-card: 0.75rem;
+  --radius-control: 0.625rem;
+}
+html[data-radius="pill"] {
+  --radius-card: 1.25rem;
+  --radius-control: 1rem;
+}
+
+html {
+  background: var(--background);
+  font-size: 16px;
+}
+html[data-font-scale="sm"] {
+  font-size: 14.5px;
+}
+html[data-font-scale="md"] {
+  font-size: 16px;
+}
+html[data-font-scale="lg"] {
+  font-size: 17.5px;
+}
+
+body {
+  @apply bg-background text-foreground antialiased;
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.75;
+  font-style: normal;
+  letter-spacing: 0;
+  overflow-x: hidden;
+}
+
+h1, h2, h3, h4 {
+  line-height: 1.35;
+  letter-spacing: 0;
+}
+
+.num-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+em, i {
+  font-style: normal;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-thumb {
+  @apply rounded-full bg-border;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}

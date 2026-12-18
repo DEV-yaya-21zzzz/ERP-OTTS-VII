@@ -1,0 +1,19 @@
+{
+  "name": "erp-otts-server",
+  "version": "1.0.0",
+  "description": "ERP-OTTS offline ERP & POS backend (Express + SQLite)",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "init-db": "node src/initDb.js"
+  },
+  "dependencies": {
+    "arabic-persian-reshaper": "^1.0.1",
+    "better-sqlite3": "^12.11.1",
+    "bidi-js": "^1.1.0",
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "pdfkit": "^0.21.0"
+  }
+}

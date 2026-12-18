@@ -1,0 +1,22 @@
+const router = require('express').Router();
+const ctrl = require('../controllers/printController');
+const { requireAuth, requireRole } = require('../middleware/auth');
+
+router.use(requireAuth);
+
+router.get('/printers', ctrl.getPrinters);
+router.get('/settings', ctrl.getSettings);
+router.put('/settings', requireRole('admin'), ctrl.saveSettings);
+router.get('/jobs', ctrl.getJobs);
+router.post('/jobs/:id/retry', ctrl.retryJob);
+router.delete('/jobs', requireRole('admin'), ctrl.clearJobs);
+router.get('/jobs/:id/file', ctrl.downloadJobFile);
+
+router.post('/invoice', ctrl.printInvoice);
+router.post('/zreport', ctrl.printZReport);
+router.post('/test', requireRole('admin'), ctrl.printTest);
+
+router.get('/pdf/invoice/:id', ctrl.invoicePdf);
+router.get('/pdf/zreport', ctrl.zreportPdf);
+
+module.exports = router;

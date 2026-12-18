@@ -1,0 +1,470 @@
+import { useEffect, useRef, useState } from 'react';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Copy,
+  Database,
+  Download,
+  HardDrive,
+  Info,
+  KeyRound,
+  Loader2,
+  Lock,
+  RotateCcw,
+  ShieldCheck,
+  Trash2,
+  Upload,
+  Wifi,
+  WifiOff,
+} from 'lucide-react';
+import { api } from '../../lib/api';
+import { number } from '../../lib/format';
+import { useAuth } from '../../context/AuthContext';
+import {
+  ALERT_ERROR_CLS,
+  ALERT_SUCCESS_CLS,
+  BADGE_NEUTRAL_CLS,
+  BADGE_SUCCESS_CLS,
+  CARD_CLS,
+  INPUT_CLS,
+  LABEL_CLS,
+  SECONDARY_BTN_CLS,
+} from '../../lib/ui';
+import GlowButton from '../GlowButton';
+
+function formatBytes(bytes) {
+  const n = Number(bytes) || 0;
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+  return `${(n / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+export default function AdvancedTab({ draft, onResetAll, showToast, refreshSettingsFromServer, t }) {
+  const { user, updateUserHasPin } = useAuth();
+  const [diag, setDiag] = useState(null);
+  const [diagErr, setDiagErr] = useState('');
+  const [copiedUrl, setCopiedUrl] = useState('');
+  const [clearingCache, setClearingCache] = useState(false);
+
+  // Credentials form state
+  const [credForm, setCredForm] = useState({
+    current_password: '',
+    new_password: '',
+    confirm_password: '',
+    new_pin: '',
+  });
+  const [credBusy, setCredBusy] = useState(false);
+  const [credError, setCredError] = useState('');
+  const [credSuccess, setCredSuccess] = useState('');
+
+  // Backup restore
+  const restoreInputRef = useRef(null);
+  const [restoring, setRestoring] = useState(false);
+  const [restoreMsg, setRestoreMsg] = useState('');
+
+  const loadDiagnostics = async () => {
+    setDiagErr('');
+    try {
+      setDiag(await api.settings.diagnostics());
+    } catch (e) {
+      setDiagErr(e.message);
+    }
+  };
+
+  useEffect(() => {
+    loadDiagnostics();
+  }, []);
+
+  const copyLanUrl = async (url) => {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedUrl(url);
+      setTimeout(() => setCopiedUrl(''), 2000);
+    } catch {
+      showToast(url);
+    }
+  };
+
+  const handleCredentialsSave = async (e, clearPin = false) => {
+    e?.preventDefault();
+    setCredError('');
+    setCredSuccess('');
+
+    if (!credForm.current_password) {
+      setCredError('يرجى إدخال كلمة المرور الحالية أولاً');
+      return;
+    }
+    if (!clearPin) {
+      if (!credForm.new_password && !credForm.new_pin) {
+        setCredError('أدخل كلمة مرور جديدة أو رمز PIN جديد للتحديث');
+        return;
+      }
+      if (credForm.new_password && credForm.new_password.length < 4) {
+        setCredError('كلمة المرور الجديدة يجب أن لا تقل عن 4 خانات');
+        return;
+      }
+      if (credForm.new_password && credForm.new_password !== credForm.confirm_password) {
+        setCredError('كلمتا المرور الجديدتان غير متطابقتين');
+        return;
+      }
+      if (credForm.new_pin && !/^\d{4,8}$/.test(credForm.new_pin.trim())) {
+        setCredError('رمز PIN السريع يجب أن يتكون من 4 إلى 8 أرقام');
+        return;
+      }
+    }
+
+    setCredBusy(true);
+    try {
+      const res = await api.auth.updateCredentials({
+        current_password: credForm.current_password,
+        ...(credForm.new_password ? { new_password: credForm.new_password } : {}),
+        ...(clearPin ? { clear_pin: true } : credForm.new_pin ? { new_pin: credForm.new_pin.trim() } : {}),
+      });
+      updateUserHasPin(res.has_pin);
+      setCredForm({ current_password: '', new_password: '', confirm_password: '', new_pin: '' });
+      setCredSuccess(clearPin ? 'تم إلغاء رمز PIN السريع بنجاح' : 'تم تحديث بيانات الأمان بنجاح');
+    } catch (err) {
+      setCredError(err.message || 'تعذر تحديث بيانات الأمان');
+    } finally {
+      setCredBusy(false);
+    }
+  };
+
+  const exportBackup = async () => {
+    try {
+      const [products, invoices] = await Promise.all([
+        api.products.list({ includeFrozen: '1' }),
+        api.invoices.list({ limit: 5000 }),
+      ]);
+      const detailed = await Promise.all(
+        invoices.map((inv) => api.invoices.get(inv.id).catch(() => null))
+      );
+      const backup = {
+        exportedAt: new Date().toISOString(),
+        settings: draft,
+        products,
+        invoices: detailed.filter(Boolean),
+      };
+      const url = URL.createObjectURL(
+        new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' })
+      );
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `erp-otts-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(t('settings.actions.backupExported'));
+    } catch {
+      showToast(t('settings.actions.backupFailed'));
+    }
+  };
+
+  const handleRestoreFile = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    setRestoring(true);
+    setRestoreMsg('');
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      const prodCount = Array.isArray(parsed.products) ? parsed.products.length : 0;
+      const invCount = Array.isArray(parsed.invoices) ? parsed.invoices.length : 0;
+      if (
+        !window.confirm(
+          `سيتم استيراد ${number(prodCount)} منتج و${number(invCount)} فاتورة وتطبيق الإعدادات مع الحفاظ على حسابات الدخول. هل تريد المتابعة؟`
+        )
+      ) {
+        setRestoring(false);
+        return;
+      }
+
+      const res = await api.settings.restoreBackup(parsed);
+      await refreshSettingsFromServer?.();
+      await loadDiagnostics();
+      setRestoreMsg(
+        `تمت الاستعادة بنجاح: ${number(res.restoredProducts)} منتج، و${number(res.restoredInvoices)} فاتورة جديدة.`
+      );
+    } catch (err) {
+      setRestoreMsg(`خطأ في الاستعادة: ${err.message || 'تأكد من صحة ملف JSON'}`);
+    } finally {
+      setRestoring(false);
+    }
+  };
+
+  const clearPrintsCache = async () => {
+    setClearingCache(true);
+    try {
+      const res = await api.settings.clearPrintsCache();
+      await loadDiagnostics();
+      showToast(`تم حذف ${number(res.deletedFiles)} ملف PDF (${formatBytes(res.freedBytes)})`);
+    } catch (err) {
+      showToast(err.message);
+    } finally {
+      setClearingCache(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Password & PIN Security */}
+      <form onSubmit={(e) => handleCredentialsSave(e, false)} className={`${CARD_CLS} space-y-5 p-6`}>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
+          <div className="flex items-center gap-2">
+            <Lock className="h-4 w-4 text-primary" strokeWidth={1.75} />
+            <h3 className="font-semibold text-foreground">الأمان، كلمة المرور ورمز PIN السريع</h3>
+          </div>
+          <span className={user?.has_pin ? BADGE_SUCCESS_CLS : BADGE_NEUTRAL_CLS}>
+            <KeyRound className="h-3.5 w-3.5" strokeWidth={1.75} />
+            {user?.has_pin ? 'رمز PIN مفعّل' : 'رمز PIN غير مضبوط'}
+          </span>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className={LABEL_CLS}>كلمة المرور الحالية *</label>
+            <input
+              type="password"
+              value={credForm.current_password}
+              onChange={(e) => setCredForm({ ...credForm, current_password: e.target.value })}
+              placeholder="••••••••"
+              className={INPUT_CLS}
+            />
+          </div>
+          <div>
+            <label className={LABEL_CLS}>رمز PIN الجديد (4 إلى 8 أرقام، اختياري)</label>
+            <input
+              type="password"
+              maxLength={8}
+              value={credForm.new_pin}
+              onChange={(e) => setCredForm({ ...credForm, new_pin: e.target.value })}
+              placeholder="مثال: 1234"
+              className={`${INPUT_CLS} num-tabular`}
+            />
+          </div>
+          <div>
+            <label className={LABEL_CLS}>كلمة المرور الجديدة (اختياري)</label>
+            <input
+              type="password"
+              value={credForm.new_password}
+              onChange={(e) => setCredForm({ ...credForm, new_password: e.target.value })}
+              placeholder="••••••••"
+              className={INPUT_CLS}
+            />
+          </div>
+          <div>
+            <label className={LABEL_CLS}>تأكيد كلمة المرور الجديدة</label>
+            <input
+              type="password"
+              value={credForm.confirm_password}
+              onChange={(e) => setCredForm({ ...credForm, confirm_password: e.target.value })}
+              placeholder="••••••••"
+              className={INPUT_CLS}
+            />
+          </div>
+        </div>
+
+        {credError && (
+          <div className={ALERT_ERROR_CLS}>
+            <AlertTriangle className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+            <span>{credError}</span>
+          </div>
+        )}
+        {credSuccess && (
+          <div className={ALERT_SUCCESS_CLS}>
+            <CheckCircle2 className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+            <span>{credSuccess}</span>
+          </div>
+        )}
+
+        <div className="flex flex-wrap items-center gap-3 pt-1">
+          <GlowButton type="submit" disabled={credBusy}>
+            {credBusy ? (
+              <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} />
+            ) : (
+              <ShieldCheck className="h-4 w-4" strokeWidth={1.75} />
+            )}
+            تحديث كلمة المرور / الـ PIN
+          </GlowButton>
+          {user?.has_pin && (
+            <button
+              type="button"
+              disabled={credBusy}
+              onClick={() => handleCredentialsSave(null, true)}
+              className={SECONDARY_BTN_CLS}
+            >
+              <Trash2 className="h-4 w-4 text-destructive" strokeWidth={1.75} /> إلغاء رمز PIN
+            </button>
+          )}
+        </div>
+      </form>
+
+      {/* LAN Wi-Fi Discovery for Phones/Tablets */}
+      <div className={`${CARD_CLS} space-y-4 p-6`}>
+        <div className="flex items-center gap-2 border-b border-border pb-3">
+          <Wifi className="h-4 w-4 text-primary" strokeWidth={1.75} />
+          <div>
+            <h3 className="font-semibold text-foreground">ربط الهاتف والتابلت عبر الشبكة المحلية (Wi-Fi)</h3>
+            <p className="text-xs text-muted-foreground">
+              افتح أحد العناوين التالية من متصفح أي جهاز متصل بنفس شبكة الـ Wi-Fi ليعمل مباشرة
+            </p>
+          </div>
+        </div>
+
+        {diagErr && <p className="text-xs text-destructive">{diagErr}</p>}
+
+        {diag && diag.lanUrls.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            لم يتم رصد شبكة محلية متصلة حالياً — يعمل النظام محلياً على <code className="num-tabular font-mono">http://localhost:{diag.port}</code>
+          </p>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2">
+            {(diag?.lanUrls || []).map((url) => (
+              <div
+                key={url}
+                className="flex min-w-0 items-center justify-between gap-3 rounded-[var(--radius-control)] border border-border bg-muted/40 px-4 py-2.5"
+              >
+                <span dir="ltr" className="min-w-0 flex-1 truncate text-start font-mono text-sm font-semibold text-foreground">
+                  {url}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => copyLanUrl(url)}
+                  className={`${SECONDARY_BTN_CLS} min-h-8 px-2.5 py-1 text-xs`}
+                >
+                  <Copy className="h-4 w-4" strokeWidth={1.75} />
+                  {copiedUrl === url ? 'تم النسخ!' : 'نسخ'}
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Backup Export & Restore */}
+      <div className={`${CARD_CLS} space-y-4 p-6`}>
+        <div>
+          <h3 className="font-semibold text-foreground">{t('settings.advanced.backupRestore')}</h3>
+          <p className="mt-1 text-sm text-muted-foreground">{t('settings.advanced.backupDesc')}</p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <GlowButton onClick={exportBackup}>
+            <Download className="h-4 w-4" strokeWidth={1.75} /> {t('settings.advanced.exportBackup')}
+          </GlowButton>
+
+          <label className={`${SECONDARY_BTN_CLS} cursor-pointer`}>
+            {restoring ? (
+              <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} />
+            ) : (
+              <Upload className="h-4 w-4" strokeWidth={1.75} />
+            )}
+            {t('settings.advanced.importBackup')}
+            <input
+              ref={restoreInputRef}
+              type="file"
+              accept=".json,application/json"
+              className="hidden"
+              onChange={handleRestoreFile}
+            />
+          </label>
+        </div>
+
+        {restoreMsg && (
+          <div className={restoreMsg.startsWith('خطأ') ? ALERT_ERROR_CLS : ALERT_SUCCESS_CLS}>
+            <span>{restoreMsg}</span>
+          </div>
+        )}
+      </div>
+
+      {/* Database & Cache Diagnostics */}
+      {diag && (
+        <div className={`${CARD_CLS} space-y-4 p-6`}>
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
+            <div className="flex items-center gap-2">
+              <Database className="h-4 w-4 text-primary" strokeWidth={1.75} />
+              <h3 className="font-semibold text-foreground">إحصائيات قاعدة البيانات والملفات</h3>
+            </div>
+            <button
+              type="button"
+              disabled={clearingCache || diag.storage.pdfCount === 0}
+              onClick={clearPrintsCache}
+              className={`${SECONDARY_BTN_CLS} min-h-9 px-3 py-1.5 text-xs`}
+            >
+              {clearingCache ? (
+                <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} />
+              ) : (
+                <Trash2 className="h-4 w-4" strokeWidth={1.75} />
+              )}
+              مسح PDF المؤقتة ({number(diag.storage.pdfCount)})
+            </button>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+            {[
+              { label: 'المنتجات', value: number(diag.counts.products) },
+              { label: 'الفواتير', value: number(diag.counts.invoices) },
+              { label: 'الزبائن', value: number(diag.counts.customers) },
+              { label: 'القوالب', value: number(diag.counts.templates) },
+              { label: 'حجم القاعدة', value: formatBytes(diag.storage.dbBytes) },
+              { label: 'ملفات PDF', value: formatBytes(diag.storage.pdfBytes) },
+            ].map((item) => (
+              <div key={item.label} className="rounded-[var(--radius-control)] border border-border bg-muted/40 p-3">
+                <p className="text-xs text-muted-foreground">{item.label}</p>
+                <p className="num-tabular mt-1 text-base font-bold text-foreground">{item.value}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Danger Zone */}
+      <div className={`${CARD_CLS} space-y-4 p-6`}>
+        <div>
+          <h3 className="font-semibold text-foreground">{t('settings.advanced.dangerZone')}</h3>
+          <p className="mt-1 text-sm text-muted-foreground">{t('settings.advanced.dangerDesc')}</p>
+        </div>
+        <button
+          type="button"
+          onClick={onResetAll}
+          className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-control)] border border-[var(--destructive-border)] bg-[var(--destructive-soft)] px-4 py-2 text-sm font-medium text-destructive transition-colors hover:opacity-90"
+        >
+          <RotateCcw className="h-4 w-4" strokeWidth={1.75} /> {t('settings.advanced.resetSettings')}
+        </button>
+      </div>
+
+      {/* System Runtime Info */}
+      <div className={`${CARD_CLS} space-y-4 p-6`}>
+        <div>
+          <h3 className="font-semibold text-foreground">{t('settings.advanced.about')}</h3>
+          <p className="mt-1 text-sm text-muted-foreground">{t('settings.advanced.aboutDesc')}</p>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="flex items-center gap-3 rounded-[var(--radius-control)] border border-border bg-muted/40 px-4 py-3">
+            <HardDrive className="h-5 w-5 text-success" strokeWidth={1.75} />
+            <div>
+              <p className="text-sm font-semibold text-foreground">
+                {t('app.name')} · {diag?.runtime === 'electron' ? 'بيئة سطح المكتب Electron' : 'وضع الخادم المحلي'}
+              </p>
+              <p className="text-xs text-muted-foreground">{t('settings.advanced.version')}</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-3 rounded-[var(--radius-control)] border border-border bg-muted/40 px-4 py-3">
+            <WifiOff className="h-5 w-5 text-primary" strokeWidth={1.75} />
+            <div>
+              <p className="text-sm font-semibold text-foreground">
+                {t('settings.advanced.offlineMode')}
+              </p>
+              <p className="text-xs text-muted-foreground">{t('settings.advanced.offlineDesc')}</p>
+            </div>
+          </div>
+        </div>
+        <p className="flex items-start gap-2 text-xs text-muted-foreground">
+          <Info className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} />
+          {t('settings.advanced.printNote')}
+        </p>
+      </div>
+    </div>
+  );
+}

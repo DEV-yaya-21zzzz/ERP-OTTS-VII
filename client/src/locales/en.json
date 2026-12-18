@@ -1,0 +1,235 @@
+{
+  "app": {
+    "name": "ERP-OTTS"
+  },
+  "sidebar": {
+    "dashboard": "Dashboard",
+    "products": "Products",
+    "quickPos": "Quick POS",
+    "invoicesReports": "Invoices & Reports",
+    "settings": "Settings",
+    "tagline": "Inventory & Billing",
+    "offlineMode": "Offline Mode · Local SQLite",
+    "collapseSidebar": "Collapse sidebar",
+    "expandSidebar": "Expand sidebar",
+    "search": "Search Products",
+    "zReport": "Day Close (Z)",
+    "logout": "Log out",
+    "groups": {
+      "operations": "Operations",
+      "management": "Management"
+    },
+    "sub": {
+      "productList": "All Products",
+      "lowStock": "Low Stock Alerts",
+      "frozenProducts": "Frozen Items",
+      "dailyReport": "Daily Report",
+      "monthlyReport": "Monthly Report",
+      "generalSettings": "General",
+      "appearanceSettings": "Appearance",
+      "storeProfile": "Store Profile",
+      "printerEngine": "Print Engine & Queue",
+      "systemBackup": "Backup & System"
+    }
+  },
+  "layout": {
+    "pageTitle": {
+      "dashboard": "Dashboard",
+      "products": "Product Management",
+      "quickPos": "Quick POS",
+      "invoicesReports": "Invoices & Reports",
+      "settings": "Settings"
+    },
+    "toggleTheme": "Toggle theme",
+    "toggleLanguage": "Switch language"
+  },
+  "dashboard": {
+    "periods": {
+      "today": "Today",
+      "7d": "Last 7 Days",
+      "month": "This Month"
+    },
+    "refresh": "Refresh",
+    "openPos": "Open Quick POS",
+    "kpis": {
+      "revenue": "Revenue",
+      "cost": "Cost",
+      "invoices": "invoices",
+      "profit": "Net Profit",
+      "margin": "margin",
+      "activeProducts": "Active Products",
+      "unitsInStock": "units in stock",
+      "lowStock": "Low Stock Alerts",
+      "outOfStockCount": "out of stock",
+      "allHealthy": "All levels healthy"
+    },
+    "charts": {
+      "salesTrendTitle": "Revenue & Profit Trend",
+      "salesTrendSubToday": "Hourly performance today",
+      "salesTrendSub7d": "Daily performance over the last 7 days",
+      "salesTrendSubMonth": "Daily performance this month",
+      "revenueSeries": "Revenue",
+      "profitSeries": "Profit",
+      "categoryTitle": "Top Categories by Revenue",
+      "categorySub": "Click a category bar to inspect matching products",
+      "noCategorySales": "No category sales in this period yet",
+      "inventoryTitle": "Inventory Health",
+      "inventorySub": "Active catalog status breakdown",
+      "healthy": "In Stock",
+      "low": "Low Stock",
+      "outOfStock": "Out of Stock",
+      "services": "Services",
+      "bundles": "Bundles"
+    },
+    "lists": {
+      "hotTitle": "Hot Products · last 30 days",
+      "stagnantTitle": "Stagnant Products · last 30 days",
+      "lowStockTitle": "Low Stock Products",
+      "manageInventory": "Manage in Inventory",
+      "noData": "No data yet",
+      "allStockOk": "All products have sufficient stock",
+      "sold": "sold",
+      "items": "items",
+      "stock": "stock",
+      "product": "Product",
+      "sellPrice": "Sell Price",
+      "buyPrice": "Buy Price",
+      "qty": "Stock",
+      "status": "Status",
+      "outOfStockBadge": "Out of stock",
+      "lowStockBadge": "Low stock"
+    }
+  },
+  "products": {
+    "filters": {
+      "all": "All",
+      "low": "Low Stock",
+      "frozen": "Frozen",
+      "bundles": "Bundles",
+      "services": "Services"
+    },
+    "stats": {
+      "total": "Catalog Items",
+      "inStock": "Healthy Stock",
+      "lowOrOut": "Low / Out",
+      "special": "Services & Bundles"
+    },
+    "lowStockBanner": "products are at or below minimum stock threshold."
+  },
+  "reports": {
+    "chartTitle": "Revenue & Profit Breakdown",
+    "chartSubDaily": "Hourly invoice activity for selected date",
+    "chartSubMonthly": "Daily totals across the selected month",
+    "searchPlaceholder": "Filter by invoice # or customer…"
+  },
+  "settings": {
+    "tabs": {
+      "general": "General",
+      "appearance": "Appearance",
+      "store": "Store Profile",
+      "printer": "Print Engine",
+      "advanced": "Advanced"
+    },
+    "descriptions": {
+      "general": "Core billing and stock preferences",
+      "appearance": "Personalize how the dashboard looks",
+      "store": "Business identity shown on invoices and receipts",
+      "printer": "Chromium-free print engine, hardware printers, and job queue",
+      "advanced": "Backup, reset and system information"
+    },
+    "language": {
+      "label": "Language",
+      "description": "Interface language and layout direction (RTL)",
+      "english": "English",
+      "arabic": "العربية"
+    },
+    "storeProfile": {
+      "storeLogo": "Store Logo",
+      "logoAlt": "Store logo",
+      "dropLogoHere": "Drop logo here",
+      "uploadLogo": "Upload Logo",
+      "changeLogo": "Change Logo",
+      "remove": "Remove",
+      "fileHint": "PNG, JPG or WebP · stored locally, fully offline",
+      "storeName": "Store Name",
+      "storeNamePlaceholder": "Your store name",
+      "phoneNumber": "Phone Number",
+      "phonePlaceholder": "+213 …",
+      "storeAddress": "Store Address",
+      "addressPlaceholder": "Street, city, wilaya",
+      "taxId": "Tax / VAT ID",
+      "taxIdPlaceholder": "NIF / RC / NIS"
+    },
+    "appearance": {
+      "theme": "Theme",
+      "darkMode": "Dark Mode",
+      "lightMode": "Light Mode",
+      "lowStockAlerts": "Low stock alerts",
+      "lowStockAlertsDesc": "Show a banner when stock drops below the threshold",
+      "compactCards": "Compact product cards",
+      "compactCardsDesc": "Denser grid on the Products page"
+    },
+    "general": {
+      "currencyFormat": "Currency Format",
+      "lowStockThreshold": "Low Stock Threshold",
+      "invoicePrefix": "Invoice Number Prefix"
+    },
+    "advanced": {
+      "backupRestore": "Backup & Restore",
+      "backupDesc": "Export all products, invoices and settings as a JSON file.",
+      "exportBackup": "Export Backup",
+      "dangerZone": "Danger Zone",
+      "dangerDesc": "Reset appearance and store settings to defaults.",
+      "resetSettings": "Reset Settings",
+      "about": "About",
+      "aboutDesc": "System information.",
+      "version": "Version 1.0.0",
+      "offlineMode": "Offline Mode",
+      "offlineDesc": "Local SQLite · no internet needed",
+      "printNote": "Invoice printing uses the store name, logo, address, phone and VAT ID above."
+    },
+    "printer": {
+      "engineLabel": "Print Engine Driver",
+      "engines": {
+        "pdf": "Standalone PDF Engine (PDFKit)",
+        "windows_gdi": "Windows Spooler (GDI+ Native)",
+        "escpos_win": "Thermal ESC/POS (Windows USB/Shared)",
+        "escpos_net": "Thermal ESC/POS (Network IP:9100)"
+      },
+      "windowsPrinter": "Windows Printer",
+      "defaultPrinter": "Windows Default Printer",
+      "refreshPrinters": "Refresh Printers",
+      "networkHost": "Printer IP / Hostname",
+      "networkPort": "TCP Port",
+      "paperSize": "Default Paper Format",
+      "papers": {
+        "thermal_80": "Thermal 80mm",
+        "thermal_58": "Thermal 58mm",
+        "a4": "A4 Standard"
+      },
+      "copies": "Copies",
+      "cutPaper": "Auto-cut paper after receipt",
+      "cutPaperDesc": "Sends ESC/POS partial cut command (GS V)",
+      "openDrawer": "Open cash drawer on print",
+      "openDrawerDesc": "Sends drawer kick pulse (ESC p) after receipt",
+      "saveConfig": "Save Printer Settings",
+      "testPrint": "Test Print",
+      "testSuccess": "Test print job completed cleanly",
+      "saved": "Printer settings saved",
+      "queueTitle": "Print Queue",
+      "clearCompleted": "Clear Completed",
+      "emptyQueue": "No print jobs recorded yet",
+      "retry": "Retry",
+      "downloadPdf": "Download PDF"
+    },
+    "actions": {
+      "saving": "Saving…",
+      "saveChanges": "Save Changes",
+      "saved": "Settings saved successfully",
+      "backupExported": "Backup exported successfully",
+      "backupFailed": "Backup failed — is the backend running?",
+      "resetConfirm": "Reset all settings to defaults? This only affects settings, not your data.",
+      "resetDone": "Settings reset to defaults"
+    }
+  }
+}

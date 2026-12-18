@@ -1,0 +1,264 @@
+{
+  "app": {
+    "name": "ERP-OTTS"
+  },
+  "sidebar": {
+    "dashboard": "لوحة التحكم",
+    "products": "المنتجات",
+    "quickPos": "نقطة البيع السريعة",
+    "invoicesReports": "الفواتير والتقارير",
+    "settings": "الإعدادات",
+    "tagline": "المخزون والفواتير",
+    "offlineMode": "وضع عدم الاتصال · قاعدة بيانات محلية",
+    "collapseSidebar": "طي الشريط الجانبي",
+    "expandSidebar": "توسيع الشريط الجانبي",
+    "search": "البحث في المنتجات",
+    "zReport": "إقفال اليومية (Z)",
+    "logout": "تسجيل الخروج",
+    "groups": {
+      "operations": "العمليات",
+      "management": "الإدارة"
+    },
+    "sub": {
+      "productList": "جميع المنتجات",
+      "lowStock": "تنبيهات انخفاض المخزون",
+      "frozenProducts": "السلع المجمدة",
+      "dailyReport": "التقرير اليومي",
+      "monthlyReport": "التقرير الشهري",
+      "generalSettings": "عام",
+      "appearanceSettings": "المظهر والثيمات",
+      "storeProfile": "ملف المتجر",
+      "printerEngine": "محرك الطباعة والطابور",
+      "systemBackup": "الأمان والنظام"
+    }
+  },
+  "layout": {
+    "pageTitle": {
+      "dashboard": "لوحة التحكم",
+      "products": "إدارة المنتجات",
+      "quickPos": "نقطة البيع السريعة",
+      "invoicesReports": "الفواتير والتقارير",
+      "settings": "الإعدادات"
+    },
+    "toggleTheme": "تبديل المظهر",
+    "toggleLanguage": "تبديل اللغة"
+  },
+  "dashboard": {
+    "periods": {
+      "today": "اليوم",
+      "7d": "آخر 7 أيام",
+      "month": "هذا الشهر"
+    },
+    "refresh": "تحديث",
+    "openPos": "فتح نقطة البيع",
+    "kpis": {
+      "revenue": "المداخيل",
+      "cost": "التكلفة",
+      "invoices": "فاتورة",
+      "profit": "صافي الربح",
+      "margin": "هامش الربح",
+      "activeProducts": "المنتجات النشطة",
+      "unitsInStock": "وحدة في المخزون",
+      "lowStock": "تنبيهات المخزون",
+      "outOfStockCount": "نافد من المخزون",
+      "allHealthy": "جميع الكميات كافية"
+    },
+    "charts": {
+      "salesTrendTitle": "منحنى المداخيل والأرباح",
+      "salesTrendSubToday": "الأداء بالساعة لليوم الحالي",
+      "salesTrendSub7d": "الأداء اليومي خلال آخر 7 أيام",
+      "salesTrendSubMonth": "الأداء اليومي خلال الشهر الحالي",
+      "revenueSeries": "المداخيل",
+      "profitSeries": "الأرباح",
+      "categoryTitle": "المبيعات حسب الفئة",
+      "categorySub": "اضغط على أي عمود لعرض منتجات الفئة",
+      "noCategorySales": "لا توجد مبيعات مصنفة في هذه الفترة بعد",
+      "inventoryTitle": "صحة المخزون",
+      "inventorySub": "توزيع حالة المنتجات النشطة",
+      "healthy": "متوفر",
+      "low": "مخزون منخفض",
+      "outOfStock": "نافد",
+      "services": "خدمات",
+      "bundles": "حزم"
+    },
+    "lists": {
+      "hotTitle": "المنتجات الأكثر مبيعاً · آخر 30 يوماً",
+      "stagnantTitle": "المنتجات الراكدة · آخر 30 يوماً",
+      "lowStockTitle": "منتجات قريبة من النفاد",
+      "manageInventory": "إدارة في المخزون",
+      "noData": "لا توجد بيانات بعد",
+      "allStockOk": "جميع المنتجات تتوفر على مخزون كافٍ",
+      "sold": "مباع",
+      "items": "عنصر",
+      "stock": "المخزون",
+      "product": "المنتج",
+      "sellPrice": "سعر البيع",
+      "buyPrice": "سعر الشراء",
+      "qty": "الكمية",
+      "status": "الحالة",
+      "outOfStockBadge": "نافد",
+      "lowStockBadge": "مخزون منخفض"
+    }
+  },
+  "products": {
+    "filters": {
+      "all": "الكل",
+      "low": "مخزون منخفض",
+      "frozen": "مجمدة",
+      "bundles": "حزم",
+      "services": "خدمات"
+    },
+    "stats": {
+      "total": "عناصر الكتالوج",
+      "inStock": "مخزون سليم",
+      "lowOrOut": "منخفض / نافد",
+      "special": "خدمات وحزم"
+    },
+    "lowStockBanner": "منتجات وصلت إلى الحد الأدنى للمخزون أو دونه."
+  },
+  "reports": {
+    "chartTitle": "توزيع المداخيل والأرباح",
+    "chartSubDaily": "نشاط الفواتير بالساعة لليوم المحدد",
+    "chartSubMonthly": "المجاميع اليومية خلال الشهر المحدد",
+    "searchPlaceholder": "تصفية برقم الفاتورة أو اسم الزبون…"
+  },
+  "settings": {
+    "tabs": {
+      "general": "عام",
+      "appearance": "المظهر والثيمات",
+      "store": "ملف المتجر",
+      "printer": "محرك الطباعة",
+      "advanced": "الأمان والنظام"
+    },
+    "descriptions": {
+      "general": "إعدادات الفوترة، الضريبة TVA، المخزون وسلوك نقطة البيع (تُحفظ في SQLite)",
+      "appearance": "اختر من بين 3 ثيمات لونية (كل ثيم يدعم الوضع الفاتح والداكن) مع تخصيص الحواف والخط",
+      "store": "البيانات التجارية والجبائية الجزائرية وتذييل الفواتير المزامنة عبر كل الأجهزة وPDF",
+      "printer": "إعداد محرك الطباعة المستقل عن المتصفح، الطابعات، وطابور المهام",
+      "advanced": "تغيير كلمة المرور ورمز PIN، رابط الشبكة للهواتف، النسخ الاحتياطي وصيانة النظام"
+    },
+    "language": {
+      "label": "لغة النظام",
+      "description": "واجهة عربية كاملة متوافقة مع الاتجاه من اليمين إلى اليسار",
+      "arabic": "العربية"
+    },
+    "storeProfile": {
+      "storeLogo": "شعار المتجر",
+      "logoAlt": "شعار المتجر",
+      "dropLogoHere": "أسقط الشعار هنا",
+      "uploadLogo": "رفع الشعار",
+      "changeLogo": "تغيير الشعار",
+      "remove": "إزالة",
+      "fileHint": "PNG أو JPG أو WebP · محفوظ في SQLite ليعمل في الطباعة والهاتف",
+      "storeName": "اسم المتجر / المؤسسة",
+      "storeNamePlaceholder": "مثال: مؤسسة النور للتجارة",
+      "phoneNumber": "رقم الهاتف",
+      "phonePlaceholder": "05 XX XX XX XX",
+      "storeAddress": "العنوان التفصيلي",
+      "addressPlaceholder": "الحي، الشارع، رقم المحل",
+      "wilaya": "الولاية",
+      "wilayaPlaceholder": "مثال: سكيكدة",
+      "commune": "البلدية / الدائرة",
+      "communePlaceholder": "مثال: أم الطوب",
+      "taxId": "رقم التعريف الجبائي (NIF)",
+      "taxIdPlaceholder": "مثال: 000000000000000",
+      "rc": "السجل التجاري (RC)",
+      "rcPlaceholder": "مثال: 21/00-0000000B00",
+      "nis": "رقم التعريف الإحصائي (NIS)",
+      "nisPlaceholder": "مثال: 000000000000000",
+      "ai": "المادة الضريبية (AI)",
+      "aiPlaceholder": "مثال: 00000000000",
+      "email": "البريد الإلكتروني",
+      "emailPlaceholder": "contact@store.dz",
+      "website": "الموقع الإلكتروني / صفحة التواصل",
+      "websitePlaceholder": "https://...",
+      "receiptFooter": "رسالة تذييل الفاتورة",
+      "receiptFooterPlaceholder": "مثال: شكراً لزيارتكم — البضاعة المباعة لا ترد بعد 48 ساعة"
+    },
+    "appearance": {
+      "palette": "اختر الثيم اللوني (ثلاثة ثيمات مزدوجة)",
+      "theme": "وضع الإضاءة",
+      "darkMode": "الوضع الداكن",
+      "lightMode": "الوضع الفاتح",
+      "radius": "استدارة الحواف والبطاقات",
+      "fontScale": "حجم الخط والواجهة",
+      "sidebarCollapsed": "بدء القائمة الجانبية مطوية",
+      "sidebarCollapsedDesc": "يمنح شاشة أوسع تلقائياً لنقطة البيع عند فتح النظام",
+      "showStatusIndicator": "إظهار شارة الحالة في الشريط العلوي",
+      "showStatusIndicatorDesc": "عرض مؤشر حالة الاتصال المحلّي بقاعدة البيانات أعلى الشاشة",
+      "lowStockAlerts": "تنبيهات انخفاض المخزون",
+      "lowStockAlertsDesc": "إظهار شريط تنبيه عندما ينخفض المخزون عن الحد المحدد",
+      "compactCards": "بطاقات منتجات مضغوطة",
+      "compactCardsDesc": "شبكة أكثر كثافة في صفحة المنتجات"
+    },
+    "general": {
+      "currencyFormat": "صيغة العملة",
+      "lowStockThreshold": "حد انخفاض المخزون الافتراضي",
+      "invoicePrefix": "بادئة رقم الفاتورة",
+      "taxRate": "نسبة الضريبة على القيمة المضافة (TVA %)",
+      "maxDiscount": "الحد الأقصى للتخفيض في نقطة البيع (%)",
+      "barcodeSound": "تنبيه صوتي عند مسح الباركود",
+      "barcodeSoundDesc": "إصدار نغمة خفيفة عند التعرف التلقائي على منتج بالباركود",
+      "quickDirectSale": "البيع المباشر الفوري",
+      "quickDirectSaleDesc": "تسريع البيع المباشر بتخطي نافذة التفاصيل ما لم يكن هناك توصيل"
+    },
+    "printer": {
+      "engineLabel": "محرك الطباعة المستخدم",
+      "engines": {
+        "pdf": "محرك PDF المستقل (PDFKit)",
+        "windows_gdi": "نظام طباعة ويندوز المباشر (GDI+)",
+        "escpos_win": "حرارية خام ESC/POS (طابعة ويندوز USB)",
+        "escpos_net": "حرارية خام ESC/POS (شبكة IP:9100)"
+      },
+      "windowsPrinter": "الطابعة المثبتة في ويندوز",
+      "defaultPrinter": "الطابعة الافتراضية في ويندوز",
+      "refreshPrinters": "تحديث الطابعات",
+      "networkHost": "عنوان IP الطابعة",
+      "networkPort": "منفذ TCP",
+      "paperSize": "مقاس الورق الافتراضي",
+      "papers": {
+        "thermal_80": "حراري 80mm",
+        "thermal_58": "حراري 58mm",
+        "a4": "ورق A4"
+      },
+      "copies": "عدد النسخ",
+      "cutPaper": "قص الورق تلقائياً بعد الوصل",
+      "cutPaperDesc": "إرسال أمر القص الجزئي ESC/POS (GS V)",
+      "openDrawer": "فتح درج الكاشير عند الطباعة",
+      "openDrawerDesc": "إرسال نبضة فتح الدرج (ESC p) بعد الطباعة",
+      "saveConfig": "حفظ إعدادات الطابعة",
+      "testPrint": "اختبار الطباعة",
+      "testSuccess": "تم تنفيذ طباعة الاختبار بنجاح",
+      "saved": "تم حفظ إعدادات الطابعة بنجاح",
+      "queueTitle": "طابور ومهام الطباعة",
+      "clearCompleted": "مسح المكتملة",
+      "emptyQueue": "لا توجد مهام طباعة مسجلة في هذه الفئة",
+      "retry": "إعادة المحاولة",
+      "downloadPdf": "تحميل PDF"
+    },
+    "advanced": {
+      "backupRestore": "النسخ الاحتياطي والاستعادة",
+      "backupDesc": "تصدير أو استيراد المنتجات والفواتير والإعدادات كملف JSON آمن.",
+      "exportBackup": "تصدير النسخة الاحتياطية",
+      "importBackup": "استيراد نسخة احتياطية",
+      "dangerZone": "منطقة الخطر",
+      "dangerDesc": "إعادة تعيين المظهر وإعدادات التطبيق إلى الوضع الافتراضي دون المساس ببيانات المبيعات.",
+      "resetSettings": "إعادة تعيين الإعدادات",
+      "about": "حول النظام والتشغيل",
+      "aboutDesc": "معلومات بيئة التشغيل وقاعدة البيانات.",
+      "version": "الإصدار 1.0.0",
+      "offlineMode": "وضع عدم الاتصال",
+      "offlineDesc": "قاعدة بيانات SQLite محلية · لا حاجة إلى الإنترنت",
+      "printNote": "تظهر بيانات المتجر (الشعار، السجل التجاري، NIF، NIS، AI وتذييل الوصل) تلقائياً في الفواتير وPDF."
+    },
+    "actions": {
+      "saving": "جارٍ الحفظ…",
+      "saveChanges": "حفظ في قاعدة البيانات",
+      "saved": "تم حفظ التغييرات في قاعدة البيانات بنجاح",
+      "backupExported": "تم تصدير النسخة الاحتياطية بنجاح",
+      "backupFailed": "فشل تصدير النسخة الاحتياطية",
+      "resetConfirm": "هل تريد إعادة تعيين جميع إعدادات الواجهة إلى الوضع الافتراضي؟ لن تتأثر المنتجات أو الفواتير.",
+      "resetDone": "تمت إعادة تعيين الإعدادات"
+    }
+  }
+}
