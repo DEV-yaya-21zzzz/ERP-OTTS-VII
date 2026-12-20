@@ -18,10 +18,10 @@ export const MODAL_PANEL_CLS =
   'overflow-hidden rounded-[var(--radius-card)] border border-border bg-card text-card-foreground shadow-xl';
 
 export const SEGMENT_WRAP_CLS =
-  'inline-flex flex-wrap items-center gap-1 rounded-full border border-border bg-muted/80 p-1';
+  'inline-flex max-w-full flex-wrap items-center gap-1 rounded-2xl border border-border bg-muted/80 p-1';
 
 export function segmentBtnCls(active) {
-  return `inline-flex min-h-9 items-center justify-center gap-2 rounded-full px-4 py-1.5 text-sm transition-all active:scale-[0.95] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+  return `inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-1.5 text-xs sm:text-sm transition-all active:scale-[0.95] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
     active
       ? 'bg-card text-primary font-semibold'
       : 'font-normal text-muted-foreground hover:text-foreground'

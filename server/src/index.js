@@ -15,6 +15,8 @@ const settingsRouter = require('./routes/settings');
 const shiftsRouter = require('./routes/shifts');
 const suppliersRouter = require('./routes/suppliers');
 const expensesRouter = require('./routes/expenses');
+const invoiceTemplatesRouter = require('./routes/invoiceTemplates');
+const customDocumentsRouter = require('./routes/customDocuments');
 
 const app = express();
 const PORT = Number(process.env.PORT) || 5050;
@@ -74,6 +76,8 @@ app.use('/api/invoices', invoicesRouter);
 app.use('/api/dashboard', dashboardRouter);
 app.use('/api/customers', customersRouter);
 app.use('/api/templates', templatesRouter);
+app.use('/api/invoice-templates', invoiceTemplatesRouter);
+app.use('/api/custom-documents', customDocumentsRouter);
 app.use('/api/print', printRouter);
 app.use('/api/settings', settingsRouter);
 app.use('/api/shifts', shiftsRouter);
@@ -122,7 +126,7 @@ let activeServer = null;
 
 function startServer(options = {}) {
   if (activeServer) return Promise.resolve(activeServer);
-  const listenPort = Number(options.port || PORT);
+  const listenPort = options.port !== undefined ? Number(options.port) : PORT;
   const listenHost = options.host || HOST;
   return new Promise((resolve, reject) => {
     const srv = app.listen(listenPort, listenHost, () => {

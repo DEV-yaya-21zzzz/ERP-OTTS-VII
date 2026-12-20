@@ -93,8 +93,10 @@ function drawDivider(doc, x, y, width, thick = false) {
 
 function drawKeyValueRow(doc, label, value, x, y, width, bold = false, fontSize = 8.5) {
   doc.font(bold ? 'Bold' : 'Regular').fontSize(fontSize).fillColor('#0f172a');
-  drawText(doc, label, x, y, { width: width * 0.55, align: hasArabic(label) ? 'right' : 'left' });
-  drawText(doc, value, x + width * 0.45, y, { width: width * 0.55, align: 'right' });
+  const labelW = width * 0.54;
+  const valW = width * 0.44;
+  drawText(doc, label, x, y, { width: labelW, align: hasArabic(label) ? 'right' : 'left' });
+  drawText(doc, value, x + width * 0.56, y, { width: valW, align: 'right' });
   return y + doc.currentLineHeight() + 3;
 }
 
@@ -102,69 +104,380 @@ function estimateThermalHeight(docModel) {
   if (docModel.kind === 'zreport') return 520;
   if (docModel.kind === 'customer_statement') return 560;
   if (docModel.kind === 'test') return 290;
+  const tplCfg = docModel.template?.config || docModel.template || {};
+  const barcodePad = tplCfg.showBarcodeRef !== false ? 48 : 0;
   const totalItems = docModel.invoices.reduce((sum, inv) => sum + inv.items.length, 0);
   const orderBlocks = docModel.invoices.filter((inv) => inv.isOrder).length;
-  return Math.max(300, 190 + docModel.invoices.length * 140 + totalItems * 24 + orderBlocks * 65);
+  const customerBlocks = docModel.invoices.filter((inv) => inv.customer && inv.customer.name).length;
+  return Math.max(
+    320,
+    200 +
+      docModel.invoices.length * (145 + barcodePad) +
+      totalItems * 24 +
+      orderBlocks * 65 +
+      customerBlocks * 28
+  );
 }
 
-function renderStoreHeader(doc, store, x, y, contentWidth, thermal) {
+const DEFAULT_RENDER_TPL = {
+  layoutVariant: 'modern-minimal',
+  headerStyle: 'split',
+  tableStyle: 'minimal-horizontal',
+  primaryColor: '#0066cc',
+  accentColor: '#f5f5f7',
+  headerTextColor: '#ffffff',
+  borderColor: '#cbd5e1',
+  badgeBg: '#e0f2fe',
+  textColor: '#0f172a',
+  mutedTextColor: '#475569',
+  fontScale: 1,
+  showLogo: true,
+  showLegalIds: true,
+  showCustomerFiscal: true,
+  showUnitColumn: false,
+  showSkuColumn: false,
+  showTaxBreakdown: true,
+  showAmountInWords: true,
+  showPaymentBlock: true,
+  showSignatureBox: false,
+  showStampBox: false,
+  showValidityBanner: false,
+  showBudgetBar: false,
+  showChecklistColumn: false,
+  showBarcodeRef: true,
+  showIntegrityFooter: true,
+  watermarkText: '',
+  customHeaderNote: '',
+  customFooterText: '',
+};
+
+function getDocTitle(inv, lang) {
+  const kind = inv.docKind || inv.invoiceType || inv.docType;
+  if (inv.isReturn) {
+    if (lang === 'fr') return 'AVOIR / RETOUR';
+    if (lang === 'bilingual') return 'AVOIR · إشعار مرتجع';
+    return 'إشعار مرتجع';
+  }
+  if (kind === 'devis') {
+    if (lang === 'fr') return 'DEVIS / PROFORMA';
+    if (lang === 'bilingual') return 'DEVIS · عرض سعر';
+    return 'عرض سعر (دوفيز)';
+  }
+  if (kind === 'wholesale_prep') {
+    if (lang === 'fr') return 'LISTE PRÉPARATION GROS';
+    if (lang === 'bilingual') return 'PREP GROS · تجهيز شراء جملة';
+    return 'ورقة تجهيز شراء جملة';
+  }
+  if (kind === 'wholesale_client' || kind === 'wholesale_invoice') {
+    if (lang === 'fr') return 'FACTURE DE GROS';
+    if (lang === 'bilingual') return 'FACTURE GROS · فاتورة جملة';
+    return 'فاتورة جملة';
+  }
+  if (inv.isOrder) {
+    if (lang === 'fr') return 'BON DE LIVRAISON';
+    if (lang === 'bilingual') return 'BON DE LIVRAISON · وصل توصيل';
+    return 'طلبية توصيل';
+  }
+  if (lang === 'fr') return 'FACTURE';
+  if (lang === 'bilingual') return 'FACTURE · فاتورة';
+  return 'فاتورة';
+}
+
+function getLabels(lang) {
+  if (lang === 'fr') {
+    return {
+      item: 'Désignation',
+      sku: 'Réf',
+      unit: 'Unité',
+      qty: 'Qté',
+      unitPrice: 'P.U',
+      total: 'Total',
+      client: 'Client',
+      supplier: 'Fournisseur',
+      zone: 'Zone gros',
+      validUntil: 'Valable jusqu\'au',
+      budget: 'Budget prévu',
+      remaining: 'Reste',
+      overBudget: 'Dépassement',
+      subtotal: 'Total HT / Brut',
+      discount: 'Remise',
+      tva: 'TVA',
+      timbre: 'Timbre Fiscal',
+      delivery: 'Livraison',
+      grandTotal: 'Total TTC',
+      returnTotal: 'Total Avoir',
+      paidNow: 'Payé',
+      credit: 'Reste à payer',
+      received: 'Reçu',
+      change: 'Rendu',
+      payment: 'Paiement',
+      signature: 'Signature & Accusé',
+      stamp: 'Cachet de l\'entreprise',
+      notes: 'Remarques',
+      wordsPrefix: 'Arrêtée la présente pièce à la somme de: ',
+      thankYou: 'Merci de votre confiance',
+    };
+  }
+  if (lang === 'bilingual') {
+    return {
+      item: 'الصنف / Désignation',
+      sku: 'الرمز / Réf',
+      unit: 'الوحدة',
+      qty: 'Qté / الكمية',
+      unitPrice: 'P.U / السعر',
+      total: 'Total / المجموع',
+      client: 'الزبون / Client',
+      supplier: 'المورد / Fournisseur',
+      zone: 'المنطقة / Zone',
+      validUntil: 'صالح حتى / Validité',
+      budget: 'الميزانية / Budget',
+      remaining: 'المتبقي / Reste',
+      overBudget: 'تجاوز / Dépassement',
+      subtotal: 'المجموع / Total HT',
+      discount: 'تخفيض / Remise',
+      tva: 'TVA',
+      timbre: 'الطابع / Timbre',
+      delivery: 'توصيل / Livraison',
+      grandTotal: 'الإجمالي / Total TTC',
+      returnTotal: 'إجمالي المرتجع / Avoir',
+      paidNow: 'مدفوع / Payé',
+      credit: 'الآجل / Crédit',
+      received: 'المستلم / Reçu',
+      change: 'الباقي / Rendu',
+      payment: 'الدفع / Paiement',
+      signature: 'التوقيع / Signature',
+      stamp: 'الختم / Cachet',
+      notes: 'ملاحظات / Notes',
+      wordsPrefix: 'حُددت هذه الوثيقة بمبلغ قدره: ',
+      thankYou: 'شكراً لتعاملكم — Merci',
+    };
+  }
+  return {
+    item: 'الصنف',
+    sku: 'الرمز',
+    unit: 'الوحدة',
+    qty: 'الكمية',
+    unitPrice: 'سعر الوحدة',
+    total: 'المجموع',
+    client: 'الزبون',
+    supplier: 'المورد',
+    zone: 'منطقة الجملة',
+    validUntil: 'صلاحية العرض حتى',
+    budget: 'الميزانية المتوقعة',
+    remaining: 'المتبقي من الميزانية',
+    overBudget: 'تجاوز الميزانية',
+    subtotal: 'مجموع السلع',
+    discount: 'التخفيض',
+    tva: 'الضريبة TVA',
+    timbre: 'الطابع الجبائي',
+    delivery: 'رسوم التوصيل',
+    grandTotal: 'الإجمالي النهائي',
+    returnTotal: 'إجمالي المرتجع',
+    paidNow: 'المدفوع الآن',
+    credit: 'المتبقي (آجل)',
+    received: 'المبلغ المستلم',
+    change: 'الباقي للزبون',
+    payment: 'طريقة الدفع',
+    signature: 'التوقيع والموافقة',
+    stamp: 'ختم المؤسسة',
+    notes: 'ملاحظات',
+    wordsPrefix: 'حُددت هذه الوثيقة بمبلغ قدره: ',
+    thankYou: 'شكراً لزيارتكم وتعاملـكم معنا',
+  };
+}
+
+function drawBarcode128(doc, code, x, y, width, height) {
+  const safeCode = String(code || '').trim().slice(0, 32);
+  if (!safeCode) return y;
+  const encoded = encodeCode128B(safeCode);
+  const modW = width / Math.max(1, encoded.totalModules);
+  let bx = x;
+  doc.save();
+  encoded.widths.forEach((w, idx) => {
+    const segW = w * modW;
+    if (idx % 2 === 0) {
+      doc.rect(bx, y, segW, height).fill('#0f172a');
+    }
+    bx += segW;
+  });
+  doc.restore();
+  doc.font('Regular').fontSize(6.5).fillColor('#64748b');
+  doc.text(encoded.text, x, y + height + 1, { width, align: 'center' });
+  return y + height + 10;
+}
+
+function drawWatermark(doc, text, width, height) {
+  if (!text) return;
+  doc.save();
+  doc.opacity(0.06);
+  doc.translate(width / 2, height / 2);
+  doc.rotate(-32);
+  doc.font('Bold').fontSize(68).fillColor('#0f172a');
+  doc.text(String(text).toUpperCase(), -width / 2, -32, { width, align: 'center' });
+  doc.restore();
+}
+
+function renderStoreHeader(doc, store, x, y, contentWidth, thermal, cfg = DEFAULT_RENDER_TPL, titleStr = '', docMeta = {}) {
   let cursorY = y;
-  const logoBuf = decodeDataUrl(store.storeLogo);
+  const headerStyle = thermal ? 'thermal-compact' : (cfg.headerStyle || 'split');
+  const primary = cfg.primaryColor || '#0066cc';
+  const accent = cfg.accentColor || '#f5f5f7';
+  const textColor = cfg.textColor || '#0f172a';
+  const muted = cfg.mutedTextColor || '#475569';
+  const fsMul = cfg.fontScale || 1;
+  const logoBuf = cfg.showLogo ? decodeDataUrl(store.storeLogo) : null;
+  const showLegal = !thermal && cfg.showLegalIds && docMeta.showTaxFields !== false;
+
+  const legalParts = [];
+  if (showLegal && store.rc) legalParts.push(`RC: ${store.rc}`);
+  if (showLegal && store.taxId) legalParts.push(`NIF: ${store.taxId}`);
+  if (showLegal && store.nis) legalParts.push(`NIS: ${store.nis}`);
+  if (showLegal && store.ai) legalParts.push(`AI: ${store.ai}`);
+  const fullAddress = [store.address, store.commune, store.wilaya].filter(Boolean).join('، ');
+
+  if (!thermal && (headerStyle === 'banner-solid' || headerStyle === 'banner-tint')) {
+    const isSolid = headerStyle === 'banner-solid';
+    const bannerH = legalParts.length > 0 ? 78 : 64;
+    doc.save().roundedRect(x, cursorY, contentWidth, bannerH, 6).fill(isSolid ? primary : accent).restore();
+    if (!isSolid) {
+      doc.save().lineWidth(0.8).strokeColor(cfg.borderColor || primary).roundedRect(x, cursorY, contentWidth, bannerH, 6).stroke().restore();
+    }
+    const fg = isSolid ? (cfg.headerTextColor || '#ffffff') : primary;
+    const subFg = isSolid ? (cfg.headerTextColor || '#ffffff') : muted;
+    const pad = 12;
+    let textX = x + pad;
+    let leftW = contentWidth * 0.56;
+    if (logoBuf) {
+      try {
+        doc.image(logoBuf, x + pad, cursorY + 12, { fit: [42, 42] });
+        textX += 50;
+        leftW -= 50;
+      } catch {
+        /* ignore invalid logo */
+      }
+    }
+    doc.font('Bold').fontSize(14 * fsMul).fillColor(fg);
+    drawText(doc, store.storeName || 'ERP-OTTS', textX, cursorY + 10, { width: leftW, align: 'left' });
+    doc.font('Regular').fontSize(7.8 * fsMul).fillColor(subFg);
+    let ly = cursorY + 28;
+    if (fullAddress) {
+      drawText(doc, fullAddress, textX, ly, { width: leftW, align: 'left' });
+      ly += 11;
+    }
+    if (store.phone) {
+      drawText(doc, `Tel: ${store.phone}`, textX, ly, { width: leftW, align: 'left' });
+      ly += 11;
+    }
+    if (legalParts.length > 0) {
+      doc.fontSize(6.8).fillColor(subFg);
+      drawText(doc, legalParts.join(' · '), textX, ly, { width: leftW, align: 'left' });
+    }
+    doc.font('Bold').fontSize(13.5 * fsMul).fillColor(fg);
+    drawText(doc, titleStr, x + contentWidth * 0.58, cursorY + 12, { width: contentWidth * 0.42 - pad, align: 'right' });
+    doc.font('Regular').fontSize(8 * fsMul).fillColor(subFg);
+    drawText(doc, docMeta.displayName || '', x + contentWidth * 0.58, cursorY + 34, { width: contentWidth * 0.42 - pad, align: 'right' });
+    drawText(doc, docMeta.createdAt || '', x + contentWidth * 0.58, cursorY + 47, { width: contentWidth * 0.42 - pad, align: 'right' });
+    return cursorY + bannerH + 10;
+  }
+
+  if (headerStyle === 'centered' || thermal) {
+    if (logoBuf) {
+      try {
+        const logoSize = thermal ? 32 : 44;
+        doc.image(logoBuf, x + (contentWidth - logoSize) / 2, cursorY, { fit: [logoSize, logoSize] });
+        cursorY += logoSize + 4;
+      } catch {
+        /* ignore */
+      }
+    }
+    doc.font('Bold').fontSize((thermal ? 11 : 15) * fsMul).fillColor(thermal ? '#0f172a' : primary);
+    cursorY = drawWrappedText(doc, store.storeName || 'ERP-OTTS', x, cursorY, contentWidth);
+    doc.font('Regular').fontSize((thermal ? 7.2 : 8.5) * fsMul).fillColor(muted);
+    if (fullAddress) cursorY = drawWrappedText(doc, fullAddress, x, cursorY, contentWidth);
+    if (store.phone) cursorY = drawWrappedText(doc, `Tel: ${store.phone}`, x, cursorY, contentWidth);
+    if (legalParts.length > 0) cursorY = drawWrappedText(doc, legalParts.join(' · '), x, cursorY, contentWidth);
+    if (!thermal && titleStr) {
+      doc.font('Bold').fontSize(13 * fsMul).fillColor(primary);
+      drawText(doc, titleStr, x, cursorY + 2, { width: contentWidth, align: 'center' });
+      cursorY += doc.currentLineHeight() + 4;
+    }
+    return cursorY + 4;
+  }
+
+  // Split / minimal-line / logo-left-title-right
+  const logoSize = 44;
+  let infoX = x;
+  let infoW = contentWidth * 0.58;
   if (logoBuf) {
     try {
-      const logoSize = thermal ? 34 : 46;
       doc.image(logoBuf, x, cursorY, { fit: [logoSize, logoSize] });
-      cursorY += logoSize + 4;
+      infoX += logoSize + 10;
+      infoW -= logoSize + 10;
     } catch {
-      /* ignore invalid logo buffer */
+      /* ignore */
     }
   }
+  doc.font('Bold').fontSize(15 * fsMul).fillColor(headerStyle === 'minimal-line' ? textColor : primary);
+  let ly = drawWrappedText(doc, store.storeName || 'ERP-OTTS', infoX, cursorY, infoW);
+  doc.font('Regular').fontSize(8 * fsMul).fillColor(muted);
+  if (store.legalForm) {
+    ly = drawWrappedText(doc, `${store.legalForm}${store.capitalSocial ? ` · Cap: ${store.capitalSocial}` : ''}`, infoX, ly, infoW);
+  }
+  if (fullAddress) ly = drawWrappedText(doc, fullAddress, infoX, ly, infoW);
+  if (store.phone) ly = drawWrappedText(doc, `Tel: ${store.phone}`, infoX, ly, infoW);
+  if (store.email) ly = drawWrappedText(doc, store.email, infoX, ly, infoW);
+  if (legalParts.length > 0) {
+    doc.fontSize(7.2).fillColor(muted);
+    ly = drawWrappedText(doc, legalParts.join(' · '), infoX, ly, infoW);
+  }
 
-  doc.font('Bold').fontSize(thermal ? 11 : 16).fillColor('#0f172a');
-  cursorY = drawWrappedText(doc, store.storeName || 'ERP-OTTS', x, cursorY, contentWidth);
+  const rightX = x + contentWidth * 0.6;
+  const rightW = contentWidth * 0.4;
+  doc.font('Bold').fontSize(14 * fsMul).fillColor(primary);
+  drawText(doc, titleStr, rightX, cursorY, { width: rightW, align: 'right' });
+  let ry = cursorY + doc.currentLineHeight() + 3;
+  if (docMeta.displayName) {
+    doc.font('Bold').fontSize(9.5 * fsMul).fillColor(textColor);
+    drawText(doc, docMeta.displayName, rightX, ry, { width: rightW, align: 'right' });
+    ry += doc.currentLineHeight() + 2;
+  }
+  if (docMeta.createdAt) {
+    doc.font('Regular').fontSize(8 * fsMul).fillColor(muted);
+    drawText(doc, docMeta.createdAt, rightX, ry, { width: rightW, align: 'right' });
+    ry += doc.currentLineHeight() + 2;
+  }
 
-  doc.font('Regular').fontSize(thermal ? 7.5 : 9).fillColor('#475569');
-  if (!thermal && store.legalForm) {
-    cursorY = drawWrappedText(doc, store.legalForm + (store.capitalSocial ? ` · Cap: ${store.capitalSocial}` : ''), x, cursorY, contentWidth);
-  }
-  const fullAddress = [store.address, store.commune, store.wilaya].filter(Boolean).join('، ');
-  if (fullAddress) {
-    cursorY = drawWrappedText(doc, fullAddress, x, cursorY, contentWidth);
-  }
-  if (store.phone) {
-    cursorY = drawWrappedText(doc, `Tel: ${store.phone}`, x, cursorY, contentWidth);
-  }
-  if (!thermal && store.email) {
-    cursorY = drawWrappedText(doc, store.email, x, cursorY, contentWidth);
-  }
-  if (!thermal && store.website) {
-    cursorY = drawWrappedText(doc, store.website, x, cursorY, contentWidth);
-  }
-  if (!thermal && store.rc) {
-    cursorY = drawWrappedText(doc, `RC: ${store.rc}`, x, cursorY, contentWidth);
-  }
-  if (!thermal && store.taxId) {
-    cursorY = drawWrappedText(doc, `NIF: ${store.taxId}`, x, cursorY, contentWidth);
-  }
-  if (!thermal && store.nis) {
-    cursorY = drawWrappedText(doc, `NIS: ${store.nis}`, x, cursorY, contentWidth);
-  }
-  if (!thermal && store.ai) {
-    cursorY = drawWrappedText(doc, `AI: ${store.ai}`, x, cursorY, contentWidth);
-  }
-  return cursorY + 4;
+  cursorY = Math.max(ly, ry) + 6;
+  doc.save().lineWidth(headerStyle === 'minimal-line' ? 0.7 : 1.8).strokeColor(primary).moveTo(x, cursorY).lineTo(x + contentWidth, cursorY).stroke().restore();
+  return cursorY + 8;
 }
 
-function renderInvoice(doc, inv, store, spec) {
+function renderInvoice(doc, inv, store, spec, tplInput = null) {
   const { width, thermal } = spec;
+  const cfg = { ...DEFAULT_RENDER_TPL, ...(tplInput?.config || tplInput || {}) };
+  const primary = cfg.primaryColor || '#0066cc';
+  const accent = cfg.accentColor || '#f5f5f7';
+  const borderColor = cfg.borderColor || '#cbd5e1';
+  const textColor = cfg.textColor || '#0f172a';
+  const mutedColor = cfg.mutedTextColor || '#475569';
+  const fsMul = thermal ? Math.min(1, cfg.fontScale || 1) : (cfg.fontScale || 1);
+  const showTax = inv.showTaxFields !== false && cfg.showTaxBreakdown;
+
   const mTop = spec.marginTop ?? spec.margin;
   const mRight = spec.marginRight ?? spec.margin;
   const mLeft = spec.marginLeft ?? spec.margin;
   const mBottom = spec.marginBottom ?? spec.margin;
-  const isCompact = !thermal && width < 380;
-  const contentWidth = Math.max(80, width - mLeft - mRight);
+  const isCompact = !thermal && width < 430;
+  let contentLeft = mLeft;
+  let contentWidth = Math.max(80, width - mLeft - mRight);
   const scaleFactor = spec.scaleFactor || 1;
   let y = mTop;
+
+  const lang = inv.docLang || 'ar';
+  const L = getLabels(lang);
+  const showFr = !thermal && (lang === 'fr' || lang === 'bilingual');
+  const showAr = !thermal && (lang === 'ar' || lang === 'bilingual');
+  const titleStr = getDocTitle(inv, lang);
 
   doc.save();
   if (scaleFactor !== 1) {
@@ -173,75 +486,165 @@ function renderInvoice(doc, inv, store, spec) {
     doc.translate(-mLeft, -mTop);
   }
 
-  y = renderStoreHeader(doc, store, mLeft, y, contentWidth, thermal);
+  // Layout frame decorations
+  if (!thermal && cfg.layoutVariant === 'official-framed') {
+    doc.save().lineWidth(1.2).strokeColor(primary).rect(mLeft - 6, mTop - 6, contentWidth + 12, spec.height - mTop - mBottom + 12).stroke().restore();
+  } else if (!thermal && cfg.layoutVariant === 'sidebar-accent') {
+    doc.save().rect(0, 0, 12, spec.height).fill(primary).restore();
+    if (contentLeft < 24) {
+      contentLeft = 24;
+      contentWidth = Math.max(80, width - contentLeft - mRight);
+    }
+  } else if (thermal && cfg.layoutVariant === 'thermal-boxed') {
+    doc.save().lineWidth(1).strokeColor('#0f172a').rect(mLeft - 3, mTop - 3, contentWidth + 6, spec.height - mTop - mBottom + 6).stroke().restore();
+  }
 
-  const lang = inv.docLang || 'ar';
-  const showFr = !thermal && (lang === 'fr' || lang === 'bilingual');
-  const showAr = !thermal && (lang === 'ar' || lang === 'bilingual');
+  if (!thermal && cfg.watermarkText) {
+    drawWatermark(doc, cfg.watermarkText, width, spec.height);
+  }
 
-  if (!thermal) {
-    const titleStr = lang === 'fr' ? (inv.isReturn ? 'AVOIR / RETOUR' : 'FACTURE') : lang === 'bilingual' ? (inv.isReturn ? 'AVOIR · إشعار مرتجع' : 'FACTURE · فاتورة') : (inv.isReturn ? 'إشعار مرتجع' : 'فاتورة');
-    doc.font('Bold').fontSize(isCompact ? 11 : 14).fillColor('#0066cc');
-    drawText(doc, titleStr, mLeft, y, { width: contentWidth, align: 'right' });
+  y = renderStoreHeader(doc, store, contentLeft, y, contentWidth, thermal, cfg, titleStr, {
+    displayName: inv.displayName || inv.invoiceNumber,
+    createdAt: inv.createdAt,
+    showTaxFields: inv.showTaxFields,
+  });
+
+  if (thermal) {
+    doc.font('Bold').fontSize(8.5 * fsMul).fillColor(textColor);
+    drawText(doc, inv.displayName || inv.invoiceNumber, contentLeft, y, { width: contentWidth, align: 'left' });
     y += doc.currentLineHeight() + 2;
+    doc.font('Regular').fontSize(7 * fsMul).fillColor(mutedColor);
+    drawText(doc, `${inv.createdAt} · ${titleStr}`, contentLeft, y, { width: contentWidth, align: 'left' });
+    y += doc.currentLineHeight() + 4;
+    y = drawDivider(doc, contentLeft, y, contentWidth, true);
   }
 
-  doc.font('Bold').fontSize(thermal ? 8.5 : isCompact ? 9.5 : 11).fillColor('#0f172a');
-  drawText(doc, inv.displayName || inv.invoiceNumber, mLeft, y, { width: contentWidth, align: 'left' });
-  y += doc.currentLineHeight() + 2;
-
-  doc.font('Regular').fontSize(thermal ? 7 : isCompact ? 7.5 : 8.5).fillColor('#475569');
-  drawText(doc, `${inv.createdAt} · ${inv.typeLabel}`, mLeft, y, { width: contentWidth, align: 'left' });
-  y += doc.currentLineHeight() + 4;
-
-  y = drawDivider(doc, mLeft, y, contentWidth, true);
-
-  if (inv.customer && inv.customer.name) {
-    doc.font('Bold').fontSize(thermal ? 7.5 : isCompact ? 8 : 9).fillColor('#0f172a');
-    y = drawWrappedText(doc, `${showFr ? 'Client: ' : 'الزبون: '}${inv.customer.name}`, mLeft, y, contentWidth);
-    doc.font('Regular').fontSize(thermal ? 7 : isCompact ? 7.5 : 8.5).fillColor('#334155');
-    if (inv.customer.phone) {
-      y = drawWrappedText(doc, `Tel: ${inv.customer.phone}`, mLeft, y, contentWidth);
-    }
-    if (inv.customer.address) {
-      y = drawWrappedText(doc, `Adresse: ${inv.customer.address}`, mLeft, y, contentWidth);
-    }
-    if (!thermal && (inv.customer.rc || inv.customer.nif || inv.customer.nis || inv.customer.ai)) {
-      const ids = [
-        inv.customer.rc ? `RC: ${inv.customer.rc}` : '',
-        inv.customer.nif ? `NIF: ${inv.customer.nif}` : '',
-        inv.customer.nis ? `NIS: ${inv.customer.nis}` : '',
-        inv.customer.ai ? `AI: ${inv.customer.ai}` : '',
-      ].filter(Boolean).join(' · ');
-      y = drawWrappedText(doc, ids, mLeft, y, contentWidth);
-    }
-    if (inv.customer.company) {
-      y = drawWrappedText(
-        doc,
-        `Delivery: ${inv.customer.company}${inv.customer.trackingNumber ? ` (${inv.customer.trackingNumber})` : ''}`,
-        mLeft,
-        y,
-        contentWidth
-      );
-    }
-    y = drawDivider(doc, mLeft, y + 2, contentWidth, false);
+  if (!thermal && cfg.customHeaderNote) {
+    doc.save().roundedRect(contentLeft, y, contentWidth, 20, 4).fill(cfg.badgeBg || accent).restore();
+    doc.font('Bold').fontSize(7.8 * fsMul).fillColor(primary);
+    drawText(doc, cfg.customHeaderNote, contentLeft + 6, y + 5, { width: contentWidth - 12, align: 'center' });
+    y += 26;
   }
 
-  const colQty = thermal ? 24 : isCompact ? 28 : 44;
-  const colTotal = thermal ? 52 : isCompact ? 62 : 90;
-  const colName = Math.max(40, contentWidth - colQty - colTotal - 8);
-  const headerSize = thermal ? 7 : isCompact ? 7.5 : 8.5;
+  // Validity banner (Devis) or Wholesale Budget bar
+  if (!thermal && cfg.showValidityBanner && inv.validUntil) {
+    doc.save().roundedRect(contentLeft, y, contentWidth, 20, 4).fill(accent).restore();
+    doc.save().lineWidth(0.5).strokeColor(borderColor).roundedRect(contentLeft, y, contentWidth, 20, 4).stroke().restore();
+    doc.font('Bold').fontSize(8 * fsMul).fillColor(primary);
+    drawText(doc, `${L.validUntil}: ${inv.validUntil}`, contentLeft + 8, y + 5, { width: contentWidth - 16, align: 'right' });
+    y += 26;
+  }
 
-  doc.font('Bold').fontSize(headerSize).fillColor('#475569');
-  doc.text('Item', mLeft, y, { width: colName });
-  doc.text('Qty', mLeft + colName + 4, y, { width: colQty, align: 'right' });
-  doc.text('Total', mLeft + colName + colQty + 8, y, { width: colTotal, align: 'right' });
-  y += doc.currentLineHeight() + 3;
-  y = drawDivider(doc, mLeft, y, contentWidth, false);
+  if (!thermal && (cfg.showBudgetBar || inv.docKind === 'wholesale_prep') && inv.expectedBudget > 0) {
+    const isOver = inv.totals.grandTotal > inv.expectedBudget;
+    doc.save().roundedRect(contentLeft, y, contentWidth, 24, 4).fill(isOver ? '#fef2f2' : '#ecfdf5').restore();
+    doc.font('Bold').fontSize(8 * fsMul).fillColor(isOver ? '#b91c1c' : '#047857');
+    const summaryLine = `${L.budget}: ${inv.expectedBudgetFormatted}   |   ${isOver ? L.overBudget : L.remaining}: ${inv.budgetRemainingFormatted}`;
+    drawText(doc, summaryLine, contentLeft + 8, y + 7, { width: contentWidth - 16, align: 'center' });
+    y += 30;
+  }
 
-  const rowSize = thermal ? 7.5 : isCompact ? 7.5 : 9;
-  for (const item of inv.items) {
-    if (!thermal && y > spec.height - mBottom - 100) {
+  // Party block (Customer / Supplier / Wholesale Zone)
+  if ((inv.customer && inv.customer.name) || inv.wholesaleZone) {
+    if (!thermal) {
+      const boxStart = y;
+      const boxLines = [];
+      const partyLabel = inv.docKind === 'wholesale_prep' ? L.supplier : L.client;
+      if (inv.customer?.name) boxLines.push({ bold: true, txt: `${partyLabel}: ${inv.customer.name}` });
+      if (inv.wholesaleZone) boxLines.push({ bold: true, txt: `${L.zone}: ${inv.wholesaleZone}` });
+      if (inv.customer?.phone) boxLines.push({ bold: false, txt: `Tel: ${inv.customer.phone}` });
+      if (inv.customer?.address) boxLines.push({ bold: false, txt: inv.customer.address });
+      if (cfg.showCustomerFiscal && inv.showTaxFields !== false && (inv.customer?.rc || inv.customer?.nif || inv.customer?.nis || inv.customer?.ai)) {
+        const ids = [
+          inv.customer.rc ? `RC: ${inv.customer.rc}` : '',
+          inv.customer.nif ? `NIF: ${inv.customer.nif}` : '',
+          inv.customer.nis ? `NIS: ${inv.customer.nis}` : '',
+          inv.customer.ai ? `AI: ${inv.customer.ai}` : '',
+        ].filter(Boolean).join(' · ');
+        boxLines.push({ bold: false, txt: ids });
+      }
+      if (inv.customer?.company) {
+        boxLines.push({ bold: false, txt: `Delivery: ${inv.customer.company}${inv.customer.trackingNumber ? ` (${inv.customer.trackingNumber})` : ''}` });
+      }
+      const boxH = Math.max(28, boxLines.length * 13 + 12);
+      doc.save().roundedRect(contentLeft, boxStart, contentWidth, boxH, 4).fill(accent).restore();
+      doc.save().lineWidth(0.6).strokeColor(borderColor).roundedRect(contentLeft, boxStart, contentWidth, boxH, 4).stroke().restore();
+      let by = boxStart + 6;
+      for (const bl of boxLines) {
+        doc.font(bl.bold ? 'Bold' : 'Regular').fontSize((bl.bold ? 8.8 : 7.8) * fsMul).fillColor(bl.bold ? textColor : mutedColor);
+        by = drawWrappedText(doc, bl.txt, contentLeft + 8, by, contentWidth - 16, 1);
+      }
+      y = boxStart + boxH + 8;
+    } else if (inv.customer?.name) {
+      doc.font('Bold').fontSize(7.5 * fsMul).fillColor(textColor);
+      y = drawWrappedText(doc, `${L.client}: ${inv.customer.name}`, contentLeft, y, contentWidth);
+      if (inv.customer.phone) {
+        doc.font('Regular').fontSize(7 * fsMul).fillColor(mutedColor);
+        y = drawWrappedText(doc, `Tel: ${inv.customer.phone}`, contentLeft, y, contentWidth);
+      }
+      y = drawDivider(doc, contentLeft, y + 2, contentWidth, false);
+    }
+  }
+
+  // Table columns
+  const showChk = !thermal && cfg.showChecklistColumn;
+  const showSku = !thermal && !isCompact && cfg.showSkuColumn;
+  const showUnit = !thermal && cfg.showUnitColumn;
+  const colChk = showChk ? 20 : 0;
+  const colSku = showSku ? 54 : 0;
+  const colUnit = showUnit ? 42 : 0;
+  const colQty = thermal ? 24 : isCompact ? 30 : lang === 'bilingual' ? 54 : 38;
+  const colPrice = thermal ? 0 : isCompact ? 62 : 76;
+  const colTotal = thermal ? 64 : isCompact ? 70 : 94;
+  const colName = Math.max(46, contentWidth - colChk - colSku - colUnit - colQty - colPrice - colTotal - 8);
+  const tblStyle = cfg.tableStyle || 'minimal-horizontal';
+  const hdrSize = (thermal ? 7 : isCompact ? 7.2 : lang === 'bilingual' ? 7.4 : 8) * fsMul;
+  const rowSize = (thermal ? 7.2 : isCompact ? 7.5 : tblStyle === 'grid-compact' ? 7.5 : 8.5) * fsMul;
+
+  const drawTableHeader = () => {
+    const rowH = thermal ? 14 : lang === 'bilingual' ? 22 : 20;
+    if (!thermal && (tblStyle === 'header-solid' || tblStyle === 'header-tint')) {
+      doc.save().rect(contentLeft, y, contentWidth, rowH).fill(tblStyle === 'header-solid' ? primary : accent).restore();
+    } else if (!thermal && tblStyle === 'bordered') {
+      doc.save().rect(contentLeft, y, contentWidth, rowH).fill(accent).restore();
+      doc.save().lineWidth(0.6).strokeColor(borderColor).rect(contentLeft, y, contentWidth, rowH).stroke().restore();
+    }
+    const hdrColor = !thermal && tblStyle === 'header-solid' ? (cfg.headerTextColor || '#ffffff') : mutedColor;
+    doc.font('Bold').fontSize(hdrSize).fillColor(hdrColor);
+    const ty = y + (thermal ? 2 : 5);
+    let cx = contentLeft + (thermal ? 0 : 4);
+    if (showChk) {
+      doc.text('✓', cx, ty, { width: colChk, align: 'center' });
+      cx += colChk;
+    }
+    if (showSku) {
+      drawText(doc, L.sku, cx, ty, { width: colSku, align: 'left' });
+      cx += colSku;
+    }
+    drawText(doc, L.item, cx, ty, { width: colName, align: lang === 'fr' ? 'left' : 'right' });
+    cx += colName + 2;
+    if (showUnit) {
+      drawText(doc, L.unit, cx, ty, { width: colUnit, align: 'center' });
+      cx += colUnit;
+    }
+    drawText(doc, L.qty, cx, ty, { width: colQty, align: 'right' });
+    cx += colQty + 2;
+    if (colPrice > 0) {
+      drawText(doc, L.unitPrice, cx, ty, { width: colPrice, align: 'right' });
+      cx += colPrice + 2;
+    }
+    drawText(doc, L.total, cx, ty, { width: Math.max(36, contentLeft + contentWidth - cx - (thermal ? 0 : 4)), align: 'right' });
+    y += rowH;
+    if (thermal || tblStyle === 'minimal-horizontal' || tblStyle === 'striped') {
+      y = drawDivider(doc, contentLeft, y, contentWidth, false);
+    }
+  };
+
+  drawTableHeader();
+
+  for (let i = 0; i < inv.items.length; i += 1) {
+    const item = inv.items[i];
+    if (!thermal && y > spec.height - mBottom - 95) {
       doc.restore();
       doc.addPage();
       doc.save();
@@ -251,89 +654,183 @@ function renderInvoice(doc, inv, store, spec) {
         doc.translate(-mLeft, -mTop);
       }
       y = mTop;
+      drawTableHeader();
     }
 
-    doc.font('Regular').fontSize(rowSize).fillColor('#0f172a');
-    const nameLines = wrapAndShapeLines(doc, item.name, colName);
-    let lineY = y;
-    for (const line of nameLines) {
-      doc.text(line, mLeft, lineY, {
-        width: colName,
-        align: hasArabic(item.name) ? 'right' : 'left',
-      });
-      lineY += doc.currentLineHeight() + 1;
+    doc.font('Regular').fontSize(rowSize).fillColor(textColor);
+    const nameLines = wrapAndShapeLines(doc, item.name, colName - 2);
+    const rowH = Math.max(tblStyle === 'grid-compact' ? 14 : 17, nameLines.length * (doc.currentLineHeight() + 1) + 4);
+
+    if (!thermal && tblStyle === 'striped' && i % 2 === 1) {
+      doc.save().rect(contentLeft, y, contentWidth, rowH).fill(accent).restore();
     }
-    doc.text(String(item.quantity), mLeft + colName + 4, y, { width: colQty, align: 'right' });
-    doc.font('Bold').text(item.lineTotalFormatted, mLeft + colName + colQty + 8, y, {
-      width: colTotal,
+    if (!thermal && (tblStyle === 'bordered' || tblStyle === 'grid-compact')) {
+      doc.save().lineWidth(0.4).strokeColor(borderColor).rect(contentLeft, y, contentWidth, rowH).stroke().restore();
+    }
+
+    const ry = y + 3;
+    let cx = contentLeft + (thermal ? 0 : 4);
+    if (showChk) {
+      doc.save().lineWidth(0.7).strokeColor(primary).rect(cx + 5, ry + 1, 8, 8).stroke().restore();
+      if (item.checked) {
+        doc.font('Bold').fontSize(7).fillColor(primary).text('X', cx + 5, ry + 1, { width: 8, align: 'center' });
+      }
+      cx += colChk;
+    }
+    if (showSku) {
+      doc.font('Regular').fontSize(rowSize - 1).fillColor(mutedColor);
+      doc.text(String(item.sku || '').slice(0, 12), cx, ry, { width: colSku - 2 });
+      cx += colSku;
+    }
+    doc.font('Regular').fontSize(rowSize).fillColor(textColor);
+    let ly = ry;
+    for (const line of nameLines) {
+      doc.text(line, cx, ly, { width: colName - 2, align: hasArabic(item.name) ? 'right' : 'left' });
+      ly += doc.currentLineHeight() + 1;
+    }
+    cx += colName + 2;
+    if (showUnit) {
+      drawText(doc, item.unit || 'قطعة', cx, ry, { width: colUnit, align: 'center' });
+      cx += colUnit;
+    }
+    doc.text(String(item.quantity), cx, ry, { width: colQty, align: 'right' });
+    cx += colQty + 2;
+    if (colPrice > 0) {
+      doc.text(item.unitPriceFormatted, cx, ry, { width: colPrice, align: 'right' });
+      cx += colPrice + 2;
+    }
+    doc.font('Bold').text(item.lineTotalFormatted, cx, ry, {
+      width: Math.max(36, contentLeft + contentWidth - cx - (thermal ? 0 : 4)),
       align: 'right',
     });
 
-    y = Math.max(lineY, y + doc.currentLineHeight() + 3) + 2;
+    y += rowH;
+    if (thermal || tblStyle === 'minimal-horizontal') {
+      doc.save().lineWidth(0.35).strokeColor(borderColor).moveTo(contentLeft, y).lineTo(contentLeft + contentWidth, y).stroke().restore();
+    }
   }
 
-  y = drawDivider(doc, mLeft, y + 2, contentWidth, false);
+  y += 6;
+  if (!thermal && y > spec.height - mBottom - 175) {
+    doc.restore();
+    doc.addPage();
+    doc.save();
+    if (scaleFactor !== 1) {
+      doc.translate(mLeft, mTop);
+      doc.scale(scaleFactor);
+      doc.translate(-mLeft, -mTop);
+    }
+    y = mTop;
+  }
+  const sumW = thermal ? contentWidth : Math.min(255, contentWidth * 0.54);
+  const sumX = thermal ? contentLeft : contentLeft + contentWidth - sumW;
+  const summarySize = (thermal ? 7.8 : isCompact ? 8 : 9) * fsMul;
 
-  const summarySize = thermal ? 8 : isCompact ? 8 : 9.5;
-  y = drawKeyValueRow(doc, 'Goods total', inv.totals.goodsTotalFormatted, mLeft, y, contentWidth, false, summarySize);
+  y = drawKeyValueRow(doc, L.subtotal, inv.totals.goodsTotalFormatted, sumX, y, sumW, false, summarySize);
   if (inv.totals.discount > 0) {
-    y = drawKeyValueRow(doc, 'Discount', `-${inv.totals.discountFormatted}`, mLeft, y, contentWidth, false, summarySize);
+    y = drawKeyValueRow(doc, L.discount, `-${inv.totals.discountFormatted}`, sumX, y, sumW, false, summarySize);
   }
-  if (inv.totals.taxAmount > 0) {
-    y = drawKeyValueRow(doc, `TVA (${inv.totals.taxRate}%)`, inv.totals.taxAmountFormatted, mLeft, y, contentWidth, false, summarySize);
+  if (showTax && inv.totals.taxAmount > 0) {
+    y = drawKeyValueRow(doc, `${L.tva} (${inv.totals.taxRate}%)`, inv.totals.taxAmountFormatted, sumX, y, sumW, false, summarySize);
   }
-  if (inv.totals.timbreAmount > 0) {
-    y = drawKeyValueRow(doc, 'Timbre Fiscal', inv.totals.timbreAmountFormatted, mLeft, y, contentWidth, false, summarySize);
+  if (showTax && inv.totals.timbreAmount > 0) {
+    y = drawKeyValueRow(doc, L.timbre, inv.totals.timbreAmountFormatted, sumX, y, sumW, false, summarySize);
   }
-  if (inv.isOrder && inv.totals.deliveryFee > 0) {
-    y = drawKeyValueRow(doc, 'Delivery fee', inv.totals.deliveryFeeFormatted, mLeft, y, contentWidth, false, summarySize);
+  if (inv.totals.deliveryFee > 0) {
+    y = drawKeyValueRow(doc, L.delivery, inv.totals.deliveryFeeFormatted, sumX, y, sumW, false, summarySize);
   }
 
-  y = drawDivider(doc, mLeft, y + 1, contentWidth, true);
+  doc.save().roundedRect(sumX - 4, y + 1, sumW + 8, thermal ? 20 : 24, 4).fill(accent).restore();
+  doc.save().lineWidth(1.2).strokeColor(primary).moveTo(sumX - 4, y + 1).lineTo(sumX + sumW + 4, y + 1).stroke().restore();
+  y += 5;
   y = drawKeyValueRow(
     doc,
-    inv.isReturn ? 'Credit Return Total' : 'Grand Total',
+    inv.isReturn ? L.returnTotal : L.grandTotal,
     inv.totals.grandTotalFormatted,
-    mLeft,
+    sumX,
     y,
-    contentWidth,
+    sumW,
     true,
-    thermal ? 9.5 : isCompact ? 10 : 12
+    (thermal ? 9.5 : isCompact ? 10 : 11.5) * fsMul
   );
+  y += 4;
 
-  if (inv.totals.creditAmount > 0) {
-    y = drawKeyValueRow(doc, 'Paid Now', inv.totals.paidAmountFormatted, mLeft, y + 2, contentWidth, false, summarySize);
-    y = drawKeyValueRow(doc, 'Balance Credit', inv.totals.creditAmountFormatted, mLeft, y, contentWidth, true, summarySize);
-  } else if (inv.totals.amountReceived != null) {
-    y = drawKeyValueRow(doc, 'Paid', inv.totals.amountReceivedFormatted, mLeft, y + 2, contentWidth, false, summarySize);
-  }
-  if (inv.totals.changeDue != null && inv.totals.changeDue > 0) {
-    y = drawKeyValueRow(doc, 'Change', inv.totals.changeDueFormatted, mLeft, y, contentWidth, false, summarySize);
+  if (cfg.showPaymentBlock && inv.docKind !== 'devis' && inv.docKind !== 'wholesale_prep') {
+    if (inv.totals.creditAmount > 0) {
+      y = drawKeyValueRow(doc, L.paidNow, inv.totals.paidAmountFormatted, sumX, y, sumW, false, summarySize);
+      y = drawKeyValueRow(doc, L.credit, inv.totals.creditAmountFormatted, sumX, y, sumW, true, summarySize);
+    } else if (inv.totals.amountReceived != null) {
+      y = drawKeyValueRow(doc, L.received, inv.totals.amountReceivedFormatted, sumX, y, sumW, false, summarySize);
+    }
+    if (inv.totals.changeDue != null && inv.totals.changeDue > 0) {
+      y = drawKeyValueRow(doc, L.change, inv.totals.changeDueFormatted, sumX, y, sumW, false, summarySize);
+    }
   }
 
-  if (!thermal && (inv.totals.amountInWordsFr || inv.totals.amountInWordsAr)) {
-    y += 6;
-    doc.font('Regular').fontSize(isCompact ? 7 : 8.5).fillColor('#334155');
+  if (!thermal && cfg.showAmountInWords && (inv.totals.amountInWordsFr || inv.totals.amountInWordsAr)) {
+    y += 4;
+    doc.font('Regular').fontSize((isCompact ? 7 : 8) * fsMul).fillColor(mutedColor);
     if (showFr && inv.totals.amountInWordsFr) {
-      y = drawWrappedText(doc, `Arrêtée la présente facture à la somme de: ${inv.totals.amountInWordsFr}`, mLeft, y, contentWidth);
+      y = drawWrappedText(doc, `Arrêtée la présente pièce à la somme de: ${inv.totals.amountInWordsFr}`, contentLeft, y, contentWidth);
     }
     if (showAr && inv.totals.amountInWordsAr) {
-      y = drawWrappedText(doc, `حُددت هذه الفاتورة بمبلغ قدره: ${inv.totals.amountInWordsAr}`, mLeft, y + 2, contentWidth);
+      y = drawWrappedText(doc, `${L.wordsPrefix}${inv.totals.amountInWordsAr}`, contentLeft, y + 2, contentWidth);
     }
   }
 
-  y = drawDivider(doc, mLeft, y + 6, contentWidth, false);
-  doc.font('Regular').fontSize(thermal ? 7 : isCompact ? 7.5 : 8.5).fillColor('#64748b');
-  const footerText = store.receiptFooter
-    ? `${store.receiptFooter} — ${store.storeName || 'ERP-OTTS'}`
-    : `Thank you — ${store.storeName || 'ERP-OTTS'}`;
-  y = drawWrappedText(doc, footerText, mLeft, y, contentWidth);
+  if (!thermal && inv.notes) {
+    y += 4;
+    doc.font('Regular').fontSize(7.8 * fsMul).fillColor(mutedColor);
+    y = drawWrappedText(doc, `${L.notes}: ${inv.notes}`, contentLeft, y, contentWidth);
+  }
 
-  const metaParts = [`Ref: ${inv.invoiceNumber}`];
-  if (inv.serialCode) metaParts.push(`SN: ${inv.serialCode}`);
-  if (inv.integrityCode) metaParts.push(`HMAC: ${inv.integrityCode}`);
-  doc.font('Regular').fontSize(thermal ? 6 : 6.5).fillColor('#94a3b8');
-  drawWrappedText(doc, metaParts.join(' · '), mLeft, y + 2, contentWidth);
+  if (!thermal && (cfg.showSignatureBox || cfg.showStampBox)) {
+    const boxY = Math.max(y + 8, spec.height - mBottom - 144);
+    const boxH = 40;
+    const gap = 14;
+    const boxW = cfg.showSignatureBox && cfg.showStampBox ? (contentWidth - gap) / 2 : contentWidth * 0.48;
+    if (boxY + boxH < spec.height - mBottom - 70) {
+      if (cfg.showSignatureBox) {
+        doc.save().lineWidth(0.6).dash(3, { space: 2 }).strokeColor(borderColor).roundedRect(contentLeft, boxY, boxW, boxH, 4).stroke().restore();
+        doc.font('Bold').fontSize(7.5).fillColor(mutedColor);
+        drawText(doc, L.signature, contentLeft + 6, boxY + 5, { width: boxW - 12, align: 'center' });
+      }
+      if (cfg.showStampBox) {
+        const sx = cfg.showSignatureBox ? contentLeft + boxW + gap : contentLeft + contentWidth - boxW;
+        doc.save().lineWidth(0.6).dash(3, { space: 2 }).strokeColor(borderColor).roundedRect(sx, boxY, boxW, boxH, 4).stroke().restore();
+        doc.font('Bold').fontSize(7.5).fillColor(mutedColor);
+        drawText(doc, L.stamp, sx + 6, boxY + 5, { width: boxW - 12, align: 'center' });
+      }
+      y = boxY + boxH + 6;
+    }
+  }
+
+  y = drawDivider(doc, contentLeft, y + 4, contentWidth, false);
+  if (cfg.showBarcodeRef && (inv.invoiceNumber || inv.serialCode)) {
+    const bw = Math.min(thermal ? contentWidth - 16 : 150, contentWidth);
+    y = drawBarcode128(doc, inv.invoiceNumber || inv.serialCode.slice(0, 12), contentLeft + (contentWidth - bw) / 2, y, bw, thermal ? 18 : 19);
+  }
+
+  doc.font('Regular').fontSize((thermal ? 6.8 : 7.6) * fsMul).fillColor(mutedColor);
+  const footerText = cfg.customFooterText
+    ? cfg.customFooterText
+    : store.receiptFooter
+      ? `${store.receiptFooter} — ${store.storeName || 'ERP-OTTS'}`
+      : `${L.thankYou} — ${store.storeName || 'ERP-OTTS'}`;
+  y = drawWrappedText(doc, footerText, contentLeft, y, contentWidth, 1);
+
+  if (cfg.showIntegrityFooter) {
+    const metaParts = [`Ref: ${inv.invoiceNumber}`];
+    if (inv.serialCode) metaParts.push(`SN: ${inv.serialCode}`);
+    if (inv.integrityCode) metaParts.push(`HMAC: ${inv.integrityCode}`);
+    doc.font('Regular').fontSize(thermal ? 5.6 : 6.4).fillColor('#94a3b8');
+    const safeY = Math.min(y + 1, spec.height - mBottom - 10);
+    doc.text(metaParts.join(' · '), contentLeft, safeY, {
+      width: contentWidth,
+      align: 'center',
+      lineBreak: false,
+    });
+  }
 
   doc.restore();
 }
@@ -554,7 +1051,7 @@ function generatePdfBuffer(docModel) {
     if (docModel.kind === 'invoices') {
       docModel.invoices.forEach((inv, idx) => {
         if (idx > 0) doc.addPage({ size: [spec.width, spec.height], margin: spec.margin });
-        renderInvoice(doc, { ...inv, docLang: docModel.docLang }, docModel.store, spec);
+        renderInvoice(doc, { ...inv, docLang: docModel.docLang }, docModel.store, spec, docModel.template);
       });
     } else if (docModel.kind === 'labels') {
       renderLabels(doc, docModel, spec);

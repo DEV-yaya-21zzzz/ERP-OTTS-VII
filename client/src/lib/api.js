@@ -178,6 +178,44 @@ export const api = {
     remove: (id) => request(`/templates/${id}`, { method: 'DELETE' }),
   },
 
+  invoiceTemplates: {
+    list: (params = {}) => {
+      const qs = new URLSearchParams(params).toString();
+      return request(`/invoice-templates${qs ? `?${qs}` : ''}`);
+    },
+    create: (body) => request('/invoice-templates', { method: 'POST', body: JSON.stringify(body) }),
+    update: (id, body) => request(`/invoice-templates/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(body) }),
+    remove: (id) => request(`/invoice-templates/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+    setDefaults: (body) => request('/invoice-templates/defaults', { method: 'PUT', body: JSON.stringify(body) }),
+  },
+
+  customDocuments: {
+    list: (params = {}) => {
+      const qs = new URLSearchParams();
+      Object.entries(params).forEach(([k, v]) => {
+        if (v !== undefined && v !== null && v !== '') qs.set(k, v);
+      });
+      const str = qs.toString();
+      return request(`/custom-documents${str ? `?${str}` : ''}`);
+    },
+    get: (id) => request(`/custom-documents/${encodeURIComponent(id)}`),
+    lowStockSuggestions: () => request('/custom-documents/low-stock-suggestions'),
+    create: (body) => request('/custom-documents', { method: 'POST', body: JSON.stringify(body) }),
+    update: (id, body) => request(`/custom-documents/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(body) }),
+    setStatus: (id, status) => request(`/custom-documents/${encodeURIComponent(id)}/status`, { method: 'PATCH', body: JSON.stringify({ status }) }),
+    toggleItemCheck: (id, itemId, checked) =>
+      request(`/custom-documents/${encodeURIComponent(id)}/items/${encodeURIComponent(itemId)}/check`, {
+        method: 'PATCH',
+        body: JSON.stringify({ checked }),
+      }),
+    duplicate: (id) => request(`/custom-documents/${encodeURIComponent(id)}/duplicate`, { method: 'POST' }),
+    convertToInvoice: (id, body = {}) =>
+      request(`/custom-documents/${encodeURIComponent(id)}/convert-to-invoice`, { method: 'POST', body: JSON.stringify(body) }),
+    convertToPurchase: (id, body = {}) =>
+      request(`/custom-documents/${encodeURIComponent(id)}/convert-to-purchase`, { method: 'POST', body: JSON.stringify(body) }),
+    remove: (id) => request(`/custom-documents/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  },
+
   print: {
     printers: () => request('/print/printers'),
     getSettings: () => request('/print/settings'),
@@ -186,6 +224,7 @@ export const api = {
     retryJob: (id) => request(`/print/jobs/${id}/retry`, { method: 'POST' }),
     clearJobs: () => request('/print/jobs', { method: 'DELETE' }),
     printInvoices: (body) => request('/print/invoice', { method: 'POST', body: JSON.stringify(body) }),
+    printCustomDocument: (body) => request('/print/custom', { method: 'POST', body: JSON.stringify(body) }),
     printZReport: (body) => request('/print/zreport', { method: 'POST', body: JSON.stringify(body) }),
     testPrint: (body = {}) => request('/print/test', { method: 'POST', body: JSON.stringify(body) }),
     previewSavePath: (params = {}) => {
@@ -197,18 +236,39 @@ export const api = {
       if (params.folder !== undefined && params.folder !== null) qs.set('folder', params.folder);
       return request(`/print/save-preview?${qs.toString()}`);
     },
+    previewCustomSavePath: (params = {}) => {
+      const qs = new URLSearchParams();
+      if (params.id) qs.set('id', params.id);
+      if (params.ext) qs.set('ext', params.ext);
+      if (params.format) qs.set('format', params.format);
+      if (params.folder !== undefined && params.folder !== null) qs.set('folder', params.folder);
+      return request(`/print/save-preview-custom?${qs.toString()}`);
+    },
     exportDocument: (body) => request('/print/export', { method: 'POST', body: JSON.stringify(body) }),
+    exportCustomDocument: (body) => request('/print/export-custom', { method: 'POST', body: JSON.stringify(body) }),
     invoicePdfUrl: (ids, paper = 'thermal_80', download = true, lang = '', extra = {}) => {
       const qs = new URLSearchParams();
       qs.set('ids', ids.join(','));
       qs.set('paper', paper);
       qs.set('download', download ? '1' : '0');
       if (lang) qs.set('lang', lang);
+      if (extra.templateId) qs.set('templateId', extra.templateId);
       if (extra.orientation) qs.set('orientation', extra.orientation);
       if (extra.margins) qs.set('margins', JSON.stringify(extra.margins));
       if (extra.scale) qs.set('scale', JSON.stringify(extra.scale));
       if (extra.reportLabel) qs.set('reportLabel', extra.reportLabel);
       return `${API_BASE}/print/pdf/invoice/${encodeURIComponent(ids[0])}?${qs.toString()}`;
+    },
+    customPdfUrl: (id, paper = 'a4', download = true, lang = '', extra = {}) => {
+      const qs = new URLSearchParams();
+      qs.set('paper', paper);
+      qs.set('download', download ? '1' : '0');
+      if (lang) qs.set('lang', lang);
+      if (extra.templateId) qs.set('templateId', extra.templateId);
+      if (extra.orientation) qs.set('orientation', extra.orientation);
+      if (extra.margins) qs.set('margins', JSON.stringify(extra.margins));
+      if (extra.scale) qs.set('scale', JSON.stringify(extra.scale));
+      return `${API_BASE}/print/pdf/custom/${encodeURIComponent(id)}?${qs.toString()}`;
     },
     zreportPdfUrl: (date, paper = 'thermal_80', download = true) =>
       `${API_BASE}/print/pdf/zreport?date=${encodeURIComponent(date)}&paper=${encodeURIComponent(paper)}&download=${download ? 1 : 0}`,

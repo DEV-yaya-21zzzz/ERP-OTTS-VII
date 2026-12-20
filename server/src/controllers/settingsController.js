@@ -157,6 +157,8 @@ exports.diagnostics = (req, res) => {
       invoices: db.prepare('SELECT COUNT(*) AS c FROM invoices').get().c,
       customers: db.prepare('SELECT COUNT(*) AS c FROM customers').get().c,
       templates: db.prepare('SELECT COUNT(*) AS c FROM templates').get().c,
+      invoiceDesignTemplates: db.prepare('SELECT COUNT(*) AS c FROM invoice_design_templates').get().c,
+      customDocuments: db.prepare('SELECT COUNT(*) AS c FROM custom_documents').get().c,
       printJobs: db.prepare('SELECT COUNT(*) AS c FROM print_jobs').get().c,
       shifts: db.prepare('SELECT COUNT(*) AS c FROM pos_shifts').get().c,
     };
@@ -248,10 +250,13 @@ exports.exportBackup = (req, res) => {
     const purchases = db.prepare('SELECT * FROM purchases').all();
     const purchaseItems = db.prepare('SELECT * FROM purchase_items').all();
     const expenses = db.prepare('SELECT * FROM expenses').all();
+    const invoiceDesignTemplates = db.prepare('SELECT * FROM invoice_design_templates').all();
+    const customDocuments = db.prepare('SELECT * FROM custom_documents').all();
+    const customDocumentItems = db.prepare('SELECT * FROM custom_document_items').all();
     const printSettings = db.prepare("SELECT * FROM print_settings WHERE id = 'default'").get();
 
     res.json({
-      schemaVersion: 3,
+      schemaVersion: 4,
       exportedAt: new Date().toISOString(),
       settings: readAppSettings(),
       store: readStoreProfile(),
@@ -265,6 +270,9 @@ exports.exportBackup = (req, res) => {
       purchaseItems,
       expenses,
       templates,
+      invoiceDesignTemplates,
+      customDocuments,
+      customDocumentItems,
       invoices,
       posShifts,
       cashMovements,
@@ -323,6 +331,9 @@ exports.restoreBackup = (req, res) => {
   const purchases = Array.isArray(payload.purchases) ? payload.purchases : [];
   const purchaseItems = Array.isArray(payload.purchaseItems) ? payload.purchaseItems : [];
   const expenses = Array.isArray(payload.expenses) ? payload.expenses : [];
+  const invoiceDesignTemplates = Array.isArray(payload.invoiceDesignTemplates) ? payload.invoiceDesignTemplates : [];
+  const customDocuments = Array.isArray(payload.customDocuments) ? payload.customDocuments : [];
+  const customDocumentItems = Array.isArray(payload.customDocumentItems) ? payload.customDocumentItems : [];
 
   if (products.length > 25000 || invoices.length > 100000) {
     return res.status(400).json({ error: 'حجم البيانات يتجاوز الحد المسموح للاستيراد' });
@@ -693,6 +704,107 @@ exports.restoreBackup = (req, res) => {
           String(pi.product_name || ''),
           Number(pi.quantity) || 0,
           Number(pi.unit_cost) || 0
+        );
+      }
+
+      const insDesignTpl = db.prepare(`
+        INSERT OR IGNORE INTO invoice_design_templates (
+          id, base_preset_id, name, category, config_json, is_builtin, created_at, updated_at
+        )
+        VALUES (?, ?, ?, ?, ?, 0, ?, ?)
+      `);
+      for (const tpl of invoiceDesignTemplates) {
+        if (!tpl?.id || !tpl.name || !tpl.base_preset_id) continue;
+        const cat = ['b2b', 'modern', 'devis', 'wholesale', 'thermal'].includes(tpl.category)
+          ? tpl.category
+          : 'modern';
+        insDesignTpl.run(
+          String(tpl.id),
+          String(tpl.base_preset_id),
+          String(tpl.name).slice(0, 80),
+          cat,
+          typeof tpl.config_json === 'string' ? tpl.config_json : JSON.stringify(tpl.config_json || {}),
+          tpl.created_at || new Date().toISOString().replace('T', ' ').slice(0, 19),
+          tpl.updated_at || new Date().toISOString().replace('T', ' ').slice(0, 19)
+        );
+      }
+
+      const insCustomDoc = db.prepare(`
+        INSERT OR IGNORE INTO custom_documents (
+          id, doc_number, doc_kind, status, template_id, doc_lang, show_tax_fields,
+          customer_id, customer_name, customer_phone, customer_address,
+          supplier_id, supplier_name, wholesale_zone, valid_until, expected_budget,
+          subtotal, discount_amount, tax_rate, tax_amount, timbre_amount, delivery_fee, grand_total,
+          payment_method, notes, display_name, serial_code, integrity_code,
+          converted_invoice_id, converted_purchase_id, created_at, updated_at
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `);
+      for (const cd of customDocuments) {
+        if (!cd?.id || !cd.doc_number) continue;
+        if (!['devis', 'wholesale_prep', 'wholesale_client'].includes(cd.doc_kind)) continue;
+        const status = ['draft', 'approved', 'converted', 'cancelled'].includes(cd.status) ? cd.status : 'draft';
+        const docLang = ['ar', 'fr', 'bilingual'].includes(cd.doc_lang) ? cd.doc_lang : 'ar';
+        insCustomDoc.run(
+          String(cd.id),
+          String(cd.doc_number),
+          cd.doc_kind,
+          status,
+          String(cd.template_id || ''),
+          docLang,
+          cd.show_tax_fields === 0 || cd.show_tax_fields === false ? 0 : 1,
+          cd.customer_id || null,
+          String(cd.customer_name || ''),
+          String(cd.customer_phone || ''),
+          String(cd.customer_address || ''),
+          cd.supplier_id || null,
+          String(cd.supplier_name || ''),
+          String(cd.wholesale_zone || ''),
+          String(cd.valid_until || ''),
+          Number(cd.expected_budget) || 0,
+          Number(cd.subtotal) || 0,
+          Number(cd.discount_amount) || 0,
+          Number(cd.tax_rate) || 0,
+          Number(cd.tax_amount) || 0,
+          Number(cd.timbre_amount) || 0,
+          Number(cd.delivery_fee) || 0,
+          Number(cd.grand_total) || 0,
+          String(cd.payment_method || 'cash'),
+          String(cd.notes || ''),
+          String(cd.display_name || ''),
+          String(cd.serial_code || ''),
+          String(cd.integrity_code || ''),
+          cd.converted_invoice_id || null,
+          cd.converted_purchase_id || null,
+          cd.created_at || new Date().toISOString().replace('T', ' ').slice(0, 19),
+          cd.updated_at || new Date().toISOString().replace('T', ' ').slice(0, 19)
+        );
+      }
+
+      const insCustomItem = db.prepare(`
+        INSERT OR IGNORE INTO custom_document_items (
+          id, document_id, product_id, is_manual, item_name, unit, barcode_or_sku,
+          quantity, unit_price, catalog_price_ref, line_total, checked, note, sort_order
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `);
+      for (const cdi of customDocumentItems) {
+        if (!cdi?.id || !cdi.document_id || !cdi.item_name) continue;
+        insCustomItem.run(
+          String(cdi.id),
+          String(cdi.document_id),
+          cdi.product_id || null,
+          cdi.is_manual ? 1 : 0,
+          String(cdi.item_name),
+          String(cdi.unit || 'قطعة'),
+          String(cdi.barcode_or_sku || ''),
+          Number(cdi.quantity) || 1,
+          Number(cdi.unit_price) || 0,
+          cdi.catalog_price_ref != null ? Number(cdi.catalog_price_ref) : null,
+          Number(cdi.line_total) || 0,
+          cdi.checked ? 1 : 0,
+          String(cdi.note || ''),
+          Number(cdi.sort_order) || 0
         );
       }
 

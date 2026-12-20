@@ -1,6 +1,7 @@
 const db = require('../db');
 const { roundMoney, toLocalIsoDate } = require('../utils/fiscal');
 const { numberToArabicDzd, numberToFrenchDzd } = require('../utils/numberToWords');
+const { resolveTemplateById } = require('../utils/invoiceTemplates');
 
 function getAppConfig() {
   try {
@@ -53,7 +54,7 @@ function buildInvoiceEntry(invoiceId, currencyCode) {
 
   const items = db
     .prepare(
-      `SELECT ii.*, COALESCE(NULLIF(ii.product_name, ''), p.name, 'عنصر محذوف') AS resolved_name, p.brand_name, p.brand_logo
+      `SELECT ii.*, COALESCE(NULLIF(ii.product_name, ''), p.name, 'عنصر محذوف') AS resolved_name, p.brand_name, p.brand_logo, p.unit, p.sku
        FROM invoice_items ii
        LEFT JOIN products p ON p.id = ii.product_id
        WHERE ii.invoice_id = ?
@@ -92,15 +93,20 @@ function buildInvoiceEntry(invoiceId, currencyCode) {
     integrityCode: invoice.integrity_code || '',
     invoiceType: invoice.invoice_type || 'quick_pos',
     docType: invoice.doc_type || 'sale',
+    docKind: invoice.invoice_type === 'wholesale_invoice' ? 'wholesale_client' : invoice.invoice_type === 'customer_invoice' ? 'customer_invoice' : 'sale',
+    showTaxFields: true,
     parentInvoiceId: invoice.parent_invoice_id || null,
     createdAt: invoice.created_at,
+    notes: invoice.notes || '',
     typeLabel: isReturn
       ? 'Credit Note / Return'
-      : isOrder
-        ? 'Delivery Order'
-        : creditAmount > 0
-          ? 'Credit Sale'
-          : 'Sales Receipt',
+      : invoice.invoice_type === 'wholesale_invoice'
+        ? 'Wholesale Invoice'
+        : isOrder
+          ? 'Delivery Order'
+          : creditAmount > 0
+            ? 'Credit Sale'
+            : 'Sales Receipt',
     isOrder,
     isReturn,
     customer:
@@ -125,6 +131,8 @@ function buildInvoiceEntry(invoiceId, currencyCode) {
     items: items.map((it, idx) => ({
       index: idx + 1,
       name: it.resolved_name || 'Deleted item',
+      unit: it.unit || 'قطعة',
+      sku: it.sku || it.unit_barcode || '',
       brandName: it.brand_name || '',
       brandLogo: it.brand_logo || '',
       quantity: Number(it.quantity) || 0,
@@ -135,6 +143,7 @@ function buildInvoiceEntry(invoiceId, currencyCode) {
         (Number(it.unit_sell_price) || 0) * (Number(it.quantity) || 0),
         currencyCode
       ),
+      checked: false,
     })),
     totals: {
       goodsTotal,
@@ -175,21 +184,32 @@ function buildInvoiceEntry(invoiceId, currencyCode) {
   };
 }
 
+function defaultKeyForInvoice(inv, paperSize) {
+  if (paperSize === 'thermal_80' || paperSize === 'thermal_58') return 'pos';
+  if (inv?.invoiceType === 'wholesale_invoice') return 'wholesale_client';
+  if (inv?.invoiceType === 'customer_invoice') return 'customer_invoice';
+  return 'daily';
+}
+
 function buildInvoicesDocument(invoiceIds, options = {}) {
   if (!Array.isArray(invoiceIds) || invoiceIds.length === 0) {
     throw new Error('At least one invoice id is required');
   }
   const store = { ...getStoreProfile(), ...(options.storeOverride || {}) };
   const invoices = invoiceIds.map((id) => buildInvoiceEntry(id, store.currency));
+  const paperSize = options.paperSize || 'thermal_80';
+  const defaultTypeKey = defaultKeyForInvoice(invoices[0], paperSize);
+  const template = resolveTemplateById(db, options.templateId, defaultTypeKey);
 
   return {
     kind: 'invoices',
     docLang: options.lang || store.invoiceDocLang || 'ar',
     title: options.title || (invoices.length === 1 ? (invoices[0].displayName || `Invoice ${invoices[0].invoiceNumber}`) : `Report (${invoices.length} invoices)`),
-    paperSize: options.paperSize || 'thermal_80',
+    paperSize,
     orientation: options.orientation === 'landscape' ? 'landscape' : 'portrait',
     margins: options.margins || null,
     scale: options.scale || null,
+    template,
     store,
     invoices: invoices.map((inv) => ({
       ...inv,
@@ -199,6 +219,142 @@ function buildInvoicesDocument(invoiceIds, options = {}) {
         amountInWordsFr: numberToFrenchDzd(inv.totals.grandTotal),
       },
     })),
+  };
+}
+
+function buildCustomDocumentModel(documentId, options = {}) {
+  const row = db.prepare('SELECT * FROM custom_documents WHERE id = ?').get(documentId);
+  if (!row) throw new Error(`Custom document ${documentId} not found`);
+
+  const store = { ...getStoreProfile(), ...(options.storeOverride || {}) };
+  const items = db
+    .prepare(
+      `SELECT cdi.*, p.brand_name, p.brand_logo
+       FROM custom_document_items cdi
+       LEFT JOIN products p ON p.id = cdi.product_id
+       WHERE cdi.document_id = ?
+       ORDER BY cdi.sort_order ASC, cdi.rowid ASC`
+    )
+    .all(row.id);
+
+  let b2bCustomer = null;
+  if (row.customer_id) {
+    b2bCustomer = db
+      .prepare('SELECT name, phone, address, wilaya, commune, rc, nif, nis, ai FROM customers WHERE id = ?')
+      .get(row.customer_id);
+  }
+
+  const template = resolveTemplateById(db, options.templateId || row.template_id, row.doc_kind);
+  const paperSize = options.paperSize || template?.config?.defaultPaper || 'a4';
+  const showTaxFields = Boolean(row.show_tax_fields);
+  const goodsTotal = Number(row.subtotal) || 0;
+  const discount = Number(row.discount_amount) || 0;
+  const netSubtotal = roundMoney(goodsTotal - discount);
+  const taxAmount = Number(row.tax_amount) || 0;
+  const timbreAmount = Number(row.timbre_amount) || 0;
+  const deliveryFee = Number(row.delivery_fee) || 0;
+  const grandTotal = Number(row.grand_total) || roundMoney(netSubtotal + taxAmount + timbreAmount + deliveryFee);
+  const expectedBudget = Number(row.expected_budget) || 0;
+
+  const entry = {
+    id: row.id,
+    invoiceNumber: row.doc_number,
+    displayName: row.display_name || row.doc_number,
+    serialCode: row.serial_code || '',
+    integrityCode: row.integrity_code || '',
+    invoiceType: row.doc_kind,
+    docType: row.doc_kind,
+    docKind: row.doc_kind,
+    status: row.status,
+    showTaxFields,
+    validUntil: row.valid_until || '',
+    wholesaleZone: row.wholesale_zone || '',
+    supplierName: row.supplier_name || '',
+    expectedBudget,
+    expectedBudgetFormatted: formatCurrency(expectedBudget, store.currency),
+    budgetRemainingFormatted: formatCurrency(roundMoney(expectedBudget - grandTotal), store.currency),
+    notes: row.notes || '',
+    createdAt: row.created_at,
+    typeLabel:
+      row.doc_kind === 'devis'
+        ? 'DEVIS / PROFORMA'
+        : row.doc_kind === 'wholesale_prep'
+          ? 'WHOLESALE PREP'
+          : 'WHOLESALE INVOICE',
+    isOrder: deliveryFee > 0,
+    isReturn: false,
+    customer:
+      row.customer_name || b2bCustomer || row.supplier_name
+        ? {
+            name: row.customer_name || b2bCustomer?.name || row.supplier_name || '',
+            phone: row.customer_phone || b2bCustomer?.phone || '',
+            address:
+              row.customer_address ||
+              [b2bCustomer?.address, b2bCustomer?.commune, b2bCustomer?.wilaya].filter(Boolean).join(', '),
+            rc: b2bCustomer?.rc || '',
+            nif: b2bCustomer?.nif || '',
+            nis: b2bCustomer?.nis || '',
+            ai: b2bCustomer?.ai || '',
+          }
+        : null,
+    singleBrandLogo: null,
+    singleBrandName: null,
+    mixedBrands: false,
+    items: items.map((it, idx) => ({
+      index: idx + 1,
+      name: it.item_name || 'Item',
+      unit: it.unit || 'قطعة',
+      sku: it.barcode_or_sku || '',
+      brandName: it.brand_name || '',
+      brandLogo: it.brand_logo || '',
+      quantity: Number(it.quantity) || 0,
+      unitPrice: Number(it.unit_price) || 0,
+      lineTotal: Number(it.line_total) || roundMoney((Number(it.unit_price) || 0) * (Number(it.quantity) || 0)),
+      unitPriceFormatted: formatCurrency(it.unit_price, store.currency),
+      lineTotalFormatted: formatCurrency(it.line_total, store.currency),
+      checked: Boolean(it.checked),
+      isManual: Boolean(it.is_manual),
+      note: it.note || '',
+    })),
+    totals: {
+      goodsTotal: netSubtotal,
+      grossSubtotal: goodsTotal,
+      discount,
+      taxRate: Number(row.tax_rate) || 0,
+      taxAmount,
+      timbreAmount,
+      deliveryFee,
+      grandTotal,
+      creditAmount: 0,
+      paidAmount: 0,
+      paymentMethod: row.payment_method || 'cash',
+      amountReceived: null,
+      changeDue: null,
+      goodsTotalFormatted: formatCurrency(goodsTotal, store.currency),
+      discountFormatted: formatCurrency(discount, store.currency),
+      taxAmountFormatted: formatCurrency(taxAmount, store.currency),
+      timbreAmountFormatted: formatCurrency(timbreAmount, store.currency),
+      deliveryFeeFormatted: formatCurrency(deliveryFee, store.currency),
+      grandTotalFormatted: formatCurrency(grandTotal, store.currency),
+      creditAmountFormatted: formatCurrency(0, store.currency),
+      paidAmountFormatted: formatCurrency(0, store.currency),
+      amountInWordsAr: numberToArabicDzd(grandTotal),
+      amountInWordsFr: numberToFrenchDzd(grandTotal),
+    },
+  };
+
+  return {
+    kind: 'invoices',
+    docSource: 'custom',
+    docLang: options.lang || row.doc_lang || store.invoiceDocLang || 'ar',
+    title: options.title || entry.displayName || row.doc_number,
+    paperSize,
+    orientation: options.orientation === 'landscape' ? 'landscape' : 'portrait',
+    margins: options.margins || null,
+    scale: options.scale || null,
+    template,
+    store,
+    invoices: [entry],
   };
 }
 
@@ -450,6 +606,7 @@ function buildTestDocument(options = {}) {
 }
 
 module.exports = {
+  buildCustomDocumentModel,
   buildCustomerStatementDocument,
   buildInvoicesDocument,
   buildLabelsDocument,

@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router-dom';
 import {
   Languages,
   CalendarClock,
@@ -5,6 +6,7 @@ import {
   FileText,
   Gift,
   Layers,
+  LayoutGrid,
   Lock,
   Percent,
   Receipt,
@@ -14,10 +16,12 @@ import {
   Zap,
 } from 'lucide-react';
 import { SUPPORTED_LANGUAGES, setAppLanguage } from '../../i18n';
+import { DOC_TYPE_LABELS } from '../../lib/invoiceTemplateMeta';
 import {
   CARD_CLS,
   INPUT_CLS,
   LABEL_CLS,
+  SECONDARY_BTN_CLS,
   SEGMENT_WRAP_CLS,
   segmentBtnCls,
 } from '../../lib/ui';
@@ -52,6 +56,7 @@ function Toggle({ label, description, checked, onChange, icon: Icon }) {
 }
 
 export default function GeneralTab({ draft, setDraft, t }) {
+  const navigate = useNavigate();
   const set = (key) => (e) => setDraft({ ...draft, [key]: e.target.value });
   const setBool = (key) => (v) => setDraft({ ...draft, [key]: v });
   const cleanPrefix = (draft.invoicePrefix || 'INV').trim().replace(/[^A-Za-z0-9_-]/g, '') || 'INV';
@@ -240,6 +245,32 @@ export default function GeneralTab({ draft, setDraft, t }) {
           checked={!!draft.enableTimbreFiscal}
           onChange={setBool('enableTimbreFiscal')}
         />
+
+        <div className="space-y-3 rounded-[var(--radius-control)] border border-border bg-muted/30 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <LayoutGrid className="h-4 w-4 text-primary" strokeWidth={1.75} />
+              <p className="text-sm font-semibold text-foreground">القوالب الافتراضية للفواتير (24+)</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate('/reports?section=templates')}
+              className={`${SECONDARY_BTN_CLS} min-h-9 px-3 py-1.5 text-xs`}
+            >
+              إدارة القوالب
+            </button>
+          </div>
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {Object.entries(DOC_TYPE_LABELS).map(([k, lbl]) => (
+              <div key={k} className="rounded-lg border border-border bg-card px-3 py-2 text-xs">
+                <p className="text-muted-foreground">{lbl}</p>
+                <p className="truncate font-mono text-[11px] font-semibold text-foreground">
+                  {draft.defaultInvoiceTemplates?.[k] || '—'}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
 
       {/* POS Behavior */}
