@@ -1,186 +1,548 @@
-# 🚀 ERP-OTTS — نظام نقاط البيع وإدارة المحلات الجزائري الحديث
+# ERP-OTTS-VII — الموسوعة المرجعية الشاملة والدليل العملي
 
 <div align="center">
 
-<img src="docs/screenshots/logo.png" width="130" height="130" alt="ERP-OTTS Logo" style="border-radius: 28px; box-shadow: 0 0 40px rgba(2, 132, 199, 0.45);" />
+<img src="docs/screenshots/logo.png" width="96" height="96" alt="ERP-OTTS Legacy Logo" />
 
-### **سيستام إدارة المحلات والمؤسسات ونقاط البيع (POS) فائق السرعة والأناقة**
-*A Futuristic, Ultra-Glassmorphic, Offline-First ERP & POS Application Made for Algerian Businesses.*
+**نظام متكامل أوفلاين لإدارة المحلات والمؤسسات ونقاط البيع (POS) للسوق الجزائري**
 
-[![Version](https://img.shields.io/badge/version-1.0.0-blue.svg?style=for-the-badge)](https://github.com/DEV-yaya-21zzzz/Default-Project)
-[![React](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://reactjs.org/)
-[![TailwindCSS](https://img.shields.io/badge/TailwindCSS-v4-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)](https://tailwindcss.com/)
-[![Node.js](https://img.shields.io/badge/Node.js-LTS-339933?style=for-the-badge&logo=node.js&logoColor=white)](https://nodejs.org/)
-[![SQLite](https://img.shields.io/badge/SQLite-Offline_First-003B57?style=for-the-badge&logo=sqlite&logoColor=white)](https://sqlite.org/)
-[![Currency](https://img.shields.io/badge/Currency-DZD_(دينار_جزائري)-green.svg?style=for-the-badge)](https://github.com/DEV-yaya-21zzzz/Default-Project)
+*Offline-First ERP & POS Desktop/LAN Application — Apple Gallery Design System · React 19 · Express · SQLite · Electron*
+
+[![Repository](https://img.shields.io/badge/Repo-ERP--OTTS--VII-0a0a0a?style=flat-square)](https://github.com/DEV-yaya-21zzzz/ERP-OTTS-VII)
+[![Branch](https://img.shields.io/badge/Branch-feat%2Finvoice--templates--and--custom--invoices-0055cc?style=flat-square)](https://github.com/DEV-yaya-21zzzz/ERP-OTTS-VII/tree/feat/invoice-templates-and-custom-invoices)
+[![Version](https://img.shields.io/badge/Version-1.0.0-0a0a0a?style=flat-square)](package.json)
+[![React](https://img.shields.io/badge/React-19-0a0a0a?style=flat-square)](client/package.json)
+[![TailwindCSS](https://img.shields.io/badge/TailwindCSS-v4-0a0a0a?style=flat-square)](client/package.json)
+[![SQLite](https://img.shields.io/badge/SQLite-Offline_First_(24_Tables)-0055cc?style=flat-square)](server/src/db.js)
+[![Currency](https://img.shields.io/badge/Currency-DZD_(%D8%AF.%D8%AC)-0a0a0a?style=flat-square)](server/src/utils/fiscal.js)
+[![Lint](https://img.shields.io/badge/oxlint-0_errors_0_warnings-047857?style=flat-square)](#colophon)
 
 </div>
 
----
+> **ملاحظة إصدار التوثيق:** أُعيد بناء هذا الملف بالكامل استناداً إلى التقرير المرجعي الشامل (`ERP-OTTS-VII-Master-Report-Swiss.pdf` — 20 صفحة بتصميم الشبكة السويسرية) ليحل محل ملف `README.md` القديم الذي كان يصف واجهة النيون التأسيسية فقط.
 
-## 📑 فهرس الدليل (Table of Contents)
-- [🌟 واش هو سيستام ERP-OTTS؟ (Overview)](#-واش-هو-سيستام-erp-otts-overview)
-- [📸 دليل الاستعمال خطوة بخطوة بالصور (Step-by-Step Guide)](#-دليل-الاستعمال-خطوة-بخطوة-بالصور-step-by-step-guide)
-  - [1️⃣ تهيئة الحانوت وحساب الأدمين لأول مرة (Onboarding)](#1️⃣-تهيئة-الحانوت-وحساب-الأدمين-لأول-مرة-onboarding)
-  - [2️⃣ تسجيل الدخول اليومي السريع (Login & PIN)](#2️⃣-تسجيل-الدخول-اليومي-السريع-login--pin)
-  - [3️⃣ شاشة البيع السريع والباركود (Smart Quick POS)](#3️⃣-شاشة-البيع-السريع-والباركود-smart-quick-pos)
-  - [4️⃣ إدارة الستوك والسلع والأسعار (Inventory & Products)](#4️⃣-إدارة-الستوك-والسلع-والأسعار-inventory--products)
-  - [5️⃣ الفواتير، الأرباح وإقفال اليومية (Reports & Z-Report)](#5️⃣-الفواتير-الأرباح-وإقفال-اليومية-reports--z-report)
-  - [6️⃣ تخصيص إعدادات المحل واللوغو (Settings & Customization)](#6️⃣-تخصيص-إعدادات-المحل-واللوغو-settings--customization)
-- [🚀 كيفاش تثبت وتشغل البرنامج عندك (Installation Guide)](#-كيفاش-تثبت-وتشغل-البرنامج-عندك-installation-guide)
-- [📱 كيفاش تفتح السيستام في التيليفون ولا طابليت في نفس الويفي (Wi-Fi Multi-Device)](#-كيفاش-تفتح-السيستام-في-التيليفون-ولا-طابليت-في-نفس-الويفي-wi-fi-multi-device)
-- [🛠️ التقنيات المبني بيها المشروع (Tech Stack)](#️-التقنيات-المبني-بيها-المشروع-tech-stack)
+| `09` | `24` | `25` | `13` |
+| :--- | :--- | :--- | :--- |
+| صفحات رئيسية + شاشة زبون مستقلة | جدول SQLite محلي يعمل 100% أوفلاين | قالب فاتورة (24 مدمجاً + 1 مخصّص حيّ) | مجموعة API محمية بـ HMAC-SHA256 JWT |
 
 ---
 
-## 🌟 واش هو سيستام ERP-OTTS؟ (Overview)
+## الفهرس (Table of Contents)
 
-**ERP-OTTS** هو برنامج جزائري حديث ومتكامل مخصص لتسيير المحلات، السوبيرات، محلات الإعلام الآلي، المكتبات، ومختلف الأنشطة التجارية. يجمع بين **سرعة الأداء الاستثنائية** والتصميم العصري الزجاجي المتطور (**Ultra-Glassmorphism**).
-
-### 🇩🇿 علاش ERP-OTTS هو الخيار الأفضل لحانوتك؟
-* ⚡ **يمشي 100% أوفلاين بلا إنترنت:** السيرفر وقاعدة البيانات `SQLite` يخدمو محلياً في ميكرو تاعك، ماتحتاجش كونيكسيون باش تبيع وتطبع.
-* 📦 **سكانور الباركود يخدم ديريكت (Global Barcode Scanner):** فوت الدوشات تاع الباركود تم تم، يلقط السلعة ويزيدها للبانية بلا ما تكليكي على خانة البحث، وكي تسكاني زوج خطرات يدوبلي لاكونتيتي أوتوماتيك.
-* 🔒 **حماية وسيكيريتي مشفرة محلياً:** حماية كلمات السر وحسابات الكاشير بتشفير قوي، مع كود PIN سريع يخلي الكاشير يدخل بلمسة وحدة.
-* 🎨 **ديزاين نيون زجاجي فاخر مع خط ثمانية:** بطاقات المنتجات تضوي بالنيون كي تحط الماوس ولا كي تزيد السلعة، مع خلفية تفاعلية مريحة للعين في أوقات العمل الطويلة.
-* 🖥️ **خفيف ومايتقلش الميكرو:** يفتح كتطبيق سطح مكتب فوري (Desktop App) بلا ما يستهلك الرام والموارد مثل برامج Electron الثقيلة.
+| الرقم | الفصل | الملخص |
+| :--- | :--- | :--- |
+| **00** | [الخريطة المرجعية، المسارات، الاختصارات والفروع](#ch-00) | جميع فروع Git، مسارات الواجهة، الاختصارات، وهيكل المستودع |
+| **01** | [الهوية التجارية والبصرية ونظام التصميم](#ch-01) | تحليل العلامة، التحوّل إلى Apple Gallery، اللوحات الأربع (فاتح/داكن)، والتقييم النقدي |
+| **02** | [سجل التغييرات والتطور التاريخي](#ch-02) | من النسخة الأولى وتدقيق `5.77/10` و`R1→R2→R3` (`0418f14`) حتى الفرع الحالي |
+| **03** | [البوابة والأمان والهيكل العام](#ch-03) | الإعداد الأولي، الدخول وPIN، الشريط العلوي، القائمة الجانبية، و`Ctrl+K` |
+| **04** | [لوحة التحكم والتحليلات](#ch-04) | المؤشرات الحية، الرسوم البيانية، الخصوصية، والتنبيهات (فاتح + OLED داكن) |
+| **05** | [نقطة البيع السريعة والوردية وشاشة الزبون](#ch-05) | الباركود، السلة، `F2/F4/F8`، الدفع (5 طرق)، صندوق الوردية، وشاشة الزبون |
+| **06** | [المنتجات والمخزون والباركود](#ch-06) | الكتالوج، الحزم والخدمات، الأسعار الثلاثية، سجل الحركة، CSV، والملصقات |
+| **07** | [الزبائن والديون والموردون والمشتريات](#ch-07) | ملفات B2B، الكارني، نقاط الولاء، كشف الحساب PDF، والمشتريات |
+| **08** | [التقارير وCOD والمصاريف وملخص المحاسب](#ch-08) | اليومية والشهرية، المرتجعات (`Avoir`)، تتبّع الطرود، المصاريف، و`DGI` |
+| **09** | [الفواتير المخصصة وكتالوج القوالب الـ 25](#ch-09) | الدوفيز، تجهيز الجملة، جملة الزبون، فاتورة الزبون، الطباعة، و25 قالباً حيّاً |
+| **10** | [الإعدادات والأمان والنسخ الاحتياطي](#ch-10) | التبويبات الخمسة: عام، المظهر، ملف المتجر، محرك الطباعة، والأمان والنظام |
+| **11** | [دليل التشغيل العملي (Tutorial)](#ch-11) | 5 سيناريوهات عملية + التثبيت + الربط عبر `LAN Wi-Fi` |
+| **12** | [شروط الاستخدام والحوكمة والمواصفات التقنية](#ch-12) | ملكية البيانات، الأمان، التنبيه الجبائي الجزائري، الأرشفة، الترخيص، وAPI/DB |
 
 ---
 
-## 📸 دليل الاستعمال خطوة بخطوة بالصور (Step-by-Step Guide)
+<a id="ch-00"></a>
+
+## 00 — الخريطة المرجعية، المسارات، الاختصارات والفروع
+
+### خريطة المسارات في الواجهة (`client/src/App.jsx`)
+
+| المسار | المكوّن | الوظيفة والوصف |
+| :--- | :--- | :--- |
+| `/` (غير مسجّل) | `AuthPage` | معالج التهيئة الأولى عند أول تشغيل، أو تسجيل الدخول باسم المستخدم / رمز PIN |
+| `/` | `Dashboard` | مؤشرات الأداء اليومية (KPIs)، الرسوم البيانية، وتنبيهات المخزون |
+| `/pos` | `POS` | شاشة البيع السريع + `?z=1` لفتح نافذة إقفال اليومية (`Z-Report`) مباشرة |
+| `/products` | `Products` | إدارة الكتالوج، الحزم، الخدمات، الجرد، سجل الحركة، CSV، وملصقات الباركود |
+| `/customers` | `Customers` | ملفات الزبائن B2B، دفتر الديون (الكارني)، نقاط الولاء، وكشوف الحساب |
+| `/suppliers` | `Suppliers` | إدارة الموردين، فواتير الشراء والتوريد، وتسديد الديون |
+| `/reports` | `Reports` | التبويبات: `sales` · `custom` · `templates` · `cod` · `expenses` · `accountant` |
+| `/settings` | `Settings` | التبويبات: `general` · `appearance` · `store` · `printer` · `advanced` |
+| `/customer-display` | `CustomerDisplay` | نافذة مستقلة تُعرض على شاشة الزبون الثانوية عبر Electron |
+
+### اختصارات لوحة المفاتيح المعتمدة
+
+| الاختصار | الوظيفة | النطاق |
+| :--- | :--- | :--- |
+| `Ctrl + K` | فتح لوحة البحث السريع والأوامر الشاملة (`CommandPaletteModal`) | كامل النظام |
+| `Ctrl + B` | طيّ أو توسيع القائمة الجانبية | كامل النظام |
+| `F4` | التركيز الفوري على حقل البحث / الباركود | شاشة POS |
+| `F2` | فتح نافذة تأكيد البيع والدفع (`CheckoutModal`) | شاشة POS (سلة غير فارغة) |
+| `F8` | تعليق السلة الحالية (`Hold / Park Cart`) | شاشة POS (سلة غير فارغة) |
+| `↑ ↓ Enter` | التنقّل وتنفيذ النتيجة المختارة | لوحة البحث الشامل |
+| `Esc` | إغلاق أي نافذة منبثقة أو قائمة منسدلة | كامل النظام |
+
+### فروع المستودع (`Git Branches`) وهيكل الملفات
+
+| الفرع | الحالة | الوصف |
+| :--- | :--- | :--- |
+| `main` (`origin/main`) | الفرع الرئيسي | الالتزام التأسيسي المجمّع `0418f14` (`2026-12-18` — 142 ملفاً، 36,613 سطراً يضم `R1 → R2 → R3`) |
+| `feat/invoice-templates-and-custom-invoices` | الفرع الحالي (غير مودع بعد) | `23` ملفاً معدّلاً + `12` ملفاً/مجلداً جديداً: نظام القوالب الـ 24+، الفواتير المخصصة، إصلاح `PDFKit v0.21`، والنسخ الاحتياطي `v4` |
+
+*(لا توجد حالياً وسوم `tags` في المستودع.)*
+
+```text
+ERP-OTTS-VII/
+├── audit/                      # ملفات التدقيق والقرارات (BENCHMARK, DECISIONS, EXPANSION_PLAN, INVENTORY, SCORECARD)
+├── client/                     # واجهة React 19 + Vite 8 + TailwindCSS v4 (RTL/LTR: AR / FR / EN)
+│   └── src/
+│       ├── components/         # Sidebar, PrintInvoiceModal, invoices/, reports/, settings/, ...
+│       ├── context/            # SettingsContext, AuthContext, ...
+│       ├── lib/                # api.js, ui.js, barcode128.js, invoiceTemplateMeta.js
+│       ├── locales/            # ar.json, fr.json, en.json
+│       ├── pages/              # AuthPage, Dashboard, POS, Products, Customers, Suppliers, Reports, Settings, CustomerDisplay
+│       └── index.css           # نظام التصميم: 4 لوحات × فاتح/داكن + الخطوط + الحواف
+├── server/                     # خادم Express + better-sqlite3 (24 جدولاً) + محرك PDFKit v0.21
+│   ├── src/
+│   │   ├── controllers/        # متحكمات المصادقة، المنتجات، الفواتير، القوالب، الفواتير المخصصة، الطباعة، الإعدادات، ...
+│   │   ├── print/              # arabicText.js, documentBuilder.js, pdfEngine.js, queue.js
+│   │   ├── routes/             # 13 مجموعة مسارات /api/*
+│   │   ├── utils/              # fiscal.js, invoiceNaming.js, invoiceTemplates.js
+│   │   └── db.js               # المخطط والترحيل التلقائي (24 جدولاً)
+│   └── test/                   # اختبارات customInvoicesAndTemplates.test.js (9/9 PASS)
+├── electron/                   # غلاف سطح المكتب (launch.js, main.js, rebuild.js, tray, customer-display)
+├── docs/screenshots/           # الشعار واللقطات التأسيسية القديمة + live/ (41 لقطة حيّة) + templates/ (25 قالباً حيّاً)
+├── .env.example                # نموذج متغيرات البيئة
+├── app.ico · run-erp.vbs · start-erp.bat
+└── package.json                # سكريبتات setup / build / start / dev / electron
+```
+
+> **مبدأ الأداء والمعمارية:** يعمل الخادم محلياً (`Express + better-sqlite3`) داخل Electron أو Node.js على المنفذ `5050` دون أي سحابة خارجية. الواجهة مبنية بـ `React 19 + Vite 8 + TailwindCSS v4` مع تقسيم كسول (`Lazy Splitting`) لكل صفحة.
 
 ---
 
-### 1️⃣ تهيئة الحانوت وحساب الأدمين لأول مرة (Onboarding)
+<a id="ch-01"></a>
+
+## 01 — الهوية التجارية والبصرية ونظام التصميم
+
+### التحوّل الاستراتيجي للهوية (من النيون إلى الوضوح المعرضي)
+
+وُلد مشروع **ERP-OTTS** في نسخته التأسيسية بهوية *Ultra-Glassmorphic Neon* داكنة بحدود مضيئة متدرّجة. وفي `2026-12-16` (`audit/DECISIONS.md · Q2`) اعتُمد تحوّل جذري نحو **معيار Apple Gallery** الهادئ والمهني:
+
+- خلفيات مريحة للعمل الطويل (`#f5f5f7` نهاراً، `#000000` أسود OLED ليلاً).
+- لون تفاعل موحّد وواضح (Action Blue `#0066cc / #2997ff`) بدلاً من التوهّج النيوني.
+- إلغاء الظلال الزخرفية واعتماد خطوط فاصلة دقيقة (`1px hairlines`) وأشرطة زجاجية مجمّدة (`backdrop-filter: saturate(180%) blur(20px)`).
+- عزل ورقة الطباعة البيضاء (`#ffffff`) كلياً عن الوضع الداكن لضمان تطابق المعاينة مع الورق المطبوع.
+
+| الشعار والواجهة التأسيسية (Legacy) | الواجهة الحالية (Apple Gallery) |
+| :---: | :---: |
+| <img src="docs/screenshots/Screenshot_105.png" width="420" alt="الواجهة التأسيسية POS قبل التطوير" /> | <img src="docs/screenshots/live/05_pos_light.png" width="420" alt="واجهة POS الحالية بمعيار Apple Gallery" /> |
+| `docs/screenshots/Screenshot_105.png` — تصميم زجاجي نيوني قديم | `docs/screenshots/live/05_pos_light.png` — تصميم معرضي واضح وعالي المقروئية |
+
+### اللوحات اللونية الأربع المعتمدة (`client/src/index.css` — فاتح + داكن)
+
+| اللوحة | الوضع الفاتح (خلفية / بطاقة / أساسي / ثانوي) | الوضع الداكن (خلفية / بطاقة / أساسي / ثانوي) |
+| :--- | :--- | :--- |
+| **Apple Gallery (القياسي)** | `#f5f5f7` · `#ffffff` · `#0066cc` · `#1d1d1f` | `#000000` · `#272729` · `#0071e3` · `#2997ff` |
+| **الملكي الكلاسيكي (Royal)** | `#f7f6f2` · `#ffffff` · `#1d4ed8` · `#047857` | `#0f141d` · `#161d29` · `#3b82f6` · `#10b981` |
+| **الزمردي التجاري (Emerald)** | `#f3f7f4` · `#ffffff` · `#047857` · `#d97706` | `#0b1512` · `#12211c` · `#10b981` · `#f59e0b` |
+| **البترولي الحديث (Petrol)** | `#f2f6f8` · `#ffffff` · `#0f766e` · `#6d28d9` | `#0b1318` · `#121e26` · `#14b8a6` · `#a78bfa` |
+
+### التايبوغرافي، الحواف، الأيقونات، والحركة داخل التطبيق
+
+| العنصر | القيمة المعتمدة في النظام |
+| :--- | :--- |
+| الخط العربي الأساسي | `Thmanyah` (مستضاف محلياً `/fonts/thmanyah.otf`) |
+| خط اللاتينية والأرقام | `Vend Sans` + `tabular-nums` لمحاذاة الأسعار والكميات |
+| مقاييس الخط (`data-font-scale`) | `sm: 14.5px` · `md: 16px` · `lg: 17px` |
+| زوايا البطاقات (`data-radius`) | `sharp: 6/5px` · `medium: 12/8px` · `pill: 18/11px` |
+| الأيقونات | `lucide-react` بسمك موحّد `strokeWidth=1.75` |
+| إتاحة الحركة | دعم `prefers-reduced-motion` واستجابة ضغط `scale(0.95)` |
+
+### تقييم نقدي للهوية التجارية والبصرية (نقاط القوة، الفجوات، التوصيات)
+
+| المحور | التشخيص والتوصية |
+| :--- | :--- |
+| **نقاط القوة** | دعم ثنائي الاتجاه `RTL / LTR` حقيقي، تباين OLED ممتاز، 4 لوحات متسقة عبر متغيرات CSS، وتجربة طباعة مفصولة تماماً عن ثيم النظام. |
+| **فجوة التوثيق (أُغلقت هنا)** | كان ملف `README.md` القديم يصف تصميم النيون القديم ويحيل إلى رابط قديم (`Default-Project`)؛ جرى تحديثه بالكامل في هذه النسخة. |
+| **فجوة الشعار** | الشعار الحالي `docs/screenshots/logo.png` بطابع نيون داكن قديم لا ينسجم مع بساطة Apple Gallery. *يوصى بتصميم Wordmark SVG هندسي أحادي اللون + نسخة Monogram.* |
+| **نبرة الخطاب** | الجمع بين الدارجة الجزائرية في الإرشاد اليومي والعربية الفصحى/الفرنسية في الوثائق الجبائية يمنح قرباً للمتاجر مع جدية أمام المحاسب. |
+| **الطباعة الأوفلاين** | نسخ Linux تستخدم `DejaVu Sans` في PDFKit بينما الواجهة تعرض `Thmanyah`؛ *يوصى مستقبلاً بتضمين TTF لـ `IBM Plex Sans Arabic` داخل PDFKit لتطابق تام عبر جميع الأنظمة.* |
+| **ملاحظات بصرية حيّة مرصودة** | 1) خطأ مطبعي `ERPPOTTS` (بحرف `P` مكرّر) وشعار النيون القديم في شاشة الدخول؛ 2) التفاف رقم `298,200.00 دج` على سطرين في بطاقة لوحة التحكم على عرض `1440px`؛ 3) تداخل بسيط لشريط تبويب الإعدادات اللاصق عند التمرير لأسفل؛ 4) تسمية زر المظهر «داكن» حتى أثناء تفعيل الوضع الداكن (تصف الحالة الحالية لا الإجراء المستهدف). |
+
+> **هوية التقرير المطبوع المرافق:** صُمّم ملف PDF المرجعي (`ERP-OTTS-VII-Master-Report-Swiss.pdf`) وفق **الشبكة السويسرية (12 عموداً)** باستخدام خطَّي Google Fonts (`IBM Plex Sans Arabic` و`IBM Plex Mono`) على مقاس A4 واقتصاد عالٍ في الحبر.
+
+---
+
+<a id="ch-02"></a>
+
+## 02 — سجل التغييرات والتطور التاريخي
+
+> **ملاحظة شفافية حول سجل Git:** يحتوي المستودع المستنسخ على التزام تأسيسي مجمّع واحد (`0418f14` بتاريخ `2026-12-18` — 142 ملفاً و36,613 سطراً) يجمع المراحل التأسيسية وتوسّع `R1 → R2 → R3` الموثّقة في `audit/DECISIONS.md` و`audit/SCORECARD.md`، تليه التغييرات غير المودعة بعد على الفرع المحلي `feat/invoice-templates-and-custom-invoices` (`2026-12-20`).
+
+| المرحلة / التاريخ | المرجع | أبرز الإضافات والتغييرات المنجزة | الأثر العملي |
+| :--- | :--- | :--- | :--- |
+| **المرحلة 0** (النسخة الأولى) | `README.md` القديم<br/>`docs/screenshots/` | إطلاق POS أوفلاين (Express + SQLite + Electron + React 19)، تهيئة المحل، دخول `password/PIN`، قارئ باركود عام، منتجات أساسية، فواتير يومية وشهرية، و`Z-Report` بسيط بتصميم Glassmorphism. | إثبات الفكرة والعمل المحلي بدون إنترنت + دعم هواتف Wi-Fi. |
+| **المرحلة 1** (`2026-12-16`) | `audit/SCORECARD.md`<br/>`audit/DECISIONS.md` | تدقيق شامل للأقسام العشرة كشف متوسط نضج `5.77/10` (أضعفها `S06 Customers: 2.40/10`). مقابلة من 12 قراراً لإصلاح العيوب الجوهرية وإقرار 3 إصدارات مع رفض تعقيدات RBAC وSplit Pay. | خارطة طريق واضحة دون تضخيم (`Anti-bloat`). |
+| **الإصدار R1** (ضمن `0418f14`) | `commit 0418f14`<br/>`2026-12-18` | إصلاح ترحيل `Z-Report` ليضم `TVA` والتوصيل، حفظ اسم المنتج كنسخة داخل `invoice_items`، تفعيل 5 طرق دفع (بما فيها الآجل `كارني`)، الورديات (`pos_shifts`)، تعليق السلة، الإضافة السريعة من الباركود، صفحة `/customers`، المرتجعات (`Avoir`)، وقواعد `IFU/TVA/Timbre`. | سلامة محاسبية كاملة وإغلاق ثغرة حذف المنتجات. |
+| **الإصدار R2** (ضمن `0418f14`) | `commit 0418f14`<br/>`2026-12-18` | تطبيق معيار **Apple Gallery** الشامل، توحيد تبويبات الإعدادات، استبدال `window.confirm` بمكوّن `ConfirmDialog`، شريط السلة المتجاوب للهاتف، البحث الشامل `Ctrl+K`، جرس التنبيهات، صينية النظام (`Tray`)، النسخ التلقائي، وشاشة الزبون الثانوية في Electron. | تجربة استخدام حديثة وسريعة على الحاسوب والهاتف. |
+| **الإصدار R3** (ضمن `0418f14`) | `commit 0418f14`<br/>`2026-12-18` | سجل حركات المخزون (`stock_movements`)، الموردون وفواتير الشراء والديون، التسعير الثلاثي (تجزئة/نصف جملة/جملة)، SKU والوحدات، تنبيهات الصلاحية والبيع بخسارة، CSV العربي، ملصقات الباركود، متابعة طرود COD، المصاريف اليومية، ملخص المحاسب (`DGI`)، فواتير `B2B AR/FR` مع التفقيط، والترجمة `AR/FR/EN`. | منظومة ERP تجارية متكاملة للسوق الجزائري. |
+| **الفرع الحالي** (`2026-12-20`) | `feat/invoice-templates-and-custom-invoices` | **23 ملفاً معدّلاً + 12 ملفاً/مجلداً جديداً:** جداول `invoice_design_templates` و`custom_documents` و`custom_document_items`، **24 قالباً جاهزاً** + تخصيص وافتراضيات لـ 6 أنواع وثائق، **الدوفيز** المعزول، **تجهيز الجملة** (ميزانية/نواقص/قائمة تحقق/تحويل لتوريد)، **جملة الزبون** (وساطة أو بيع فعلي)، **فاتورة الزبون** (كتالوج فقط)، أرشفة `Devis/ · Wholesale/ · Customers/`، ترقية النسخ الاحتياطي إلى `schemaVersion: 4`، وإصلاح التشكيل العربي في `PDFKit v0.21`. | `9/9` اختبارات ناجحة، تسريع PDF من `6.48s` إلى `3.52s`، وصفر أخطاء Lint/Console. |
+
+### ملخص درجات التدقيق الأساسي قبل التوسّع (`audit/SCORECARD.md · 2026-12-16`)
+
+| القسم | الدرجة قبل التوسّع | أبرز ما أُنجز لمعالجته في `R1–R3` والفرع الحالي |
+| :--- | :---: | :--- |
+| `S06` الزبائن والديون (Customers) | **2.40 / 10** | صفحة مخصصة `/customers`، الكارني والتسديد الجزئي، بيانات `RC/NIF/NIS/AI`، نقاط الولاء، وكشف حساب PDF. |
+| `S01` الدخول والصلاحيات (Auth) | **4.85 / 10** | تثبيت `scrypt + HMAC-JWT + rate limiter 10/15m` مع إبقاء نموذج المدير الواحد البسيط (`Q4`). |
+| `S07` الفواتير والتقارير (Reports) | **5.35 / 10** | المرتجعات (`Avoir`)، النطاق المخصص، COD، المصاريف، ملخص المحاسب، الفواتير المخصصة، والقوالب الـ 24+. |
+| `S05` المخزون والمنتجات (Inventory) | **5.60 / 10** | الموردون والشراء، سجل الحركات، CSV العربي، ملصقات الباركود، SKU/UOM، وأسعار الجملة. |
+| `S04` نقطة البيع (POS) | **5.85 / 10** | 5 طرق دفع، الورديات، تعليق السلة، `F2/F4/F8`، شريط الهاتف، وإضافة المنتج السريعة من الباركود. |
+| `S03` لوحة التحكم (Dashboard) | **6.35 / 10** | توحيد التواريخ المحلية، رسوم Recharts المتجاوبة، وإعدادات إخفاء/إظهار التنبيهات. |
+| `S10` Electron والتشغيل | **6.50 / 10** | صينية النظام، النسخ التلقائي، شاشة الزبون الثانوية، وحفظ ملفات الطباعة بمسار آمن. |
+| `S02` القالب العام والترجمة | **6.70 / 10** | معيار Apple Gallery، بحث `Ctrl+K`، إزالة القائمة المزدوجة في الإعدادات، وتفعيل `AR/FR/EN`. |
+| `S09` الإعدادات والإدارة | **6.95 / 10** | إعدادات `IFU/TVA/Timbre`، لغة الوثيقة، بطاقة القوالب الافتراضية، ونسخ احتياطي `v4`. |
+| `S08` محرك الطباعة والوثائق | **7.55 / 10** | 24+ قالباً، عربي/فرنسي/مزدوج، التفقيط، `PDFKit v0.21`، ومنع استبدال الملفات `FILE_EXISTS 409`. |
+
+---
+
+<a id="ch-03"></a>
+
+## 03 — البوابة والأمان والهيكل العام
+
+| معالج التهيئة الأولى (`Onboarding`) | تسجيل الدخول اليومي (`Password / PIN`) |
+| :---: | :---: |
+| <img src="docs/screenshots/live/01_auth_setup.png" width="420" alt="معالج التهيئة الأولى" /> | <img src="docs/screenshots/live/01b_auth_login.png" width="420" alt="تسجيل الدخول اليومي" /> |
 
 <div align="center">
-  <img src="docs/screenshots/Screenshot_103.png" alt="تهيئة المحل لأول مرة" width="85%" style="border-radius: 22px; box-shadow: 0 12px 45px rgba(0,0,0,0.7);" />
+  <img src="docs/screenshots/live/04_command_palette.png" width="84%" alt="لوحة البحث الشامل والأوامر السريعة Ctrl+K" />
 </div>
 
-* **كي تشغل البرنامج أول مرة:**
-  1. **الخطوة الأولى (معلومات المحل):** دخل اسم الحانوت ديالك (مثال: *OTTS Informatique*)، ميرو التيليفون، لادريس، والعملة (دينار جزائري DZD).
-  2. **الخطوة الثانية (حساب المدير):** خير اسم المستخدم (Username)، كلمة السر، وتقدر تزيد **كود PIN سريع** (مثال: `1234`) لتسجيل الدخول السريع لاحقاً.
-  3. كليكي على **(إنهاء الإعداد والبدء)** وراح يتكريا السيستام وتبدا تخدم مباشرة!
+### تفصيل كل زر وعنصر في البوابة والشريط العلوي والقائمة الجانبية
+
+| العنصر / الزر | الموقع | ماذا يحدث عند الضغط عليه؟ |
+| :--- | :--- | :--- |
+| **إنهاء الإعداد والبدء** | `AuthPage (Setup)` | ينشئ سجل `store_profile` وأول حساب مدير في `users` بتشفير `scrypt` مع Salt عشوائي، ويسلّم JWT صلاحيته 12 ساعة. |
+| **دخول عادي / رمز PIN السريع** | `AuthPage (Login)` | يتحقق من كلمة المرور أو PIN عبر `timingSafeEqual` ومحدد معدل (`10 محاولات / 15 دقيقة` ضد التخمين). |
+| **بحث سريع (`Ctrl+K`)** | الشريط العلوي | يفتح `CommandPaletteModal` للقفز لأي صفحة أو منتج أو زبون أو فاتورة دون استخدام الفأرة. |
+| **جرس التنبيهات** | الشريط العلوي | يعرض تنبيهات المخزون المنخفض، تواريخ الصلاحية القريبة، وحسابات الكارني الآجلة مع نقرة انتقال مباشرة. |
+| **مؤشر `متصل · SQLite`** | الشريط العلوي | يؤكد حالة الخادم المحلي وقاعدة البيانات (قابل للإخفاء من الإعدادات العامة). |
+| **مبدّل اللغة `AR / FR / EN`** | الشريط العلوي | يبدّل لغة الواجهة واتجاه الصفحة (`RTL ↔ LTR`) لحظياً ويحفظ الاختيار. |
+| **زر المظهر (داكن / فاتح)** | الشريط العلوي | يبدّل بين الوضع الفاتح والوضع الداكن (أسود OLED في لوحة Apple) ويُحدّث `meta theme-color`. |
+| **طيّ القائمة (`Ctrl+B`)** | الشريط العلوي / الجانبي | يصغّر القائمة الجانبية لتوسيع مساحة العمل على الشاشات الصغيرة وأجهزة الكاشير. |
+| **البحث في المنتجات / إقفال اليومية (Z)** | أعلى القائمة الجانبية | اختصاران سريعان لـ `/products` ونافذة `/pos?z=1` لإقفال الصندوق اليومي. |
+| **تسجيل الخروج** | أسفل القائمة الجانبية | يحذف رمز JWT من `localStorage` ويعيد المستخدم مباشرة لبوابة الدخول. |
 
 ---
 
-### 2️⃣ تسجيل الدخول اليومي السريع (Login & PIN)
+<a id="ch-04"></a>
+
+## 04 — لوحة التحكم والتحليلات
+
+| الوضع الفاتح (`Apple Gallery Light`) | الوضع الداكن (`Pure Black OLED`) |
+| :---: | :---: |
+| <img src="docs/screenshots/live/02_dashboard_light.png" width="420" alt="لوحة التحكم الوضع الفاتح" /> | <img src="docs/screenshots/live/03_dashboard_dark.png" width="420" alt="لوحة التحكم الوضع الداكن" /> |
+
+| العنصر / البطاقة | الوظيفة التفصيلية والضغطة |
+| :--- | :--- |
+| **بطاقات المؤشرات الرئيسية (KPIs)** | تعرض صافي المبيعات، صافي الربح، عدد الفواتير، وتنبيهات المخزون. النقر ينقل مباشرة للقسم المرتبط (`/reports` أو `/products`). |
+| **زر العين (إخفاء/إظهار الأرقام)** | يحمي خصوصية المداخيل والأرباح أمام الزبائن الواقفين بجانب الكاشير. |
+| **الرسوم البيانية التفاعلية (`Recharts`)** | مخطط مساحي للمبيعات والأرباح، أعمدة حسب الفئات، ومخطط دائري (Donut) لطرق الدفع — مع Tooltips فورية متوافقة مع RTL. |
+| **قوائم الأكثر مبيعاً / الراكد / منخفض المخزون** | تعتمد على عتبة `lowStockThreshold` العامة أو الخاصة بالمنتج؛ النقر يفتح المنتج مباشرة لإعادة التزويد. |
+| **أزرار الانتقال السريع** | الوصول بضغطة واحدة لنقطة البيع، إضافة منتج، أو تقرير اليومية مع مراعاة التوقيت المحلي. |
+
+---
+
+<a id="ch-05"></a>
+
+## 05 — نقطة البيع السريعة والوردية وشاشة الزبون
+
+| شاشة البيع السريع (`POS`) | نافذة الدفع (`CheckoutModal — F2`) |
+| :---: | :---: |
+| <img src="docs/screenshots/live/05_pos_light.png" width="420" alt="شاشة البيع السريع POS" /> | <img src="docs/screenshots/live/06_pos_checkout.png" width="420" alt="نافذة إتمام البيع" /> |
+| **إدارة وردية الصندوق (`ShiftModal`)** | **شاشة الزبون الثانوية (`/customer-display`)** |
+| <img src="docs/screenshots/live/07_pos_shift.png" width="420" alt="إدارة وردية الصندوق" /> | <img src="docs/screenshots/live/08_customer_display.png" width="420" alt="شاشة الزبون الثانوية" /> |
+
+| الزر / الإجراء | الاختصار | التأثير البرمجي والمحاسبي |
+| :--- | :---: | :--- |
+| **مسح الباركود العام** | `F4` | يعمل حتى بدون التركيز داخل حقل البحث؛ يزيد الكمية تلقائياً عند التكرار، ويفتح الإضافة السريعة إن كان الباركود غير مسجل. |
+| **أزرار الفئات والخدمات السريعة** | نقر | تصفية فورية للسلع + شريط خدمات (قابل للإخفاء من الإعدادات) للفورماتاج والتصليح وغيرها. |
+| **تعديل الكمية والخصم** | مباشر | تعديل رقمي مباشر للكمية، سقف خصم يفرضه الخادم (`maxDiscountPercent`)، وتطبيق تلقائي لتسعير الجملة/نصف الجملة حسب الزبون أو الكمية. |
+| **تعليق السلة (`Hold / Park`)** | `F8` | يركن سلة الزبون مؤقتاً لخدمة زبون آخر ثم استرجاعها كاملة بضغطة واحدة. |
+| **اختيار الزبون / إضافة سريعة** | داخل السلة | يربط الفاتورة بملف الزبون لاحتساب نقاط الولاء أو التسجيل في الكارني (الآجل). |
+| **تأكيد عملية البيع** | `F2` | يفتح `CheckoutModal` بـ 5 خيارات دفع: `cash · card · baridimob · cheque · credit`. يطبّق `Timbre Fiscal` على النقد فقط إن كان مفعّلاً. |
+| **البيع المباشر السريع** | إعداد اختياري | يتجاوز نافذة التأكيد عند تفعيله (`quickDirectSale`) للسرعة القصوى في السوبيرات. |
+| **إدارة الوردية / الصندوق** | زر الوردية | يفتح/يغلق `pos_shifts`، يسجّل الإيداعات والسحوبات في `cash_movements`، ويطابق الدرج في `Z-Report`. |
+
+---
+
+<a id="ch-06"></a>
+
+## 06 — المنتجات والمخزون والباركود
 
 <div align="center">
-  <img src="docs/screenshots/Screenshot_104.png" alt="تسجيل الدخول اليومي" width="85%" style="border-radius: 22px; box-shadow: 0 12px 45px rgba(0,0,0,0.7);" />
+  <img src="docs/screenshots/live/09_products_grid.png" width="88%" alt="صفحة المنتجات والمخزون" />
 </div>
 
-* **كل يوم كي تفتح الحانوت:**
-  * **الطريقة 1 (عادية):** دخل اسم المستخدم وكلمة السر وكليكي على **تسجيل الدخول**.
-  * **الطريقة 2 (السريعة بـ PIN):** كليكي على تبويب **(رمز PIN السريع)**، دخل 4 أرقام تاع الكاشير ويدخل للسيستام في رمشة عين بلا ماتكتب المودباس الطويل.
+| نموذج إضافة/تعديل منتج (`ProductFormModal`) | طباعة ملصقات الباركود (`BarcodePrintModal`) |
+| :---: | :---: |
+| <img src="docs/screenshots/live/10_product_form.png" width="420" alt="نموذج إضافة وتعديل منتج" /> | <img src="docs/screenshots/live/11_barcode_modal.png" width="420" alt="طباعة ملصقات الباركود" /> |
+
+| الزر / الأداة | ماذا يفعل بالتحديد؟ |
+| :--- | :--- |
+| **إضافة منتج / تعديل المنتج** | يفتح `ProductFormModal`؛ يعرض تحذيراً فورياً إن كان سعر البيع أقل من سعر الشراء، ويدعم ضغط الصور محلياً قبل حفظها. |
+| **منتج حزمة (`is_bundle`)** | يربط منتجاً رئيسياً بمكوّنات فرعية (`product_relations`) بحيث تُخصم مكوّناته تلقائياً عند بيع الباقة. |
+| **منتج خدمة (`is_service`)** | يظهر بوسم «خدمة · متاحة دائماً» ولا ينقص مخزوناً عند البيع. |
+| **جرد / تعديل المخزون** | يفتح `StockAdjustModal` لتسجيل إضافة أو إنقاص مع السبب ويوثّق ذلك فوراً في `stock_movements`. |
+| **سجل حركة المخزون** | يفتح `StockLedgerDrawer` لعرض كل بيع، إرجاع، شراء، أو جرد بالكمية السابقة واللاحقة والمرجع. |
+| **تجميد / إلغاء تجميد** | يُخفي المنتج مؤقتاً من نقطة البيع دون حذفه أو تشويه الفواتير التاريخية. |
+| **تصدير / استيراد CSV العربي** | `GET /api/products/export.csv` متوافق مع Excel العربي (`BOM UTF-8`)، و`ImportCsvModal` للاستيراد والتحديث الجماعي. |
+| **تحديد متعدد / حذف جماعي** | يتطلب `admin`؛ يحفظ snapshot لاسم المنتج في الفواتير السابقة (`invoice_items.product_name`). |
+| **طباعة ملصقات `Code 128`** | يرسل `GET /api/print/pdf/labels` لتوليد PDF باركود متجهي أوفلاين (رول حراري `58×30mm` أو شبكة `A4 3×8 = 24 ملصقاً/صفحة`). |
 
 ---
 
-### 3️⃣ شاشة البيع السريع والباركود (Smart Quick POS)
+<a id="ch-07"></a>
+
+## 07 — الزبائن والديون والموردون والمشتريات
+
+| الزبائن والديون (`/customers`) | درج سجل الزبون (`CustomerDrawer`) |
+| :---: | :---: |
+| <img src="docs/screenshots/live/12_customers_list.png" width="420" alt="إدارة الزبائن والديون" /> | <img src="docs/screenshots/live/13_customer_drawer.png" width="420" alt="درج سجل الزبون" /> |
+| **الموردون والمشتريات (`/suppliers`)** | **تسجيل فاتورة شراء (`PurchaseOrderModal`)** |
+| <img src="docs/screenshots/live/14_suppliers_list.png" width="420" alt="الموردون والمشتريات" /> | <img src="docs/screenshots/live/15_purchase_modal.png" width="420" alt="تسجيل فاتورة شراء" /> |
+
+| القسم / الزر | التفاصيل والضوابط |
+| :--- | :--- |
+| **إضافة/تعديل زبون (`CustomerModal`)** | يخزّن الاسم، الهاتف، البريد، الولاية، البلدية، العنوان، فئة التسعير (`retail / half_wholesale / wholesale`)، ومعرّفات B2B الجزائرية (`RC, NIF, NIS, AI`). |
+| **تسجيل دفعة من الكارني** | داخل `CustomerDrawer`؛ يرفض أي مبلغ يتجاوز الدين المتبقي، يسجل في `customer_payments`، ويدخل النقدي تلقائياً في الوردية المفتوحة. |
+| **استبدال نقاط الولاء** | عبر `POST /api/customers/:id/redeem-points` حسب قاعدة `loyaltyPointsPerDzd`. |
+| **طباعة كشف الحساب PDF** | يولّد كشف حساب أوفلاين (`GET /api/print/pdf/customer/:id`) يضم الفواتير والدفعات والرصيد المتبقي. |
+| **حذف ملف الزبون (`admin`)** | محمي: يُرفض الحذف إذا كان على الزبون دين غير مسدّد (`balance_due > 0.01`). |
+| **فاتورة شراء وتوريد مخزون** | تزيد `stock_quantity` في معاملة SQLite ذرية، تسجل `stock_movements`، وتدعم التسديد الفوري أو الآجل (`settlePurchase`). |
+
+---
+
+<a id="ch-08"></a>
+
+## 08 — التقارير وCOD والمصاريف وملخص المحاسب
+
+| المبيعات والفواتير (يومي / شهري / مخصص) | متابعة التوصيل `COD` (`CodPanel`) |
+| :---: | :---: |
+| <img src="docs/screenshots/live/16_reports_sales.png" width="420" alt="تبويب المبيعات والفواتير" /> | <img src="docs/screenshots/live/17_reports_cod.png" width="420" alt="متابعة التوصيل COD" /> |
+| **المصاريف اليومية (`ExpensesPanel`)** | **ملخص المحاسب الشهري (`AccountantPanel · DGI`)** |
+| <img src="docs/screenshots/live/18_reports_expenses.png" width="420" alt="المصاريف اليومية" /> | <img src="docs/screenshots/live/19_reports_accountant.png" width="420" alt="ملخص المحاسب الشهري DGI" /> |
+
+| التبويب / الزر | السلوك والنتيجة |
+| :--- | :--- |
+| **يومي / شهري / فترة مخصصة** | يُحدّث الجدول والرسوم ومجاميع `HT / TVA / Timbre / Delivery / Discount / Profit` فورياً. |
+| **إرجاع / إشعار دائن (`ReturnModal`)** | ينشئ فاتورة `doc_type='return'` ببادئة `RET-` مرتبطة بالأصلية مع خيار إرجاع الكميات ومنع إرجاع كمية أكبر من المباع. |
+| **تحديث حالة طرد COD / تأكيد رجوع** | يحدّث `delivery_status` ويسمح بتسوية التحصيل (`cod_settled_at`) أو إعادة الطرد المرتجع للمخزون تلقائياً. |
+| **تسجيل مصروف / حذف مصروف** | يدخل في صافي الربح الشهري (`netProfitAfterExpenses = grossProfit - expensesTotal`). الحذف يتطلب `admin`. |
+| **إقفال اليومية (`Z-Report`)** | يعرض عدد الفواتير، المبيعات الصافية، الضريبة، الطابع، التوصيل، المرتجعات، التكلفة، والربح، ويطبع تقريراً حرارياً أو A4. |
+
+---
+
+<a id="ch-09"></a>
+
+## 09 — الفواتير المخصصة وكتالوج القوالب الـ 25
+
+### 09·A — معرض القوالب، الدوفيز، الجملة، فاتورة الزبون والطباعة
+
+| معرض القوالب (+24 جاهز + مخصّص) | مخصّص القوالب الحي (`TemplateCustomizerModal`) |
+| :---: | :---: |
+| <img src="docs/screenshots/live/sec_01_templates_gallery.png" width="420" alt="معرض القوالب" /> | <img src="docs/screenshots/live/sec_02_template_customizer.png" width="420" alt="مخصّص القوالب الحي" /> |
+| **الدوفيز / Devis (معزول عن المخزون)** | **محرر الدوفيز (`Editor Modal`)** |
+| <img src="docs/screenshots/live/sec_03_custom_devis.png" width="420" alt="الدوفيز" /> | <img src="docs/screenshots/live/sec_04_editor_devis.png" width="420" alt="محرر الدوفيز" /> |
+| **ورقة تجهيز شراء قبل السفر (`wholesale_prep`)** | **قائمة التحقق التفاعلية أثناء التسوّق** |
+| <img src="docs/screenshots/live/sec_05_custom_wholesale_prep.png" width="420" alt="تجهيز شراء الجملة" /> | <img src="docs/screenshots/live/sec_06_wholesale_checklist.png" width="420" alt="قائمة التحقق" /> |
+| **محرر تجهيز الجملة (النواقص + الميزانية)** | **فواتير الجملة باسم الزبون (`wholesale_client`)** |
+| <img src="docs/screenshots/live/sec_07_editor_wholesale_prep.png" width="420" alt="محرر تجهيز الجملة" /> | <img src="docs/screenshots/live/sec_08_custom_wholesale_client.png" width="420" alt="جملة باسم الزبون" /> |
+| **محرر جملة الزبون (مسودة ↔ بيع فعلي)** | **تبويب فاتورة الزبون (المبيعات الرسمية)** |
+| <img src="docs/screenshots/live/sec_09_editor_wholesale_client.png" width="420" alt="محرر جملة الزبون" /> | <img src="docs/screenshots/live/sec_10_custom_customer_invoices.png" width="420" alt="تبويب فاتورة الزبون" /> |
+| **محرر فاتورة الزبون (كتالوج فقط)** | **نافذة الطباعة — الوضع الفاتح** |
+| <img src="docs/screenshots/live/sec_11_editor_customer_invoice.png" width="420" alt="محرر فاتورة الزبون" /> | <img src="docs/screenshots/live/sec_12_print_modal_light.png" width="420" alt="نافذة الطباعة فاتح" /> |
+| **نافذة الطباعة — الوضع الداكن (ورقة معزولة)** | **العرض المتجاوب `360px` (الوضع الداكن)** |
+| <img src="docs/screenshots/live/sec_13_print_modal_dark.png" width="420" alt="نافذة الطباعة داكن" /> | <img src="docs/screenshots/live/sec_15_mobile_360_dark.png" width="210" alt="العرض المتجاوب 360px" /> |
+
+> **قواعد الحماية والأرشفة:**
+> - تحويل `devis` إلى بيع يمر بحارس `HAS_MANUAL_ITEMS` (يمنع تحويل الأسطر اليدوية بدون تأكيد `skipManual`)؛ ويُمنع تعديل/حذف/إعادة تحويل أي وثيقة محوّلة (`409 Conflict`).
+> - القوالب المدمجة محمية ضد التعديل/الحذف (`403 Forbidden`)، وفاتورة الزبون ترفض الأسطر اليدوية في الواجهة والخادم (`400 Bad Request`).
+> - تُحفظ الفواتير تلقائياً داخل `invoicesFolder` في مسارات منظمة: `Devis/` · `Wholesale/` · `Customers/<name>/` مع رمز نزاهة `HMAC` ومنع استبدال أي ملف موجود (`FILE_EXISTS 409`).
+
+### 09·B — الكتالوج الحي لجميع القوالب الـ 25 (`#01`–`#25`)
+
+| # | القالب | المعرّف (`id`) | الفئة | الورق | اللون | النوع | افتراضي لـ |
+| :---: | :--- | :--- | :--- | :--- | :---: | :---: | :--- |
+| 01 | **الأطلس الرسمي — زمردي** | `custom-26b58038-0ebc-4a4b-b401-5f2b93309da1` | `b2b` | `A4` | `#047857` | مخصّص | يومي |
+| 02 | الكلاسيكي الرسمي (أزرق إداري) | `dz-dgi-classic-blue` | `b2b` | `A4` | `#1d4ed8` | مدمج | — |
+| 03 | المؤطّر المؤسسي (كحلي) | `dz-dgi-navy-framed` | `b2b` | `A4` | `#0f2744` | مدمج | — |
+| 04 | ثنائي اللغة المزدوج (AR/FR) | `dz-dgi-slate-bilingual` | `b2b` | `A4` | `#334155` | مدمج | زبون |
+| 05 | الشركات التجاري (زمردي) | `dz-dgi-emerald-corp` | `b2b` | `A4` | `#047857` | مدمج | — |
+| 06 | الرسمي الاقتصادي (فحمي) | `dz-dgi-charcoal-formal` | `b2b` | `A4` | `#18181b` | مدمج | — |
+| 07 | التنفيذي الفاخر (عنّابي) | `dz-dgi-burgundy-exec` | `b2b` | `A4` | `#881337` | مدمج | — |
+| 08 | Apple Gallery (القياسي) | `modern-apple-gallery` | `modern` | `A4` | `#0066cc` | مدمج | — |
+| 09 | المينيمال الأحادي | `modern-minimal-mono` | `modern` | `A4` | `#111827` | مدمج | — |
+| 10 | الشريط البترولي | `modern-teal-ribbon` | `modern` | `A4` | `#0f766e` | مدمج | — |
+| 11 | البطاقات الحديثة (نيلي) | `modern-indigo-card` | `modern` | `A4` | `#4338ca` | مدمج | — |
+| 12 | الرملي الهادئ | `modern-warm-sand` | `modern` | `A4` | `#92400e` | مدمج | — |
+| 13 | المدمج السريع (A5 / A6) | `modern-compact-a5` | `modern` | `A5` | `#2563eb` | مدمج | — |
+| 14 | عرض سعر سماوي (Proforma) | `devis-proforma-sky` | `devis` | `A4` | `#0284c7` | مدمج | دوفيز |
+| 15 | تسعيرة تقديرية ذهبية | `devis-estimate-amber` | `devis` | `A4` | `#b45309` | مدمج | — |
+| 16 | دوفيز تقني مفصّل | `devis-technical-grid` | `devis` | `A4` | `#1e3a8a` | مدمج | — |
+| 17 | دوفيز عصري مختصر (واتساب) | `devis-minimal-clean` | `devis` | `A5` | `#0369a1` | مدمج | — |
+| 18 | ورقة تجهيز شراء من الجملة | `wholesale-prep-checklist` | `wholesale` | `A4` | `#4f46e5` | مدمج | تجهيز |
+| 19 | دفتر طلبية جملة (صفوف مضغوطة) | `wholesale-order-ledger` | `wholesale` | `A4` | `#0f766e` | مدمج | — |
+| 20 | فاتورة جملة باسم الزبون | `wholesale-b2b-orange` | `wholesale` | `A4` | `#c2410c` | مدمج | جملة |
+| 21 | وصل تسليم سلع الجملة (BL) | `wholesale-dispatch-note` | `wholesale` | `A4` | `#475569` | مدمج | — |
+| 22 | حراري كلاسيكي 80mm | `thermal-classic-80` | `thermal` | `THERMAL_80` | `#0f172a` | مدمج | POS |
+| 23 | حراري اقتصادي 58mm | `thermal-compact-58` | `thermal` | `THERMAL_58` | `#0f172a` | مدمج | — |
+| 24 | حراري مؤطّر واضح | `thermal-boxed-bold` | `thermal` | `THERMAL_80` | `#0f172a` | مدمج | — |
+| 25 | حراري ثنائي اللغة AR/FR | `thermal-bilingual-pos` | `thermal` | `THERMAL_80` | `#1e293b` | مدمج | — |
+
+<details>
+<summary><strong>عرض المعرض البصري الحي لجميع القوالب الـ 25 (اضغط للفتح)</strong></summary>
+
+| `#01` الأطلس الرسمي — زمردي | `#02` الكلاسيكي الرسمي | `#03` المؤطّر المؤسسي |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/templates/tpl_01.png" width="240" alt="tpl 01" /> | <img src="docs/screenshots/templates/tpl_02.png" width="240" alt="tpl 02" /> | <img src="docs/screenshots/templates/tpl_03.png" width="240" alt="tpl 03" /> |
+| **`#04` ثنائي اللغة المزدوج** | **`#05` الشركات التجاري** | **`#06` الرسمي الاقتصادي** |
+| <img src="docs/screenshots/templates/tpl_04.png" width="240" alt="tpl 04" /> | <img src="docs/screenshots/templates/tpl_05.png" width="240" alt="tpl 05" /> | <img src="docs/screenshots/templates/tpl_06.png" width="240" alt="tpl 06" /> |
+| **`#07` التنفيذي الفاخر** | **`#08` Apple Gallery** | **`#09` المينيمال الأحادي** |
+| <img src="docs/screenshots/templates/tpl_07.png" width="240" alt="tpl 07" /> | <img src="docs/screenshots/templates/tpl_08.png" width="240" alt="tpl 08" /> | <img src="docs/screenshots/templates/tpl_09.png" width="240" alt="tpl 09" /> |
+| **`#10` الشريط البترولي** | **`#11` البطاقات الحديثة** | **`#12` الرملي الهادئ** |
+| <img src="docs/screenshots/templates/tpl_10.png" width="240" alt="tpl 10" /> | <img src="docs/screenshots/templates/tpl_11.png" width="240" alt="tpl 11" /> | <img src="docs/screenshots/templates/tpl_12.png" width="240" alt="tpl 12" /> |
+| **`#13` المدمج السريع A5/A6** | **`#14` عرض سعر سماوي** | **`#15` تسعيرة تقديرية ذهبية** |
+| <img src="docs/screenshots/templates/tpl_13.png" width="240" alt="tpl 13" /> | <img src="docs/screenshots/templates/tpl_14.png" width="240" alt="tpl 14" /> | <img src="docs/screenshots/templates/tpl_15.png" width="240" alt="tpl 15" /> |
+| **`#16` دوفيز تقني مفصّل** | **`#17` دوفيز مختصر (واتساب)** | **`#18` ورقة تجهيز شراء** |
+| <img src="docs/screenshots/templates/tpl_16.png" width="240" alt="tpl 16" /> | <img src="docs/screenshots/templates/tpl_17.png" width="240" alt="tpl 17" /> | <img src="docs/screenshots/templates/tpl_18.png" width="240" alt="tpl 18" /> |
+| **`#19` دفتر طلبية جملة** | **`#20` فاتورة جملة باسم الزبون** | **`#21` وصل تسليم (BL)** |
+| <img src="docs/screenshots/templates/tpl_19.png" width="240" alt="tpl 19" /> | <img src="docs/screenshots/templates/tpl_20.png" width="240" alt="tpl 20" /> | <img src="docs/screenshots/templates/tpl_21.png" width="240" alt="tpl 21" /> |
+| **`#22` حراري كلاسيكي 80mm** | **`#23` حراري اقتصادي 58mm** | **`#24` حراري مؤطّر واضح** |
+| <img src="docs/screenshots/templates/tpl_22.png" width="240" alt="tpl 22" /> | <img src="docs/screenshots/templates/tpl_23.png" width="240" alt="tpl 23" /> | <img src="docs/screenshots/templates/tpl_24.png" width="240" alt="tpl 24" /> |
+| **`#25` حراري ثنائي اللغة AR/FR** | — | — |
+| <img src="docs/screenshots/templates/tpl_25.png" width="240" alt="tpl 25" /> | | |
+
+</details>
+
+**مقاسات الورق المدعومة:** `A4 (210×297mm)` · `A5 (148×210mm)` · `A6 (105×148mm)` · `Letter (216×279mm)` · `80mm Thermal Roll` · `58mm Thermal Roll`.
+
+---
+
+<a id="ch-10"></a>
+
+## 10 — الإعدادات والأمان والنسخ الاحتياطي
+
+| عام (`GeneralTab`) — اللغة والضرائب | عام (`GeneralTab`) — القوالب الافتراضية |
+| :---: | :---: |
+| <img src="docs/screenshots/live/sec_14a_settings_general_top.png" width="420" alt="الإعدادات العامة" /> | <img src="docs/screenshots/live/sec_14_settings_general.png" width="420" alt="القوالب الافتراضية" /> |
+| **المظهر والثيمات (`AppearanceTab`)** | **ملف المتجر (`StoreTab`)** |
+| <img src="docs/screenshots/live/20_settings_appearance.png" width="420" alt="المظهر والثيمات" /> | <img src="docs/screenshots/live/21_settings_store.png" width="420" alt="ملف المتجر" /> |
+| **محرك الطباعة (`PrinterTab`)** | **الأمان والنظام ورابط Wi-Fi (`AdvancedTab`)** |
+| <img src="docs/screenshots/live/22_settings_printer.png" width="420" alt="محرك الطباعة" /> | <img src="docs/screenshots/live/23_settings_advanced.png" width="420" alt="الأمان والنظام" /> |
 
 <div align="center">
-  <img src="docs/screenshots/Screenshot_105.png" alt="شاشة البيع السريع POS" width="85%" style="border-radius: 22px; box-shadow: 0 12px 45px rgba(0,0,0,0.7);" />
+  <img src="docs/screenshots/live/24_settings_backup.png" width="84%" alt="النسخ الاحتياطي والاستعادة v4" />
 </div>
 
-* **كيفاش تبيع وتمشي الزبائن بالخف:**
-  * **السكانور:** فوت قارئ الباركود على السلعة تزيد ديريكت في السلة (Cart) على اليمين.
-  * **تكرار المسح:** إلى سكانيت نفس السلعة مرتين، تطلع الكمية لـ 2، 3، 4... تلقائياً.
-  * **الفلاتر والتصنيفات الذكية:** تكليكي على الصنف (أدوات مدرسية، خدمات، إلكترونيات...) يصفيلك السلع بنقرة وحدة.
-  * **الخدمات السريعة (Quick Services):** أزرار جاهزة للخدمات الشائعة (فلاش، فورماتاج، طباعة وثائق، تصليح...).
-  * **إنهاء البيع والطباعة:** تكليكي على الزر المتوهج **Confirm Sale**، تخير طريقة الدفع (كاش، بطاقة...) وتطبع التيكي الحراري للزبون في ثانية!
+### دليل كل تبويب وزر وإعداد في `/settings`
+
+| التبويب | العنصر / الزر | التأثير الفعلي عند الضغط أو التعديل |
+| :--- | :--- | :--- |
+| **عام** | لغة النظام / العملة / `invoiceDocLang` | يضبط لغة الواجهة ولغة الوثائق المطبوعة (`AR / FR / Bilingual`) وصيغة الدينار الجزائري. |
+| **عام** | النظام الجبائي / `TVA` / `Timbre` | يفعّل/يعطّل `TVA (19%/9%)` أو `IFU (0%)`، والطابع الجبائي للنقد مع تنبيه الصلاحية وسقف الخصم. |
+| **عام** | زر «إدارة القوالب» | ينقل مباشرة إلى `/reports?tab=templates` لتخصيص أو تغيير القوالب الافتراضية الستة. |
+| **المظهر** | اللوحات الأربع + فاتح/داكن | يبدّل متغيرات CSS فورياً بين `Apple / Royal / Emerald / Petrol` مع خيار الحواف والخط. |
+| **ملف المتجر** | رفع الشعار + بيانات `B2B` | يخزّن شعار `PNG/JPG/WebP` في SQLite ويحدّث `RC, NIF, NIS, AI` والتذييل للطباعة. |
+| **محرك الطباعة** | «تغيير» / «استخدام الافتراضي» | يحدّد مجلد أرشيف الفواتير (`invoicesFolder`) المشترك بين نافذة الطباعة وحفظ PDF/PNG. |
+| **محرك الطباعة** | «حفظ إعدادات الطابعة» / «اختبار الطباعة» | يحفظ `print_settings` ويرسل مهمة تجريبية لطابور `print_jobs` للتحقق من الاتصال. |
+| **الأمان والنظام** | «تحديث كلمة المرور / الـ PIN» | يتطلب كلمة المرور الحالية ويعيد التشفير بـ `scrypt` مع إمكانية «إلغاء رمز PIN». |
+| **الأمان والنظام** | زر «نسخ» رابط Wi-Fi | ينسخ عنوان `http://<LAN-IP>:5050` لفتحه فوراً من متصفح أي هاتف على نفس الشبكة. |
+| **الأمان والنظام** | النسخ الاحتياطي والاستعادة | يصدّر `JSON v4` (يشمل القوالب والفواتير المخصصة) أو `.sqlite` خام، ويسترجع نسخ `v3 / v4` بأمان. |
 
 ---
 
-### 4️⃣ إدارة الستوك والسلع والأسعار (Inventory & Products)
+<a id="ch-11"></a>
 
-<div align="center">
-  <img src="docs/screenshots/Screenshot_106.png" alt="إدارة السلع والمخزون" width="85%" style="border-radius: 22px; box-shadow: 0 12px 45px rgba(0,0,0,0.7);" />
-</div>
+## 11 — دليل التشغيل العملي (Tutorial)
 
-* **التحكم الشامل في المخزن والسلع:**
-  * **إضافة سلعة جديدة:** كليكي على **Add Product** ودخل اسم السلعة، الباركود، الكاتيقوري، سومة الشراء (Buy Price)، وسومة البيع (Sell Price).
-  * **حساب الأرباح التلقائي:** السيستام يحسبلك الفايدة وهامش الربح تاع كل سلعة أوتوماتيك.
-  * **تنبيهات السلعة لي قريبة تخلاص:** إلى هبطت الكمية تحت الحد الأدنى (Min Stock) يخرجلك تنبيه باللون الأحمر باش تعاود تكوندي السلعة.
-  * **تجميد السلعة (Freeze):** تقدر توقف بيع سلعة معينة مؤقتاً بلا ما تمسح التاريخ ديالها من الفواتير القديمة.
-
----
-
-### 5️⃣ الفواتير، الأرباح وإقفال اليومية (Reports & Z-Report)
-
-<div align="center">
-  <img src="docs/screenshots/Screenshot_107.png" alt="التقارير المالية والأرباح" width="85%" style="border-radius: 22px; box-shadow: 0 12px 45px rgba(0,0,0,0.7);" />
-</div>
-
-* **تعرف شحال دخلت وشحال ربحت بدقة السنتيم:**
-  * **مؤشرات المداخيل الحية:** يعرضلك مجموع المبيعات اليومية (Revenue)، تكلفة السلع لي خرجت (COGS)، والفايدة الصافية (Profit).
-  * **أرشيف الفواتير:** تقدر تبحث على أي فاكتير قديمة باسم الزبون ولا بالتاريخ، وتعاود تامبريميها في أي وقت.
-  * **تقرير إقفال الصندوق (Z-Report):** في لافان تاع النهار، كليكي على إقفال اليومية باش يخرجلك التقرير الشامل تاع الكاسة واش دخل واش خرج بالتفصيل.
-
----
-
-### 6️⃣ تخصيص إعدادات المحل واللوغو (Settings & Customization)
-
-<div align="center">
-  <img src="docs/screenshots/Screenshot_108.png" alt="تخصيص إعدادات المحل" width="85%" style="border-radius: 22px; box-shadow: 0 12px 45px rgba(0,0,0,0.7);" />
-</div>
-
-* **تخصيص كامل على ذوقك:**
-  * **هوية المحل:** تبدل لوغو الحانوت، الاسم، أرقام الهاتف لي يخرجو في التيكي من الفوق.
-  * **ألوان الواجهة (Accent Glow):** تختار اللون لي يعجبك (أزرق سماوي، بنفسجي، أخضر نيوني...) والخلفية كامل تتفاعل معاه أوتوماتيك!
-  * **خيارات الطباعة:** تخصيص الفواتير A4 أو الورق الحراري الصغير (Thermal Receipt 80mm/58mm).
-
----
-
-## 🚀 كيفاش تثبت وتشغل البرنامج عندك (Installation Guide)
-
-### 📋 واش تحتاج في الميكرو؟ (Prerequisites)
-* حمل وثبت **[Node.js](https://nodejs.org/)** (نسخة LTS المجانية).
-
----
-
-### ⚡ الطريقة السريعة في دقيقة واحدة (Quick Start):
-
-1. افتح موجه الأوامر (CMD / PowerShell) في مجلد المشروع ودير:
+### السيناريو A — التثبيت والتشغيل الأول وأول عملية بيع
+1. ثبّت **Node.js LTS** ثم شغّل في جذر المشروع:
    ```bash
    npm run setup
    ```
-   *(هذا الأمر يركب كل الحزم ويبني الواجهة كاملة في ضربة وحدة).*
-
-2. **تشغيل البرنامج:**
-   - **في ويندوز:** كليكي دوبل-كليك على **`start-erp.bat`** (ولا على الأيقونة لي في البيرو **`ERP-OTTS`**)، ويفتحلك البرنامج ديريكت كنافذة مستقلة وسريعة.
-   - **أو من الطرفية (Mac / Linux / Windows):**
-     ```bash
-     npm start
-     ```
-     وافتح المتصفح في: `http://localhost:5050`
-
----
-
-## 📱 كيفاش تفتح السيستام في التيليفون ولا طابليت في نفس الويفي (Wi-Fi Multi-Device)
-
-تقدر تخدم بالبرنامج في ميكرو كاشير رئيسي، وتفتح في نفس الوقت من تيليفونك ولا طابليت تاع الخدامين لي راهم يدورو في الحانوت:
-
-1. في الميكرو الرئيسي، افتح CMD واكتب `ipconfig` باش تعرف الآيبي تاعك (مثال: `192.168.1.15`).
-2. في التيليفون ولا الطابليت المربوطة في نفس الويفي، افتح المتصفح ودخل:
-   ```text
-   http://192.168.1.15:5050
+2. شغّل التطبيق على Windows بالنقر على `start-erp.bat`، أو عبر الطرفية:
+   ```bash
+   npm start
    ```
-3. يفتحلك السيستام كامل، وأي بيعة تندار في الطابليت تتسجل في قاعدة البيانات المركزية في الميكرو الرئيسي في نفس اللحظة!
+   ثم افتح `http://localhost:5050`.
+3. أكمل معالج التهيئة الأولى (اسم المحل، الهاتف، المدير، كلمة المرور، ورمز PIN اختياري)، وأضف `RC/NIF/NIS/AI` في `الإعدادات ← ملف المتجر`.
+4. افتح `/pos` ← افتح وردية برصيد الصندوق الصباحي ← أضف سلعك من `/products` (يدوياً أو باستيراد CSV).
+5. امسح الباركود أو اضغط المنتج ← اضغط `F2` ← اختر طريقة الدفع ← أكّد واطبع الوصل الحراري أو A4.
+
+### السيناريو B — تحضير رحلة شراء من سوق الجملة
+1. اذهب إلى `الفواتير المخصصة ← فواتير الجملة ← ورقة تجهيز شراء`.
+2. أدخل المنطقة (مثلاً: الحميز / العلمة)، الميزانية المتوقعة، واضغط «تعبئة النواقص من المخزون» (أو أضف سلعاً يدوية).
+3. افتح زر **«تسوّق»** وأشّر (`✓`) على كل صنف تشتريه فعلياً في السوق.
+4. اضغط **«توريد»** ← اختر توريد المحدّد فقط (`onlyChecked`) أو إنشاء الأصناف الجديدة تلقائياً فتزداد الكميات وتُسجَّل فاتورة الشراء.
+
+### السيناريو C — تقديم عرض سعر (`Devis`) ثم تحويله لبيع
+1. من `الفواتير المخصصة ← الدوفيز / Devis ← دوفيز جديد`، اختر الزبون وتاريخ الصلاحية وأضف السلع (كتالوج أو يدوي).
+2. تحكّم في إظهار/إخفاء `TVA/Timbre/RC` واختر القالب ولغة الوثيقة (`AR / FR / Bilingual`).
+3. صدّر الوثيقة كـ PDF أو PNG (الدوفيز معزول كلياً ولا ينقص المخزون).
+4. عند موافقة الزبون اضغط **«تحويل لبيع»** — تُنشأ فاتورة رسمية ويُخصم المخزون (مع حارس تجاوز الأسطر اليدوية).
+
+### السيناريو D — البيع بالآجل (الكارني) والتحصيل
+1. في `/pos` أو `فاتورة الزبون` اختر زبوناً مسجّلاً ثم طريقة الدفع «آجل (كارني)».
+2. من `/customers` افتح «سجل الزبون» ← سجّل أي دفعة جزئية نقداً/بطاقة/شيك ← اطبع كشف الحساب PDF.
+
+### السيناريو E — إقفال اليومية، النسخ الاحتياطي، والعمل على `LAN Wi-Fi`
+1. اضغط **«إقفال اليومية (Z)»** لمطابقة الدرج، وفي نهاية الشهر افتح `التقارير ← المحاسب (DGI)`.
+2. من `الإعدادات ← الأمان والنظام` حمّل نسخة `JSON v4` أو ملف `database.sqlite` دورياً على قرص خارجي.
+3. لربط الهواتف والتابلت على نفس شبكة Wi-Fi: اعرف IP الحاسوب (`ipconfig`) وافتح من الهاتف:
+   ```text
+   http://192.168.1.X:5050
+   ```
 
 ---
 
-## 🛠️ التقنيات المبني بيها المشروع (Tech Stack)
+<a id="ch-12"></a>
 
-| الطبقة (Layer) | التقنيات المستخدمة |
+## 12 — شروط الاستخدام والحوكمة والمواصفات التقنية
+
+### 1. ملكية البيانات والعمل بدون إنترنت
+يُشغَّل النظام محلياً **100%**؛ جميع السجلات والمنتجات والفواتير والصور والملفات المحفوظة هي ملك خالص وحصري لصاحب المتجر وتُخزَّن محلياً في `database.sqlite` ولا تُرسل لأي خادم خارجي أو طرف ثالث. تقع مسؤولية حماية الجهاز والاحتفاظ بنسخ احتياطية خارجية على عاتق المستخدم.
+
+### 2. شروط الأمان وصلاحيات الوصول
+- يعتمد النظام نموذج **المدير الواحد** (`audit/DECISIONS.md · Q4`) بكلمة مرور مشفرة عبر `scrypt` + Salt عشوائي وJWT موقع بـ `HMAC-SHA256`.
+- لا توجد حالياً مصفوفة صلاحيات متعددة الأدوار (`Multi-user RBAC`)؛ مشاركة كلمة المرور أو رمز PIN تمنح وصولاً كاملاً للنظام.
+- عند التشغيل على شبكة Wi-Fi محلية (`0.0.0.0:5050`)، يجب أن تكون الشبكة **خاصة ومحمية بكلمة مرور قوية** وعدم فتح المنفذ مباشرة للإنترنت العام دون VPN أو Reverse Proxy مع HTTPS.
+
+### 3. سياسة الأرشفة وحماية النزاهة
+يمنع محرك الحفظ الكتابة فوق أي ملف PDF أو PNG موجود مسبقاً (`FILE_EXISTS 409`) لحماية الأرشيف المحاسبي، كما تُرفق كل وثيقة برمز تسلسلي غير متوقع (`UUIDv4`) وبصمة تحقق `HMAC` داخل التذييل.
+
+### 4. إخلاء مسؤولية جبائية (الجزائر — `TVA / IFU / Timbre`)
+> **تنبيه قانوني ومحاسبي:** معادلات الضريبة على القيمة المضافة (`TVA 19%/9%`)، نظام الضريبة الجزافية الوحيدة (`IFU 0%`)، وحق الطابع الجبائي للدفع نقداً (`Timbre Fiscal`: معفى ≤300 دج، وشرائح `1% / 1.5% / 2%` بحد أدنى 5 دج) هي **أدوات مساعدة قابلة للتعديل والتعطيل** وليست استشارة ضريبية ملزمة. يجب على صاحب المؤسسة مراجعة المحاسب المعتمد ومقتضيات قانون المالية الساري قبل إصدار الفواتير الرسمية للعموم أو لإدارة الضرائب (`DGI`).
+
+### 5. التوافق مع العتاد وحدود المسؤولية
+- تم التحقق الكامل من محرك `PDFKit` المستقل (الأوفلاين) عبر المتصفح وملفات PDF.
+- الطباعة الفيزيائية المباشرة عبر **ESC/POS** أو **Windows GDI+** (`winprint.ps1`) لم تُختبر داخل بيئة Linux السحابية؛ يجب تجربتها فعلياً على الطابعة المستهدفة قبل الاعتماد الإنتاجي.
+- البرنامج يُقدَّم «كما هو» (`AS-IS`) دون أي ضمان صريح أو ضمني تجاه فقدان البيانات الناتج عن عدم النسخ الاحتياطي أو انقطاع الكهرباء المفاجئ.
+
+### 6. الترخيص (License)
+يشير `README.md` التأسيسي إلى أن المشروع مرخّص بموجب **MIT License**، غير أنه **لا يوجد ملف `LICENSE` مستقل داخل جذر المستودع حالياً**؛ يُنصح بإضافة ملف `LICENSE` رسمي لتوضيح شروط الاستخدام وإعادة التوزيع قانونياً عند النشر أو التسليم للعملاء.
+
+---
+
+<a id="colophon"></a>
+
+### المواصفات التقنية النهائية ونتائج التحقق
+
+| المجموعة | التفاصيل |
 | :--- | :--- |
-| **الواجهة الأمامية (Frontend)** | React 19, Vite, TailwindCSS v4, Lucide Icons, React Router 7, i18next |
-| **الجمالية والخطوط (UI & Fonts)** | Ultra Glassmorphism, Animated Neon Conic Borders, خط ثمانية العربي الأصيل |
-| **السيرفر الخلفي (Backend)** | Node.js, Express.js, CORS |
-| **قاعدة البيانات (Database)** | SQLite with WAL Engine (خفيفة وفائقة السرعة وتخدم بدون إنترنت) |
-| **الأمان والحماية (Security)** | Node.js Crypto `scrypt` مع Salt Hash، رموز PIN السريعة للكاشير |
-| **المشغل الصامت (Launcher)** | Windows VBScript & Batch (يعمل بـ Health-Check Loop لمنع أخطاء الاتصال) |
+| **جداول SQLite (`24`)** | `products` · `product_relations` · `invoices` · `invoice_items` · `invoice_counters` · `customers` · `customer_payments` · `pos_shifts` · `cash_movements` · `stock_movements` · `templates` · `invoice_design_templates` · `custom_documents` · `custom_document_items` · `suppliers` · `purchases` · `purchase_items` · `expenses` · `users` · `store_profile` · `app_settings` · `print_settings` · `print_jobs` · `audit_logs` |
+| **مسارات API (`13`)** | `/api/auth` · `/api/products` · `/api/invoices` · `/api/dashboard` · `/api/customers` · `/api/suppliers` · `/api/expenses` · `/api/shifts` · `/api/templates` · `/api/invoice-templates` · `/api/custom-documents` · `/api/print` · `/api/settings` |
+| **التقنيات الأساسية** | `React 19` · `Vite 8` · `TailwindCSS v4` · `React Router 7` · `Recharts` · `lucide-react` · `i18next` · `Node.js LTS` · `Express 4` · `better-sqlite3` · `PDFKit v0.21` · `Electron 42` |
 
----
-
-## 📄 الترخيص (License)
-
-هذا المشروع مفتوح المصدر ومرخص تحت رخصة **MIT License** — تقدر تستعملو وتطورو بحرية كاملة.
+| الفحص الآلي | النتيجة |
+| :--- | :--- |
+| `oxlint` (62 ملفاً) | **0 errors · 0 warnings** (`116ms`) |
+| `vite build` | **نجح في `1.62s`** (Lazy Chunks) |
+| `node --test server/test/customInvoicesAndTemplates.test.js` | **9 / 9 PASS** (`4.49s` · توليد PDF: `3.52s`) |
+| التجاوب (`360px / 768px / 1280px`) | **0 overflow · 0 console errors** |
+| النسخ الاحتياطي والاستعادة | **`JSON v4` كامل + توافق `v3` + `.sqlite`** |
