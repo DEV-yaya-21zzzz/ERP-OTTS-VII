@@ -325,6 +325,73 @@ function initializeDB() {
       created_at     TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
     );
 
+    CREATE TABLE IF NOT EXISTS invoice_design_templates (
+      id             TEXT PRIMARY KEY,
+      base_preset_id TEXT NOT NULL,
+      name           TEXT NOT NULL,
+      category       TEXT NOT NULL DEFAULT 'modern'
+                     CHECK (category IN ('b2b', 'modern', 'devis', 'wholesale', 'thermal')),
+      config_json    TEXT NOT NULL DEFAULT '{}',
+      is_builtin     INTEGER NOT NULL DEFAULT 0,
+      created_at     TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+      updated_at     TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+    );
+
+    CREATE TABLE IF NOT EXISTS custom_documents (
+      id                    TEXT PRIMARY KEY,
+      doc_number            TEXT NOT NULL UNIQUE,
+      doc_kind              TEXT NOT NULL
+                            CHECK (doc_kind IN ('devis', 'wholesale_prep', 'wholesale_client')),
+      status                TEXT NOT NULL DEFAULT 'draft'
+                            CHECK (status IN ('draft', 'approved', 'converted', 'cancelled')),
+      template_id           TEXT NOT NULL DEFAULT '',
+      doc_lang              TEXT NOT NULL DEFAULT 'ar'
+                            CHECK (doc_lang IN ('ar', 'fr', 'bilingual')),
+      show_tax_fields       INTEGER NOT NULL DEFAULT 1,
+      customer_id           TEXT,
+      customer_name         TEXT DEFAULT '',
+      customer_phone        TEXT DEFAULT '',
+      customer_address      TEXT DEFAULT '',
+      supplier_id           TEXT,
+      supplier_name         TEXT DEFAULT '',
+      wholesale_zone        TEXT DEFAULT '',
+      valid_until           TEXT DEFAULT '',
+      expected_budget       REAL NOT NULL DEFAULT 0,
+      subtotal              REAL NOT NULL DEFAULT 0,
+      discount_amount       REAL NOT NULL DEFAULT 0,
+      tax_rate              REAL NOT NULL DEFAULT 0,
+      tax_amount            REAL NOT NULL DEFAULT 0,
+      timbre_amount         REAL NOT NULL DEFAULT 0,
+      delivery_fee          REAL NOT NULL DEFAULT 0,
+      grand_total           REAL NOT NULL DEFAULT 0,
+      payment_method        TEXT NOT NULL DEFAULT 'cash',
+      notes                 TEXT DEFAULT '',
+      display_name          TEXT DEFAULT '',
+      serial_code           TEXT DEFAULT '',
+      integrity_code        TEXT DEFAULT '',
+      converted_invoice_id  TEXT,
+      converted_purchase_id TEXT,
+      created_at            TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+      updated_at            TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+    );
+
+    CREATE TABLE IF NOT EXISTS custom_document_items (
+      id                TEXT PRIMARY KEY,
+      document_id       TEXT NOT NULL REFERENCES custom_documents(id) ON DELETE CASCADE,
+      product_id        TEXT,
+      is_manual         INTEGER NOT NULL DEFAULT 0,
+      item_name         TEXT NOT NULL,
+      unit              TEXT NOT NULL DEFAULT 'قطعة',
+      barcode_or_sku    TEXT DEFAULT '',
+      quantity          REAL NOT NULL DEFAULT 1,
+      unit_price        REAL NOT NULL DEFAULT 0,
+      catalog_price_ref REAL,
+      line_total        REAL NOT NULL DEFAULT 0,
+      checked           INTEGER NOT NULL DEFAULT 0,
+      note              TEXT DEFAULT '',
+      sort_order        INTEGER NOT NULL DEFAULT 0
+    );
+
     CREATE INDEX IF NOT EXISTS idx_relations_parent ON product_relations(parent_product_id);
     CREATE INDEX IF NOT EXISTS idx_invoice_items_invoice ON invoice_items(invoice_id);
     CREATE INDEX IF NOT EXISTS idx_invoice_items_product ON invoice_items(product_id);
@@ -358,6 +425,10 @@ function initializeDB() {
     CREATE INDEX IF NOT EXISTS idx_purchases_supplier ON purchases(supplier_id, created_at);
     CREATE INDEX IF NOT EXISTS idx_purchase_items_purchase ON purchase_items(purchase_id);
     CREATE INDEX IF NOT EXISTS idx_expenses_date ON expenses(expense_date);
+    CREATE INDEX IF NOT EXISTS idx_invoice_design_tpl_cat ON invoice_design_templates(category);
+    CREATE INDEX IF NOT EXISTS idx_custom_docs_kind_created ON custom_documents(doc_kind, created_at);
+    CREATE INDEX IF NOT EXISTS idx_custom_docs_status ON custom_documents(status);
+    CREATE INDEX IF NOT EXISTS idx_custom_doc_items_doc ON custom_document_items(document_id, sort_order);
   `);
 }
 

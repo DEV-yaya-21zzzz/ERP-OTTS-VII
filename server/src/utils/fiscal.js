@@ -70,6 +70,14 @@ const DEFAULT_APP_SETTINGS = {
   autoBackupCount: 7,
   invoicesFolder: '',
   invoicesFolderConfigured: false,
+  defaultInvoiceTemplates: {
+    daily: 'modern-apple-gallery',
+    pos: 'thermal-classic-80',
+    devis: 'devis-proforma-sky',
+    wholesale_prep: 'wholesale-prep-checklist',
+    wholesale_client: 'wholesale-b2b-orange',
+    customer_invoice: 'dz-dgi-classic-blue',
+  },
 };
 
 function sanitizeAppSettings(raw = {}, current = DEFAULT_APP_SETTINGS) {
@@ -117,6 +125,16 @@ function sanitizeAppSettings(raw = {}, current = DEFAULT_APP_SETTINGS) {
     ? !!merged.invoicesFolderConfigured
     : Boolean(rawInvoicesFolder);
 
+  const rawTplDefaults =
+    merged.defaultInvoiceTemplates && typeof merged.defaultInvoiceTemplates === 'object'
+      ? merged.defaultInvoiceTemplates
+      : {};
+  const defaultInvoiceTemplates = {};
+  for (const [k, fallbackId] of Object.entries(DEFAULT_APP_SETTINGS.defaultInvoiceTemplates)) {
+    const val = typeof rawTplDefaults[k] === 'string' ? rawTplDefaults[k].trim().slice(0, 80) : '';
+    defaultInvoiceTemplates[k] = val && /^[A-Za-z0-9_-]+$/.test(val) ? val : fallbackId;
+  }
+
   return {
     theme,
     palette,
@@ -148,6 +166,7 @@ function sanitizeAppSettings(raw = {}, current = DEFAULT_APP_SETTINGS) {
     autoBackupCount,
     invoicesFolder: rawInvoicesFolder,
     invoicesFolderConfigured,
+    defaultInvoiceTemplates,
   };
 }
 

@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   AlertTriangle,
-  Boxes,
   CheckCircle2,
   ChevronUp,
   FileText,
@@ -15,15 +14,14 @@ import {
   X,
 } from 'lucide-react';
 import { api } from '../lib/api';
-import { currency, number } from '../lib/format';
 import { useSettings } from '../context/SettingsContext';
-import { useAuth } from '../context/AuthContext';
 import {
   middleEllipsis,
   openPathInExplorer,
   pickInvoicesDirectory,
   resolveDefaultInvoicesPath,
 } from '../lib/invoicesFolder';
+import InvoiceTemplateRenderer from './invoices/InvoiceTemplateRenderer';
 import './PrintInvoiceModal.css';
 
 const PRINT_PREFS_KEY = 'erp-otts:print-modal-prefs-v2';
@@ -132,343 +130,41 @@ async function renderHtmlViaBrowserCanvasFallback(htmlString, widthPx, heightPx)
   }
 }
 
-function InvoiceDoc({ invoice, items, size, marginsPx, contentScale }) {
-  const { settings } = useSettings();
-  const { store } = useAuth();
-  const storeName = settings.storeName || store?.store_name || 'ERP-OTTS';
-  const storeLogo = settings.storeLogo || store?.store_logo || '';
-  const storePhone = settings.phone || store?.phone || '';
-  const fullAddress = [
-    settings.address || store?.address,
-    settings.commune || store?.commune,
-    settings.wilaya || store?.wilaya,
-  ]
-    .filter(Boolean)
-    .join('، ');
-  const taxId = settings.taxId || store?.tax_id || '';
-  const rc = settings.rc || store?.rc || '';
-  const nis = settings.nis || store?.nis || '';
-  const ai = settings.ai || store?.ai || '';
-  const email = settings.email || store?.email || '';
-  const website = settings.website || store?.website || '';
-  const legalForm = settings.legalForm || store?.legal_form || '';
-  const capitalSocial = settings.capitalSocial || store?.capital_social || '';
-  const receiptFooter = settings.receiptFooter || store?.receipt_footer || '';
-
-  const spec = PAPER_SPECS[size] || PAPER_SPECS.thermal_80;
-  const thermal = spec.thermal;
-  const isCompact = !thermal && size === 'a6';
-  const isReturn = invoice.doc_type === 'return';
-  const hasCustomerBlock = !!(invoice.customer_name || invoice.shipping_address);
-  const deliveryFee = Number(invoice.delivery_fee) || 0;
-  const goodsTotal = Number(invoice.total_sell_amount) || 0;
-  const taxAmount = Number(invoice.tax_amount) || 0;
-  const taxRate = Number(invoice.tax_rate) || 0;
-  const timbreAmount = Number(invoice.timbre_amount) || 0;
-  const creditAmount = Number(invoice.credit_amount) || 0;
-  const discount = Number(invoice.discount_amount) || 0;
-  const paymentLabel =
-    {
-      cash: 'نقداً',
-      card: 'بطاقة بنكية',
-      baridimob: 'بريدي موب',
-      cheque: 'شيك',
-      credit: 'آجل (كارني)',
-    }[invoice.payment_method] || 'نقداً';
-
-  const brandLogos = [...new Set(items.map((it) => it.brand_logo).filter(Boolean))];
-  const singleBrandLogo = brandLogos.length === 1 ? brandLogos[0] : null;
-  const singleBrandName = singleBrandLogo
-    ? items.find((it) => it.brand_logo === singleBrandLogo)?.brand_name || null
-    : null;
-  const mixedBrands = items.length > 0 && brandLogos.length > 1;
-
-  const displayTitle = invoice.display_name || invoice.invoice_number;
-
-  return (
-    <div
-      dir="rtl"
-      className="w-full text-slate-900"
-      style={{
-        paddingTop: `${marginsPx.top}px`,
-        paddingRight: `${marginsPx.right}px`,
-        paddingBottom: `${marginsPx.bottom}px`,
-        paddingLeft: `${marginsPx.left}px`,
-        transform: contentScale !== 1 ? `scale(${contentScale})` : undefined,
-        transformOrigin: 'top center',
-      }}
-    >
-      <div
-        className={`flex items-start justify-between border-slate-900 ${
-          thermal ? 'border-b pb-2' : 'border-b-2 pb-4'
-        }`}
-      >
-        <div className={thermal ? 'text-[10px]' : isCompact ? 'text-[10px]' : 'text-xs'}>
-          {storeLogo ? (
-            <img
-              src={storeLogo}
-              alt={storeName}
-              className={`mb-1 object-contain ${thermal ? 'h-8 w-8' : isCompact ? 'h-9 w-9' : 'h-12 w-12'}`}
-            />
-          ) : (
-            <p
-              className={`flex items-center gap-2 font-black ${
-                thermal ? 'text-sm' : isCompact ? 'text-base' : 'text-2xl'
-              }`}
-            >
-              <Boxes className={thermal ? 'h-4 w-4' : 'h-5 w-5'} strokeWidth={1.75} />
-              {storeName}
-            </p>
-          )}
-          {!thermal && legalForm && (
-            <p className="text-[11px] text-slate-500">
-              {legalForm}{capitalSocial ? ` · رأس المال: ${capitalSocial}` : ''}
-            </p>
-          )}
-          {fullAddress && (
-            <p className="text-[11px] text-slate-500">{fullAddress}</p>
-          )}
-          {storePhone && <p className="num-tabular text-[11px] text-slate-500">الهاتف: {storePhone}</p>}
-          {!thermal && email && <p className="text-[11px] text-slate-500">{email}</p>}
-          {!thermal && website && <p className="text-[11px] text-slate-500">{website}</p>}
-          {!thermal && rc && <p className="num-tabular text-[11px] text-slate-500">RC: {rc}</p>}
-          {!thermal && taxId && <p className="num-tabular text-[11px] text-slate-500">NIF: {taxId}</p>}
-          {!thermal && nis && <p className="num-tabular text-[11px] text-slate-500">NIS: {nis}</p>}
-          {!thermal && ai && <p className="num-tabular text-[11px] text-slate-500">AI: {ai}</p>}
-        </div>
-
-        {singleBrandLogo && (
-          <div className={`flex flex-col items-center ${thermal ? 'px-1.5' : 'px-3'}`}>
-            <img
-              src={singleBrandLogo}
-              alt={singleBrandName || 'العلامة التجارية'}
-              className={`object-contain ${thermal ? 'h-8 w-8' : isCompact ? 'h-10 w-10' : 'h-14 w-14'}`}
-            />
-            {singleBrandName && (
-              <p
-                className={`mt-0.5 max-w-[90px] truncate text-center font-bold ${
-                  thermal ? 'text-[9px]' : 'mt-1 max-w-[120px] text-xs'
-                }`}
-              >
-                {singleBrandName}
-              </p>
-            )}
-          </div>
-        )}
-
-        <div className={`text-end ${thermal ? 'text-[10px]' : isCompact ? 'text-xs' : 'text-sm'}`}>
-          <p className={`font-bold ${thermal ? 'text-xs' : isCompact ? 'text-sm' : 'text-lg'}`}>
-            {displayTitle}
-          </p>
-          <p className="num-tabular text-slate-500">{invoice.created_at}</p>
-          <span
-            className={`mt-1 inline-block rounded border border-slate-400 font-bold ${
-              thermal ? 'px-1.5 py-0.5 text-[9px]' : 'px-2 py-0.5 text-xs'
-            }`}
-          >
-            {isReturn
-              ? 'إشعار مرتجع'
-              : invoice.shipping_address
-                ? 'طلبية توصيل'
-                : creditAmount > 0
-                  ? 'بيع بالآجل'
-                  : 'وصل بيع'}
-          </span>
-        </div>
-      </div>
-
-      {hasCustomerBlock && (
-        <div
-          className={`grid grid-cols-2 border border-slate-300 ${
-            thermal ? 'mt-2 gap-1.5 p-1.5 text-[10px]' : isCompact ? 'mt-2 gap-2 p-2 text-xs' : 'mt-4 gap-4 p-3 text-sm'
-          }`}
-        >
-          <div>
-            <p className={`font-bold text-slate-500 ${thermal ? 'text-[9px]' : 'text-xs'}`}>
-              الزبون
-            </p>
-            <p className={`font-bold ${thermal ? 'mt-0.5' : 'mt-1'}`}>{invoice.customer_name}</p>
-            {invoice.customer_phone && (
-              <p className="num-tabular text-slate-600">{invoice.customer_phone}</p>
-            )}
-            {invoice.shipping_address && (
-              <p className="mt-0.5 text-slate-600">إلى: {invoice.shipping_address}</p>
-            )}
-          </div>
-          {(invoice.delivery_company || invoice.tracking_number || deliveryFee > 0) && (
-            <div>
-              <p className={`font-bold text-slate-500 ${thermal ? 'text-[9px]' : 'text-xs'}`}>
-                الشحن والتوصيل
-              </p>
-              {invoice.delivery_company && (
-                <p className={`font-bold ${thermal ? 'mt-0.5' : 'mt-1'}`}>{invoice.delivery_company}</p>
-              )}
-              {invoice.tracking_number && (
-                <p className="num-tabular font-mono text-xs text-slate-600">
-                  التتبع: {invoice.tracking_number}
-                </p>
-              )}
-              {deliveryFee > 0 && (
-                <p className="num-tabular mt-0.5 text-slate-600">
-                  التوصيل: {currency(deliveryFee)}
-                </p>
-              )}
-            </div>
-          )}
-        </div>
-      )}
-
-      <table className={`w-full ${thermal || isCompact ? 'mt-2 text-[10px]' : 'mt-4 text-sm'}`}>
-        <thead>
-          <tr
-            className={`border-b border-slate-300 text-start text-slate-500 ${
-              thermal || isCompact ? 'text-[9px]' : 'text-xs'
-            }`}
-          >
-            <th className={thermal ? 'py-0.5 font-bold' : 'py-2 font-semibold'}>#</th>
-            <th className={thermal ? 'py-0.5 font-bold' : 'py-2 font-semibold'}>الصنف</th>
-            <th className={`text-end ${thermal ? 'py-0.5 font-bold' : 'py-2 font-semibold'}`}>الكمية</th>
-            <th className={`text-end ${thermal ? 'py-0.5 font-bold' : 'py-2 font-semibold'}`}>
-              {thermal || isCompact ? 'السعر' : 'سعر الوحدة'}
-            </th>
-            <th className={`text-end ${thermal ? 'py-0.5 font-bold' : 'py-2 font-semibold'}`}>المجموع</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-slate-200">
-          {items.map((it, i) => (
-            <tr key={it.id || i}>
-              <td className={`num-tabular ${thermal ? 'py-0.5' : 'py-2'}`}>{i + 1}</td>
-              <td className={`font-medium ${thermal ? 'py-0.5' : 'py-2'}`}>
-                <div className={`flex items-center ${thermal ? 'gap-1.5' : 'gap-2.5'}`}>
-                  {mixedBrands && it.brand_logo && (
-                    <img
-                      src={it.brand_logo}
-                      alt={it.brand_name || 'ماركة'}
-                      className={`shrink-0 object-contain ${thermal ? 'h-5 w-5' : 'h-8 w-8'}`}
-                    />
-                  )}
-                  <div className="min-w-0">
-                    <p className="truncate">{it.product_name || 'عنصر محذوف'}</p>
-                    {mixedBrands && it.brand_name && (
-                      <p className={`font-semibold text-slate-500 ${thermal ? 'text-[8px]' : 'text-xs'}`}>
-                        {it.brand_name}
-                      </p>
-                    )}
-                  </div>
-                </div>
-              </td>
-              <td className={`num-tabular text-end ${thermal ? 'py-0.5' : 'py-2'}`}>{number(it.quantity)}</td>
-              <td className={`num-tabular text-end ${thermal ? 'py-0.5' : 'py-2'}`}>
-                {currency(it.unit_sell_price)}
-              </td>
-              <td className={`num-tabular text-end font-semibold ${thermal ? 'py-0.5' : 'py-2'}`}>
-                {currency(it.unit_sell_price * it.quantity)}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-
-      <div className={`flex justify-end ${thermal || isCompact ? 'mt-2' : 'mt-4'}`}>
-        <div className={thermal ? 'w-44 space-y-0.5 text-[10px]' : isCompact ? 'w-48 space-y-0.5 text-xs' : 'w-64 space-y-1 text-sm'}>
-          <div className="flex justify-between">
-            <span className="text-slate-600">مجموع السلع</span>
-            <span className="num-tabular">{currency(goodsTotal)}</span>
-          </div>
-          {discount > 0 && (
-            <div className="flex justify-between text-emerald-700">
-              <span>التخفيض</span>
-              <span className="num-tabular">−{currency(discount)}</span>
-            </div>
-          )}
-          {taxAmount > 0 && (
-            <div className="flex justify-between text-slate-600">
-              <span className="num-tabular">TVA ({taxRate}%)</span>
-              <span className="num-tabular">{currency(taxAmount)}</span>
-            </div>
-          )}
-          {timbreAmount > 0 && (
-            <div className="flex justify-between text-slate-600">
-              <span>الطابع الجبائي</span>
-              <span className="num-tabular">{currency(timbreAmount)}</span>
-            </div>
-          )}
-          {deliveryFee > 0 && (
-            <div className="flex justify-between">
-              <span className="text-slate-600">رسوم التوصيل</span>
-              <span className="num-tabular">{currency(deliveryFee)}</span>
-            </div>
-          )}
-          <div
-            className={`flex justify-between border-t border-slate-900 ${
-              thermal ? 'pt-1' : 'border-t-2 pt-2'
-            }`}
-          >
-            <span className="font-bold">الإجمالي النهائي</span>
-            <span className={`num-tabular font-black ${thermal ? 'text-sm' : isCompact ? 'text-base' : 'text-lg'}`}>
-              {currency(goodsTotal + taxAmount + timbreAmount + deliveryFee)}
-            </span>
-          </div>
-          {creditAmount > 0 && (
-            <div className="flex justify-between text-xs font-bold text-rose-700">
-              <span>مسجّل كدين (آجل)</span>
-              <span className="num-tabular">{currency(creditAmount)}</span>
-            </div>
-          )}
-          {!thermal && (
-            <>
-              <div className="mt-1 flex justify-between border-t border-slate-200 pt-1 text-xs text-slate-600">
-                <span>الدفع</span>
-                <span className="font-semibold">{paymentLabel}</span>
-              </div>
-              {invoice.amount_received != null && (
-                <div className="flex justify-between text-xs text-slate-600">
-                  <span>المبلغ المستلم</span>
-                  <span className="num-tabular">{currency(invoice.amount_received)}</span>
-                </div>
-              )}
-              {invoice.change_due != null && invoice.change_due > 0 && (
-                <div className="flex justify-between text-xs text-slate-600">
-                  <span>الباقي</span>
-                  <span className="num-tabular">{currency(invoice.change_due)}</span>
-                </div>
-              )}
-            </>
-          )}
-        </div>
-      </div>
-
-      <div
-        className={`border-t border-slate-200 text-center text-slate-500 ${
-          thermal ? 'mt-4 pt-1.5 text-[9px]' : 'mt-6 pt-3 text-xs'
-        }`}
-      >
-        <p>{receiptFooter ? `${receiptFooter} — ${storeName}` : `شكراً لزيارتكم — ${storeName}`}</p>
-        <p className="num-tabular mt-1 font-mono text-[8px] leading-tight text-slate-400" dir="ltr">
-          Ref: {invoice.invoice_number}
-          {invoice.serial_code ? ` · SN: ${invoice.serial_code}` : ''}
-          {invoice.integrity_code ? ` · HMAC: ${invoice.integrity_code}` : ''}
-        </p>
-      </div>
-    </div>
-  );
-}
-
-export default function PrintInvoiceModal({ invoices, title, reportLabel = '', onClose }) {
+export default function PrintInvoiceModal({
+  invoices = [],
+  customDoc = null,
+  initialTemplateId = '',
+  initialDocLang = '',
+  title,
+  reportLabel = '',
+  onClose,
+}) {
   const { settings, persist } = useSettings();
   const { t } = useTranslation();
 
+  const isCustom = Boolean(customDoc);
   const initialPrefs = useMemo(() => loadLocalPrefs(), []);
-  const [hydratedInvoices, setHydratedInvoices] = useState(invoices || []);
+  const [hydratedInvoices, setHydratedInvoices] = useState(() =>
+    customDoc ? [customDoc] : (invoices || [])
+  );
   const [loadingDocs, setLoadingDocs] = useState(() =>
-    (invoices || []).some((inv) => !Array.isArray(inv.items))
+    customDoc ? !Array.isArray(customDoc.items) : (invoices || []).some((inv) => !Array.isArray(inv.items))
   );
   const [showSkeleton, setShowSkeleton] = useState(false);
 
+  const [templatesData, setTemplatesData] = useState({ presets: [], custom: [], defaults: {} });
+  const [selectedTemplateId, setSelectedTemplateId] = useState(
+    initialTemplateId || customDoc?.template_id || ''
+  );
+  const [docLang, setDocLang] = useState(
+    initialDocLang || customDoc?.doc_lang || settings.invoiceDocLang || 'ar'
+  );
   const [printers, setPrinters] = useState([]);
   const [selectedPrinter, setSelectedPrinter] = useState(initialPrefs.printerName ?? '');
   const [loadingPrinters, setLoadingPrinters] = useState(false);
-  const [paperSize, setPaperSize] = useState(() => normalizePaperSize(initialPrefs.paperSize));
+  const [paperSize, setPaperSize] = useState(() =>
+    customDoc ? 'a4' : normalizePaperSize(initialPrefs.paperSize)
+  );
   const [orientation, setOrientation] = useState(
     initialPrefs.orientation === 'landscape' ? 'landscape' : 'portrait'
   );
@@ -497,7 +193,7 @@ export default function PrintInvoiceModal({ invoices, title, reportLabel = '', o
   const [pendingOutsideFolder, setPendingOutsideFolder] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
   const [busyAction, setBusyAction] = useState(''); // '' | 'print' | 'pdf' | 'png'
-  const [statusFeedback, setStatusFeedback] = useState(null); // { type: 'success'|'warning'|'error', text, filePath?, showFolder? }
+  const [statusFeedback, setStatusFeedback] = useState(null);
 
   const stageRef = useRef(null);
   const paperContentRef = useRef(null);
@@ -505,10 +201,48 @@ export default function PrintInvoiceModal({ invoices, title, reportLabel = '', o
   const [stageSize, setStageSize] = useState({ width: 580, height: 640 });
   const [measuredThermalHeight, setMeasuredThermalHeight] = useState(520);
 
+  const allTemplates = useMemo(
+    () => [...(templatesData.custom || []), ...(templatesData.presets || [])],
+    [templatesData]
+  );
+
+  const activeDocDefaultKey = useMemo(() => {
+    if (paperSize === 'thermal_80' || paperSize === 'thermal_58') return 'pos';
+    if (customDoc) return customDoc.doc_kind || 'devis';
+    const first = hydratedInvoices[0];
+    if (first?.invoice_type === 'wholesale_invoice') return 'wholesale_client';
+    if (first?.invoice_type === 'customer_invoice') return 'customer_invoice';
+    return 'daily';
+  }, [customDoc, hydratedInvoices, paperSize]);
+
+  const effectiveTemplateId =
+    selectedTemplateId ||
+    templatesData.defaults?.[activeDocDefaultKey] ||
+    settings.defaultInvoiceTemplates?.[activeDocDefaultKey] ||
+    'modern-apple-gallery';
+
+  const activeTemplate = useMemo(
+    () => allTemplates.find((tpl) => tpl.id === effectiveTemplateId) || allTemplates[0] || null,
+    [allTemplates, effectiveTemplateId]
+  );
+
   const spec = PAPER_SPECS[paperSize] || PAPER_SPECS.thermal_80;
   const isThermal = spec.thermal;
   const invoiceIds = useMemo(() => hydratedInvoices.map((inv) => inv.id), [hydratedInvoices]);
   const appDir = settings.language === 'fr' || settings.language === 'en' ? 'ltr' : 'rtl';
+
+  useEffect(() => {
+    let active = true;
+    api.invoiceTemplates
+      .list()
+      .then((res) => {
+        if (active && res) setTemplatesData(res);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Delay skeleton indicator by 200ms as specified in Part A section 5
   useEffect(() => {
@@ -520,9 +254,35 @@ export default function PrintInvoiceModal({ invoices, title, reportLabel = '', o
     return () => clearTimeout(timer);
   }, [loadingDocs]);
 
-  // Hydrate invoice line items when caller passed summary records without items
+  // Hydrate invoice or custom document line items when missing
   useEffect(() => {
     let active = true;
+    if (customDoc) {
+      if (Array.isArray(customDoc.items)) {
+        setHydratedInvoices([customDoc]);
+        setLoadingDocs(false);
+        return;
+      }
+      setLoadingDocs(true);
+      api.customDocuments
+        .get(customDoc.id)
+        .then((full) => {
+          if (active) {
+            setHydratedInvoices([full]);
+            setLoadingDocs(false);
+          }
+        })
+        .catch(() => {
+          if (active) {
+            setHydratedInvoices([{ ...customDoc, items: [] }]);
+            setLoadingDocs(false);
+          }
+        });
+      return () => {
+        active = false;
+      };
+    }
+
     const list = invoices || [];
     const missingItems = list.some((inv) => !Array.isArray(inv.items));
     if (!missingItems) {
@@ -546,7 +306,7 @@ export default function PrintInvoiceModal({ invoices, title, reportLabel = '', o
     return () => {
       active = false;
     };
-  }, [invoices]);
+  }, [customDoc, invoices]);
 
   // Persist local print preferences
   useEffect(() => {
@@ -599,16 +359,22 @@ export default function PrintInvoiceModal({ invoices, title, reportLabel = '', o
     fetchPrinters();
   }, [fetchPrinters]);
 
-  // Sync expected save folder + filename preview whenever folder, invoiceIds, or reportLabel changes
+  // Sync expected save folder + filename preview whenever folder, doc id, or reportLabel changes
   useEffect(() => {
     let active = true;
-    api.print
-      .previewSavePath({
-        ids: invoiceIds,
-        ext: '.pdf',
-        reportLabel: reportLabel || title,
-        folder: settings.invoicesFolder || '',
-      })
+    const req = isCustom
+      ? api.print.previewCustomSavePath({
+          id: customDoc.id,
+          ext: '.pdf',
+          folder: settings.invoicesFolder || '',
+        })
+      : api.print.previewSavePath({
+          ids: invoiceIds,
+          ext: '.pdf',
+          reportLabel: reportLabel || title,
+          folder: settings.invoicesFolder || '',
+        });
+    req
       .then((res) => {
         if (active) setSavePreview(res);
       })
@@ -618,7 +384,7 @@ export default function PrintInvoiceModal({ invoices, title, reportLabel = '', o
     return () => {
       active = false;
     };
-  }, [invoiceIds, reportLabel, settings.invoicesFolder, title]);
+  }, [customDoc?.id, invoiceIds, isCustom, reportLabel, settings.invoicesFolder, title]);
 
   // Observe preview stage container to scale paper cleanly with zero crop/overflow
   useEffect(() => {
@@ -721,17 +487,31 @@ export default function PrintInvoiceModal({ invoices, title, reportLabel = '', o
     setMenuOpen(false);
     setStatusFeedback(null);
     try {
-      const job = await api.print.printInvoices({
-        invoiceIds,
-        paperSize,
-        printerName: selectedPrinter || undefined,
-        copies,
-        orientation: effectiveOrientation,
-        margins: marginsPayload,
-        scale: scalePayload,
-        lang: settings.invoiceDocLang || 'ar',
-        title: title || undefined,
-      });
+      const job = isCustom
+        ? await api.print.printCustomDocument({
+            documentId: customDoc.id,
+            paperSize,
+            printerName: selectedPrinter || undefined,
+            copies,
+            orientation: effectiveOrientation,
+            margins: marginsPayload,
+            scale: scalePayload,
+            lang: docLang,
+            templateId: effectiveTemplateId,
+            title: title || undefined,
+          })
+        : await api.print.printInvoices({
+            invoiceIds,
+            paperSize,
+            printerName: selectedPrinter || undefined,
+            copies,
+            orientation: effectiveOrientation,
+            margins: marginsPayload,
+            scale: scalePayload,
+            lang: docLang,
+            templateId: effectiveTemplateId,
+            title: title || undefined,
+          });
       setStatusFeedback({
         type: 'success',
         text: `${job.engine} (${job.printer_target})`,
@@ -747,13 +527,16 @@ export default function PrintInvoiceModal({ invoices, title, reportLabel = '', o
   }, [
     busyAction,
     copies,
+    customDoc?.id,
+    docLang,
     effectiveOrientation,
+    effectiveTemplateId,
     invoiceIds,
+    isCustom,
     marginsPayload,
     paperSize,
     scalePayload,
     selectedPrinter,
-    settings.invoiceDocLang,
     title,
   ]);
 
@@ -763,17 +546,30 @@ export default function PrintInvoiceModal({ invoices, title, reportLabel = '', o
     setMenuOpen(false);
     setStatusFeedback(null);
     try {
-      const res = await api.print.exportDocument({
-        invoiceIds,
-        format: 'pdf',
-        paperSize,
-        lang: settings.invoiceDocLang || 'ar',
-        orientation: effectiveOrientation,
-        margins: marginsPayload,
-        scale: scalePayload,
-        reportLabel: reportLabel || title || '',
-        folderOverride: settings.invoicesFolder || '',
-      });
+      const res = isCustom
+        ? await api.print.exportCustomDocument({
+            documentId: customDoc.id,
+            format: 'pdf',
+            paperSize,
+            lang: docLang,
+            orientation: effectiveOrientation,
+            margins: marginsPayload,
+            scale: scalePayload,
+            templateId: effectiveTemplateId,
+            folderOverride: settings.invoicesFolder || '',
+          })
+        : await api.print.exportDocument({
+            invoiceIds,
+            format: 'pdf',
+            paperSize,
+            lang: docLang,
+            orientation: effectiveOrientation,
+            margins: marginsPayload,
+            scale: scalePayload,
+            templateId: effectiveTemplateId,
+            reportLabel: reportLabel || title || '',
+            folderOverride: settings.invoicesFolder || '',
+          });
       setStatusFeedback({
         type: res.usedFallback ? 'warning' : 'success',
         text: res.usedFallback
@@ -794,14 +590,17 @@ export default function PrintInvoiceModal({ invoices, title, reportLabel = '', o
     }
   }, [
     busyAction,
+    customDoc?.id,
+    docLang,
     effectiveOrientation,
+    effectiveTemplateId,
     invoiceIds,
+    isCustom,
     marginsPayload,
     paperSize,
     reportLabel,
     savePreview?.targetDir,
     scalePayload,
-    settings.invoiceDocLang,
     settings.invoicesFolder,
     t,
     title,
@@ -817,7 +616,7 @@ export default function PrintInvoiceModal({ invoices, title, reportLabel = '', o
       const html = buildStandalonePaperHtml({
         innerHtml: paperContentRef.current.innerHTML,
         widthPx: paperW,
-        dir: 'rtl',
+        dir: docLang === 'fr' ? 'ltr' : 'rtl',
         docStyles,
       });
 
@@ -834,14 +633,24 @@ export default function PrintInvoiceModal({ invoices, title, reportLabel = '', o
         pngBase64 = await renderHtmlViaBrowserCanvasFallback(html, paperW, paperH);
       }
 
-      const res = await api.print.exportDocument({
-        invoiceIds,
-        format: 'png',
-        pngBase64,
-        paperSize,
-        reportLabel: reportLabel || title || '',
-        folderOverride: settings.invoicesFolder || '',
-      });
+      const res = isCustom
+        ? await api.print.exportCustomDocument({
+            documentId: customDoc.id,
+            format: 'png',
+            pngBase64,
+            paperSize,
+            templateId: effectiveTemplateId,
+            folderOverride: settings.invoicesFolder || '',
+          })
+        : await api.print.exportDocument({
+            invoiceIds,
+            format: 'png',
+            pngBase64,
+            paperSize,
+            templateId: effectiveTemplateId,
+            reportLabel: reportLabel || title || '',
+            folderOverride: settings.invoicesFolder || '',
+          });
 
       setStatusFeedback({
         type: res.usedFallback ? 'warning' : 'success',
@@ -863,7 +672,11 @@ export default function PrintInvoiceModal({ invoices, title, reportLabel = '', o
     }
   }, [
     busyAction,
+    customDoc?.id,
+    docLang,
+    effectiveTemplateId,
     invoiceIds,
+    isCustom,
     isThermal,
     paperH,
     paperSize,
@@ -988,10 +801,12 @@ export default function PrintInvoiceModal({ invoices, title, reportLabel = '', o
                           key={inv.id}
                           className="border-b border-dashed border-slate-300 last:border-0"
                         >
-                          <InvoiceDoc
+                          <InvoiceTemplateRenderer
                             invoice={inv}
                             items={inv.items || []}
+                            template={activeTemplate}
                             size={paperSize}
+                            lang={docLang}
                             marginsPx={marginsPx}
                             contentScale={contentScaleFactor}
                           />
@@ -1005,7 +820,7 @@ export default function PrintInvoiceModal({ invoices, title, reportLabel = '', o
           </div>
         </section>
 
-        {/* RIGHT PANE: HEADER + SCROLLABLE 6 ROWS + STICKY FOOTER */}
+        {/* RIGHT PANE: HEADER + SCROLLABLE OPTIONS + STICKY FOOTER */}
         <aside className="pim-options-pane" dir={appDir}>
           <header className="pim-header">
             <h2 className="pim-header-title">{t('settings.printer.dialog.options')}</h2>
@@ -1021,6 +836,47 @@ export default function PrintInvoiceModal({ invoices, title, reportLabel = '', o
           </header>
 
           <div className="pim-options-list">
+            {/* Row 0: Template & Document Language */}
+            <div className="pim-row">
+              <label htmlFor="pim-template" className="pim-label">
+                قالب الفاتورة
+              </label>
+              <select
+                id="pim-template"
+                value={effectiveTemplateId}
+                disabled={!!busyAction || allTemplates.length === 0}
+                onChange={(e) => setSelectedTemplateId(e.target.value)}
+                className="pim-control"
+              >
+                {allTemplates.length === 0 ? (
+                  <option value={effectiveTemplateId}>جاري تحميل القوالب…</option>
+                ) : (
+                  allTemplates.map((tpl) => (
+                    <option key={tpl.id} value={tpl.id}>
+                      {tpl.nameAr || tpl.name}
+                    </option>
+                  ))
+                )}
+              </select>
+            </div>
+
+            <div className="pim-row">
+              <label htmlFor="pim-doc-lang" className="pim-label">
+                لغة الوثيقة
+              </label>
+              <select
+                id="pim-doc-lang"
+                value={docLang}
+                disabled={!!busyAction}
+                onChange={(e) => setDocLang(e.target.value)}
+                className="pim-control"
+              >
+                <option value="ar">العربية (RTL)</option>
+                <option value="fr">الفرنسية (B2B)</option>
+                <option value="bilingual">ثنائي اللغة (AR / FR)</option>
+              </select>
+            </div>
+
             {/* Row 1: Printer + Refresh */}
             <div className="pim-row">
               <label htmlFor="pim-printer" className="pim-label">

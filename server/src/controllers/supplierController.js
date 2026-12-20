@@ -133,7 +133,7 @@ exports.listPurchases = (req, res) => {
   res.json(rows);
 };
 
-exports.createPurchase = (req, res) => {
+function createPurchaseInTx(payload = {}) {
   const {
     supplier_id = null,
     supplier_name = '',
@@ -142,16 +142,16 @@ exports.createPurchase = (req, res) => {
     paid_amount = null,
     payment_method = 'cash',
     notes = '',
-  } = req.body || {};
+  } = payload || {};
 
   if (!Array.isArray(items) || items.length === 0) {
-    return res.status(400).json({ error: 'أضف منتجاً واحداً على الأقل لفاتورة الشراء' });
+    throw new Error('أضف منتجاً واحداً على الأقل لفاتورة الشراء');
   }
 
   const supRow = supplier_id ? db.prepare('SELECT * FROM suppliers WHERE id = ?').get(supplier_id) : null;
-  if (supplier_id && !supRow) return res.status(404).json({ error: 'المورد غير موجود' });
+  if (supplier_id && !supRow) throw new Error('المورد غير موجود');
 
-  const run = db.transaction(() => {
+  const exec = () => {
     const getProd = db.prepare('SELECT * FROM products WHERE id = ?');
     const incStock = db.prepare(
       `UPDATE products
@@ -231,12 +231,18 @@ exports.createPurchase = (req, res) => {
     }
 
     return db.prepare('SELECT * FROM purchases WHERE id = ?').get(purchaseId);
-  });
+  };
 
+  return db.inTransaction ? exec() : db.transaction(exec)();
+}
+
+exports.createPurchaseInTx = createPurchaseInTx;
+
+exports.createPurchase = (req, res) => {
   try {
-    res.status(201).json(run());
+    res.status(201).json(createPurchaseInTx(req.body || {}));
   } catch (err) {
-    res.status(400).json({ error: err.message });
+    res.status(err.message === 'المورد غير موجود' ? 404 : 400).json({ error: err.message });
   }
 };
 

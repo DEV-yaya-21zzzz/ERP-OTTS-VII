@@ -306,8 +306,24 @@ function renameCustomerFolder(db, customerId, oldFolderName, newName) {
 }
 
 function resolveTypeNameAndKey({ invoiceType = 'quick_pos', docType = 'sale', hasCustomer = false, customTypeName = '' }) {
+  if (invoiceType === 'devis') {
+    return { normalizedType: 'devis', typeLabel: customTypeName || 'Devis', typeFolder: 'Devis' };
+  }
+  if (invoiceType === 'wholesale_prep') {
+    return { normalizedType: 'wholesale_prep', typeLabel: customTypeName || 'Wholesale Prep', typeFolder: 'Wholesale' };
+  }
+  if (invoiceType === 'wholesale_client' || invoiceType === 'wholesale_invoice') {
+    return {
+      normalizedType: invoiceType,
+      typeLabel: customTypeName || 'Wholesale',
+      typeFolder: 'Wholesale',
+    };
+  }
   if (invoiceType === 'customer_invoice' && hasCustomer) {
     return { normalizedType: 'customer_invoice', typeLabel: 'Customer Invoice', typeFolder: 'Customers' };
+  }
+  if (invoiceType === 'customer_invoice') {
+    return { normalizedType: 'customer_invoice', typeLabel: customTypeName || 'Customer Invoice', typeFolder: 'Customers' };
   }
   if (docType === 'return' && invoiceType !== 'quick_pos') {
     return {
@@ -440,7 +456,9 @@ function resolveInvoiceSaveTarget(db, invoices, { ext = '.pdf', reportLabel = ''
     }
 
     stem = inv.display_name || inv.invoice_number || 'Invoice';
-    if (inv.customer_id) {
+    if (inv.invoice_type === 'wholesale_invoice') {
+      subfolder = 'Wholesale';
+    } else if (inv.customer_id) {
       const cust = db.prepare('SELECT id, name, folder_name FROM customers WHERE id = ?').get(inv.customer_id);
       if (cust) {
         const ensured = ensureCustomerFolder(db, cust, configured);
@@ -507,7 +525,9 @@ function previewInvoiceSaveTarget(db, invoices, { ext = '.pdf', reportLabel = ''
     const inv = Array.isArray(invoices) ? invoices[0] : invoices;
     if (inv) {
       stem = inv.display_name || inv.invoice_number || 'Invoice';
-      if (inv.customer_id) {
+      if (inv.invoice_type === 'wholesale_invoice') {
+        subfolder = 'Wholesale';
+      } else if (inv.customer_id) {
         const cust = db.prepare('SELECT id, name, folder_name FROM customers WHERE id = ?').get(inv.customer_id);
         const custFolder = cust?.folder_name
           ? sanitizeWindowsSegment(cust.folder_name, 'Customer', 85)
@@ -537,6 +557,119 @@ function previewInvoiceSaveTarget(db, invoices, { ext = '.pdf', reportLabel = ''
     fileName,
     filePath,
     outsideProfile: isOutsideUserProfile(rootPath),
+    exists: fs.existsSync(filePath),
+  };
+}
+
+function allocateCustomDocumentIdentity(db, dataDir, options = {}) {
+  const {
+    id,
+    docNumber,
+    docKind = 'devis',
+    grandTotal = 0,
+    customerId = null,
+    createdAt = '',
+  } = options;
+
+  return runInImmediateTransaction(db, () => {
+    const { normalizedType, typeLabel } = resolveTypeNameAndKey({
+      invoiceType: docKind,
+      docType: docKind,
+      hasCustomer: Boolean(customerId),
+    });
+    const counterKey = `custom:${normalizedType}`;
+    const existing = db
+      .prepare('SELECT last_seq FROM invoice_counters WHERE counter_key = ?')
+      .get(counterKey);
+    const nextSeq = (existing?.last_seq || 0) + 1;
+
+    db.prepare(
+      `INSERT INTO invoice_counters (counter_key, last_seq, updated_at)
+       VALUES (?, ?, datetime('now'))
+       ON CONFLICT(counter_key) DO UPDATE SET
+         last_seq = MAX(invoice_counters.last_seq, excluded.last_seq),
+         updated_at = excluded.updated_at`
+    ).run(counterKey, nextSeq);
+
+    const suffix = formatSequenceNumber(nextSeq);
+    const displayName = `${sanitizeWindowsSegment(typeLabel, 'Document', 100)} ${suffix}`;
+    const serialCode = crypto.randomUUID();
+    const integrityCode = computeInvoiceIntegrityCode(dataDir, {
+      id,
+      invoiceNumber: docNumber,
+      displayName,
+      serialCode,
+      totalSellAmount: grandTotal,
+      customerId: customerId || '',
+      createdAt,
+    });
+    return { displayName, serialCode, integrityCode, seq: nextSeq };
+  });
+}
+
+function getCustomDocSubfolder(docKind) {
+  return docKind === 'devis' ? 'Devis' : 'Wholesale';
+}
+
+function previewCustomDocumentSaveTarget(db, customDoc, { ext = '.pdf', folderOverride = null } = {}) {
+  const defaultPath = path.resolve(getDefaultInvoicesRoot());
+  const configured = folderOverride !== null && folderOverride !== undefined
+    ? String(folderOverride).trim()
+    : getConfiguredInvoicesRoot(db);
+  const rootPath = configured ? path.resolve(configured) : defaultPath;
+  const subfolder = getCustomDocSubfolder(customDoc?.doc_kind);
+  const stem = customDoc?.display_name || customDoc?.doc_number || 'Document';
+  const targetDir = path.join(rootPath, subfolder);
+  const fileName = buildSafeFilename(stem, ext);
+  const filePath = path.join(targetDir, fileName);
+
+  return {
+    rootPath,
+    defaultPath,
+    configuredPath: configured,
+    targetDir,
+    relativeSubfolder: subfolder,
+    fileName,
+    filePath,
+    outsideProfile: isOutsideUserProfile(rootPath),
+    exists: fs.existsSync(filePath),
+  };
+}
+
+function resolveCustomDocumentSaveTarget(db, customDoc, { ext = '.pdf', folderOverride = null } = {}) {
+  const configured = folderOverride !== null && folderOverride !== undefined
+    ? String(folderOverride).trim()
+    : getConfiguredInvoicesRoot(db);
+  const rootInfo = resolveActiveInvoicesRoot(configured);
+  const subfolder = getCustomDocSubfolder(customDoc?.doc_kind);
+  const stem = customDoc?.display_name || customDoc?.doc_number || 'Document';
+
+  const targetDir = path.join(rootInfo.rootPath, subfolder);
+  const dirCheck = ensureWritableDirectory(targetDir);
+  if (!dirCheck.writable) {
+    const fallbackDir = path.join(rootInfo.defaultPath, subfolder);
+    const fallbackCheck = ensureWritableDirectory(fallbackDir);
+    if (!fallbackCheck.writable) {
+      throw new Error(fallbackCheck.error || 'Unable to write to destination folder');
+    }
+    rootInfo.rootPath = rootInfo.defaultPath;
+    rootInfo.usedFallback = true;
+    rootInfo.fallbackReason = dirCheck.error || 'Destination subfolder is not writable';
+  }
+
+  const resolvedTargetDir = path.join(rootInfo.rootPath, subfolder);
+  const fileName = buildSafeFilename(stem, ext);
+  const filePath = path.join(resolvedTargetDir, fileName);
+  return {
+    rootPath: rootInfo.rootPath,
+    defaultPath: rootInfo.defaultPath,
+    configuredPath: rootInfo.configuredPath,
+    usedFallback: rootInfo.usedFallback,
+    fallbackReason: rootInfo.fallbackReason,
+    targetDir: resolvedTargetDir,
+    relativeSubfolder: subfolder,
+    fileName,
+    filePath,
     exists: fs.existsSync(filePath),
   };
 }
@@ -657,6 +790,7 @@ function backfillExistingInvoicesAndCustomers(db, dataDir) {
 }
 
 module.exports = {
+  allocateCustomDocumentIdentity,
   allocateInvoiceIdentity,
   backfillExistingInvoicesAndCustomers,
   buildSafeFilename,
@@ -666,12 +800,15 @@ module.exports = {
   formatSequenceNumber,
   getAppSecret,
   getConfiguredInvoicesRoot,
+  getCustomDocSubfolder,
   getDefaultInvoicesRoot,
   isOutsideUserProfile,
+  previewCustomDocumentSaveTarget,
   previewExpectedDisplayFilename,
   previewInvoiceSaveTarget,
   renameCustomerFolder,
   resolveActiveInvoicesRoot,
+  resolveCustomDocumentSaveTarget,
   resolveDocumentsDir,
   resolveInvoiceSaveTarget,
   resolveUniqueCustomerFolderName,

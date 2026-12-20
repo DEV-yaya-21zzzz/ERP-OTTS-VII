@@ -66,6 +66,7 @@ export const SETTINGS_DEFAULTS = {
   taxRate: 0,
   enableTimbreFiscal: false,
   invoiceDocLang: 'ar',
+  defaultInvoiceTemplates: {},
   barcodeSound: true,
   maxDiscountPercent: 100,
   quickDirectSale: false,

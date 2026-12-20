@@ -56,7 +56,7 @@ function resolveCustomerPrice(product, customer, qty) {
   return base;
 }
 
-exports.create = (req, res) => {
+function createInvoiceInTx(payload = {}) {
   const {
     items = [],
     customer_id = null,
@@ -75,18 +75,18 @@ exports.create = (req, res) => {
     notes = '',
     invoice_type = null,
     type_name = '',
-  } = req.body || {};
+  } = payload || {};
 
   if (!Array.isArray(items) || items.length === 0) {
-    return res.status(400).json({ error: 'يجب أن تحتوي الفاتورة على منتج واحد على الأقل' });
+    throw new Error('يجب أن تحتوي الفاتورة على منتج واحد على الأقل');
   }
   if (!PAYMENT_METHODS.includes(payment_method)) {
-    return res.status(400).json({ error: 'طريقة الدفع غير صالحة' });
+    throw new Error('طريقة الدفع غير صالحة');
   }
 
   const cfg = getAppConfig();
 
-  const run = db.transaction(() => {
+  const exec = () => {
     let activeShiftId = shift_id ? String(shift_id) : null;
     const openShift = db
       .prepare("SELECT id FROM pos_shifts WHERE status = 'open' ORDER BY opened_at DESC LIMIT 1")
@@ -123,6 +123,9 @@ exports.create = (req, res) => {
       const qty = Number(item.quantity);
       if (!Number.isInteger(qty) || qty < 1 || qty > 100000) {
         throw new Error('كمية المنتج يجب أن تكون عدداً صحيحاً موجباً');
+      }
+      if (!item.product_id) {
+        throw new Error('يجب اختيار جميع الأصناف من الكتالوج (الأسطر اليدوية غير مسموحة هنا)');
       }
 
       const product = getProduct.get(item.product_id);
@@ -298,17 +301,23 @@ exports.create = (req, res) => {
     const hasDelivery = !!(shipping_address || delivery_company || tracking_number);
     const deliveryStatus = hasDelivery ? 'pending' : 'none';
     const invoiceId = randomUUID();
-    const invoiceNumber = nextInvoiceNumber();
+    const invoiceNumber = nextInvoiceNumber(invoice_type === 'wholesale_invoice' ? 'WHL' : undefined);
     const createdAt = db.prepare("SELECT datetime('now', 'localtime') AS ts").get().ts;
 
-    const requestedType = invoice_type === 'customer_invoice' || invoice_type === 'quick_pos'
-      ? invoice_type
-      : null;
-    const resolvedInvoiceType = requestedType === 'quick_pos'
-      ? 'quick_pos'
-      : customerRow && (requestedType === 'customer_invoice' || hasDelivery || creditPart > 0)
-        ? 'customer_invoice'
-        : 'quick_pos';
+    const requestedType =
+      invoice_type === 'customer_invoice' || invoice_type === 'quick_pos' || invoice_type === 'wholesale_invoice'
+        ? invoice_type
+        : null;
+    const resolvedInvoiceType =
+      requestedType === 'wholesale_invoice'
+        ? 'wholesale_invoice'
+        : requestedType === 'quick_pos'
+          ? 'quick_pos'
+          : customerRow && (requestedType === 'customer_invoice' || hasDelivery || creditPart > 0)
+            ? 'customer_invoice'
+            : requestedType === 'customer_invoice'
+              ? 'customer_invoice'
+              : 'quick_pos';
 
     const identity = allocateInvoiceIdentity(db, db.DATA_DIR, {
       id: invoiceId,
@@ -319,7 +328,13 @@ exports.create = (req, res) => {
       createdAt,
       invoiceType: resolvedInvoiceType,
       docType: 'sale',
-      typeName: type_name || 'Quick POS',
+      typeName:
+        type_name ||
+        (resolvedInvoiceType === 'wholesale_invoice'
+          ? 'Wholesale'
+          : resolvedInvoiceType === 'customer_invoice'
+            ? 'Customer Invoice'
+            : 'Quick POS'),
     });
 
     db.prepare(
@@ -415,10 +430,16 @@ exports.create = (req, res) => {
     }
 
     return db.prepare('SELECT * FROM invoices WHERE id = ?').get(invoiceId);
-  });
+  };
 
+  return db.inTransaction ? exec() : db.transaction(exec)();
+}
+
+exports.createInvoiceInTx = createInvoiceInTx;
+
+exports.create = (req, res) => {
   try {
-    const created = run();
+    const created = createInvoiceInTx(req.body || {});
     res.status(201).json(created);
   } catch (err) {
     res.status(400).json({ error: err.message });
@@ -642,7 +663,7 @@ exports.returnInvoice = (req, res) => {
 };
 
 exports.list = (req, res) => {
-  const { from, to, payment_method, doc_type, limit = 200 } = req.query;
+  const { from, to, payment_method, doc_type, invoice_type, limit = 200 } = req.query;
   const where = [];
   const params = [];
 
@@ -662,6 +683,17 @@ exports.list = (req, res) => {
     where.push('doc_type = ?');
     params.push(doc_type);
   }
+  if (invoice_type) {
+    const allowed = ['quick_pos', 'customer_invoice', 'wholesale_invoice'];
+    const types = String(invoice_type)
+      .split(',')
+      .map((s) => s.trim())
+      .filter((t) => allowed.includes(t));
+    if (types.length > 0) {
+      where.push(`invoice_type IN (${types.map(() => '?').join(',')})`);
+      params.push(...types);
+    }
+  }
 
   let sql = `SELECT * FROM invoices`;
   if (where.length) sql += ` WHERE ${where.join(' AND ')}`;
@@ -673,12 +705,24 @@ exports.list = (req, res) => {
 };
 
 exports.get = (req, res) => {
-  const invoice = db.prepare('SELECT * FROM invoices WHERE id = ?').get(req.params.id);
+  const invoice = db
+    .prepare(
+      `SELECT i.*,
+              c.rc AS customer_rc,
+              c.nif AS customer_nif,
+              c.nis AS customer_nis,
+              c.ai AS customer_ai
+       FROM invoices i
+       LEFT JOIN customers c ON c.id = i.customer_id
+       WHERE i.id = ?`
+    )
+    .get(req.params.id);
   if (!invoice) return res.status(404).json({ error: 'Invoice not found' });
 
   const items = db
     .prepare(
-      `SELECT ii.*, COALESCE(NULLIF(ii.product_name, ''), p.name, 'عنصر محذوف') AS product_name, p.brand_name, p.brand_logo
+      `SELECT ii.*, COALESCE(NULLIF(ii.product_name, ''), p.name, 'عنصر محذوف') AS product_name,
+              p.brand_name, p.brand_logo, p.unit, p.sku
        FROM invoice_items ii
        LEFT JOIN products p ON p.id = ii.product_id
        WHERE ii.invoice_id = ?

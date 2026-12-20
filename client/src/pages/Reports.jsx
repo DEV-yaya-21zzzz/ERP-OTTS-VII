@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
@@ -16,6 +16,9 @@ import {
   Truck,
   Wallet,
   Calculator,
+  LayoutGrid,
+  FileSpreadsheet,
+  Loader2,
 } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, Tooltip, XAxis, YAxis } from 'recharts';
 import { api } from '../lib/api';
@@ -40,13 +43,24 @@ import ExpensesPanel from '../components/reports/ExpensesPanel';
 import AccountantPanel from '../components/reports/AccountantPanel';
 import GlowButton from '../components/GlowButton';
 
+const InvoiceTemplatesPanel = lazy(() => import('../components/reports/InvoiceTemplatesPanel'));
+const CustomInvoicesPanel = lazy(() => import('../components/reports/CustomInvoicesPanel'));
+
+function TabFallback() {
+  return (
+    <div className="flex h-48 items-center justify-center text-muted-foreground">
+      <Loader2 className="h-7 w-7 animate-spin text-primary" strokeWidth={1.75} />
+    </div>
+  );
+}
+
 const today = () => new Date().toLocaleDateString('en-CA');
 
 export default function Reports() {
   const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
   const paramSection = searchParams.get('section');
-  const section = ['sales', 'cod', 'expenses', 'accountant'].includes(paramSection)
+  const section = ['sales', 'custom', 'templates', 'cod', 'expenses', 'accountant'].includes(paramSection)
     ? paramSection
     : 'sales';
   const paramType = searchParams.get('type');
@@ -71,7 +85,10 @@ export default function Reports() {
   const [query, setQuery] = useState('');
 
   const setType = (nextType) => {
-    setSearchParams({ type: nextType }, { replace: true });
+    const next = new URLSearchParams(searchParams);
+    next.set('section', 'sales');
+    next.set('type', nextType);
+    setSearchParams(next, { replace: true });
   };
 
   const loadReport = useCallback(async () => {
@@ -175,17 +192,33 @@ export default function Reports() {
         <button type="button" onClick={() => setSection('sales')} className={segmentBtnCls(section === 'sales')}>
           <FileText className="h-4 w-4" strokeWidth={1.75} /> المبيعات والفواتير
         </button>
+        <button type="button" onClick={() => setSection('custom')} className={segmentBtnCls(section === 'custom')}>
+          <FileSpreadsheet className="h-4 w-4" strokeWidth={1.75} /> الفواتير المخصصة
+        </button>
+        <button type="button" onClick={() => setSection('templates')} className={segmentBtnCls(section === 'templates')}>
+          <LayoutGrid className="h-4 w-4" strokeWidth={1.75} /> قوالب الفواتير (24+)
+        </button>
         <button type="button" onClick={() => setSection('cod')} className={segmentBtnCls(section === 'cod')}>
-          <Truck className="h-4 w-4" strokeWidth={1.75} /> متابعة التوصيل COD
+          <Truck className="h-4 w-4" strokeWidth={1.75} /> متابعة COD
         </button>
         <button type="button" onClick={() => setSection('expenses')} className={segmentBtnCls(section === 'expenses')}>
-          <Wallet className="h-4 w-4" strokeWidth={1.75} /> المصاريف اليومية
+          <Wallet className="h-4 w-4" strokeWidth={1.75} /> المصاريف
         </button>
         <button type="button" onClick={() => setSection('accountant')} className={segmentBtnCls(section === 'accountant')}>
-          <Calculator className="h-4 w-4" strokeWidth={1.75} /> ملخص المحاسب (DGI)
+          <Calculator className="h-4 w-4" strokeWidth={1.75} /> المحاسب (DGI)
         </button>
       </div>
 
+      {section === 'custom' && (
+        <Suspense fallback={<TabFallback />}>
+          <CustomInvoicesPanel />
+        </Suspense>
+      )}
+      {section === 'templates' && (
+        <Suspense fallback={<TabFallback />}>
+          <InvoiceTemplatesPanel />
+        </Suspense>
+      )}
       {section === 'cod' && <CodPanel />}
       {section === 'expenses' && <ExpensesPanel />}
       {section === 'accountant' && <AccountantPanel />}

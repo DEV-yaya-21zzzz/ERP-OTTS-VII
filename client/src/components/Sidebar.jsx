@@ -66,8 +66,11 @@ const MANAGEMENT_ITEMS = [
     tKey: 'sidebar.invoicesReports',
     icon: FileText,
     children: [
-      { to: '/reports?type=daily', tKey: 'sidebar.sub.dailyReport', match: (p, qs) => p === '/reports' && (qs.get('type') || 'daily') === 'daily' },
-      { to: '/reports?type=monthly', tKey: 'sidebar.sub.monthlyReport', match: (p, qs) => p === '/reports' && qs.get('type') === 'monthly' },
+      { to: '/reports?section=sales&type=daily', tKey: 'sidebar.sub.dailyReport', match: (p, qs) => p === '/reports' && (!qs.get('section') || qs.get('section') === 'sales') && (qs.get('type') || 'daily') === 'daily' },
+      { to: '/reports?section=sales&type=monthly', tKey: 'sidebar.sub.monthlyReport', match: (p, qs) => p === '/reports' && (!qs.get('section') || qs.get('section') === 'sales') && qs.get('type') === 'monthly' },
+      { to: '/reports?section=custom', tKey: 'sidebar.sub.customInvoices', match: (p, qs) => p === '/reports' && qs.get('section') === 'custom' },
+      { to: '/reports?section=templates', tKey: 'sidebar.sub.invoiceTemplates', match: (p, qs) => p === '/reports' && qs.get('section') === 'templates' },
+      { to: '/reports?section=accountant', tKey: 'sidebar.sub.accountantReport', match: (p, qs) => p === '/reports' && qs.get('section') === 'accountant' },
     ],
   },
   {

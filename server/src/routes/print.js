@@ -13,12 +13,16 @@ router.delete('/jobs', requireRole('admin'), ctrl.clearJobs);
 router.get('/jobs/:id/file', ctrl.downloadJobFile);
 
 router.post('/invoice', ctrl.printInvoice);
+router.post('/custom', ctrl.printCustomDocument);
 router.post('/zreport', ctrl.printZReport);
 router.post('/test', requireRole('admin'), ctrl.printTest);
 router.get('/save-preview', ctrl.previewSavePath);
+router.get('/save-preview-custom', ctrl.previewCustomSavePath);
 router.post('/export', ctrl.exportDocument);
+router.post('/export-custom', ctrl.exportCustomDocument);
 
 router.get('/pdf/invoice/:id', ctrl.invoicePdf);
+router.get('/pdf/custom/:id', ctrl.customDocPdf);
 router.get('/pdf/zreport', ctrl.zreportPdf);
 router.get('/pdf/customer/:id', ctrl.customerStatementPdf);
 router.get('/pdf/labels', ctrl.labelsPdf);

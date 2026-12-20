@@ -1,15 +1,14 @@
 const fs = require('fs');
 const path = require('path');
-const { ArabicShaper } = require('arabic-persian-reshaper');
-const bidiFactory = require('bidi-js');
 
-const bidi = bidiFactory();
 const ARABIC_RE = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/;
 
 const FONT_CANDIDATES = {
   regular: [
     'C:\\Windows\\Fonts\\tahoma.ttf',
     'C:\\Windows\\Fonts\\arial.ttf',
+    '/usr/share/fonts/truetype/noto/NotoSansArabic-Regular.ttf',
+    '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',
     path.join(__dirname, '..', '..', '..', 'client', 'public', 'fonts', 'thmanyah.otf'),
   ],
   bold: [
@@ -17,6 +16,9 @@ const FONT_CANDIDATES = {
     'C:\\Windows\\Fonts\\arialbd.ttf',
     'C:\\Windows\\Fonts\\tahoma.ttf',
     'C:\\Windows\\Fonts\\arial.ttf',
+    '/usr/share/fonts/truetype/noto/NotoSansArabic-Bold.ttf',
+    '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',
+    path.join(__dirname, '..', '..', '..', 'client', 'public', 'fonts', 'thmanyah.otf'),
   ],
 };
 
@@ -30,21 +32,40 @@ function hasArabic(text) {
 }
 
 /**
- * Shapes Arabic characters into contextual presentation forms and reorders
- * mixed RTL/LTR characters into visual display order for PDFKit.
+ * Reorders mixed RTL/LTR token sequences for PDFKit v0.21+, which already performs
+ * native OpenType Arabic glyph shaping (GSUB) but lays out word order LTR.
+ * Keeping contiguous LTR/numeric runs intact prevents reversing model names,
+ * prices, fiscal IDs, and parenthetical percentages.
  */
 function shapeVisualLine(text) {
   const str = String(text ?? '');
   if (!str || !hasArabic(str)) return str;
 
-  const shaped = ArabicShaper.convertArabic(str);
-  const levels = bidi.getEmbeddingLevels(shaped, 'rtl');
-  return bidi.getReorderedString(shaped, levels);
+  const tokens = str.trim().split(/\s+/).filter(Boolean);
+  if (tokens.length <= 1) return str;
+
+  const runs = [];
+  const isLtrToken = (tok) => /[A-Za-z0-9]/.test(tok) && !ARABIC_RE.test(tok);
+
+  for (const tok of tokens) {
+    const ltr = isLtrToken(tok);
+    const prev = runs[runs.length - 1];
+    if (prev && prev.ltr === ltr && ltr) {
+      prev.words.push(tok);
+    } else {
+      runs.push({ ltr, words: [tok] });
+    }
+  }
+
+  return runs
+    .reverse()
+    .map((r) => r.words.join(' '))
+    .join(' ');
 }
 
 /**
  * Wraps a string to fit `maxWidth` in the given PDFKit document while
- * preserving logical word wrapping before BiDi visual reordering per line.
+ * preserving logical word wrapping before RTL token reordering per line.
  */
 function wrapAndShapeLines(doc, text, maxWidth) {
   const raw = String(text ?? '').trim();

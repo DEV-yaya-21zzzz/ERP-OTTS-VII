@@ -3,6 +3,7 @@ const path = require('path');
 const { randomUUID } = require('crypto');
 const db = require('../db');
 const {
+  buildCustomDocumentModel,
   buildInvoicesDocument,
   buildTestDocument,
   buildZReportDocument,
@@ -122,6 +123,17 @@ function updatePrintSettings(patch = {}) {
 
 function buildDocumentForJob(job, payload) {
   const paperSize = normalizePaperSize(payload.paperSize || job.paper_size || 'thermal_80');
+  if (job.job_type === 'custom_document') {
+    return buildCustomDocumentModel(payload.documentId || job.target_id, {
+      paperSize,
+      lang: payload.lang,
+      orientation: payload.orientation,
+      margins: payload.margins,
+      scale: payload.scale,
+      templateId: payload.templateId,
+      title: payload.title || job.title,
+    });
+  }
   if (job.job_type === 'invoice' || job.job_type === 'batch_invoices') {
     return buildInvoicesDocument(payload.invoiceIds || [job.target_id], {
       paperSize,
@@ -129,6 +141,7 @@ function buildDocumentForJob(job, payload) {
       orientation: payload.orientation,
       margins: payload.margins,
       scale: payload.scale,
+      templateId: payload.templateId,
       title: payload.title || job.title,
     });
   }

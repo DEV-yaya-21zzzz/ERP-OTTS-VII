@@ -2,6 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const db = require('../db');
 const {
+  buildCustomDocumentModel,
   buildCustomerStatementDocument,
   buildInvoicesDocument,
   buildLabelsDocument,
@@ -22,7 +23,9 @@ const {
 } = require('../print/queue');
 const {
   buildSafeFilename,
+  previewCustomDocumentSaveTarget,
   previewInvoiceSaveTarget,
+  resolveCustomDocumentSaveTarget,
   resolveInvoiceSaveTarget,
   writeBufferSafelyExclusive,
 } = require('../utils/invoiceNaming');
@@ -115,6 +118,7 @@ exports.printInvoice = async (req, res) => {
       margins,
       scale,
       lang,
+      templateId,
       title,
     } = req.body || {};
 
@@ -143,7 +147,68 @@ exports.printInvoice = async (req, res) => {
         margins,
         scale,
         lang,
+        templateId,
         title,
+      },
+    });
+
+    if (job.status === 'failed') {
+      return res.status(500).json({ error: job.error || 'Print job failed', job });
+    }
+    res.json(job);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+};
+
+exports.printCustomDocument = async (req, res) => {
+  try {
+    const {
+      documentId,
+      paperSize,
+      engine,
+      printerName,
+      networkHost,
+      networkPort,
+      copies,
+      openDrawer,
+      orientation,
+      margins,
+      scale,
+      lang,
+      templateId,
+      title,
+    } = req.body || {};
+
+    if (!documentId) {
+      return res.status(400).json({ error: 'documentId is required' });
+    }
+    const row = db.prepare('SELECT id, doc_number, display_name FROM custom_documents WHERE id = ?').get(String(documentId));
+    if (!row) return res.status(404).json({ error: 'الوثيقة غير موجودة' });
+
+    const job = await enqueueAndProcess({
+      jobType: 'custom_document',
+      targetId: row.id,
+      title: title || row.display_name || row.doc_number,
+      paperSize: paperSize || 'a4',
+      engine,
+      printerName,
+      networkHost,
+      networkPort,
+      copies,
+      openDrawer: openDrawer ?? false,
+      payload: {
+        documentId: row.id,
+        paperSize: paperSize || 'a4',
+        printerName,
+        networkHost,
+        networkPort,
+        orientation,
+        margins,
+        scale,
+        lang,
+        templateId,
+        title: title || row.display_name || row.doc_number,
       },
     });
 
@@ -229,6 +294,15 @@ exports.printTest = async (req, res) => {
   }
 };
 
+function parseJsonQueryParam(val) {
+  if (!val) return null;
+  try {
+    return JSON.parse(String(val));
+  } catch {
+    return null;
+  }
+}
+
 exports.invoicePdf = async (req, res) => {
   try {
     const paperSize = normalizePaperSize(req.query.paper || getPrintSettings().paper_size || 'thermal_80');
@@ -236,34 +310,44 @@ exports.invoicePdf = async (req, res) => {
       ? String(req.query.ids).split(',').map((s) => s.trim()).filter(Boolean)
       : [req.params.id];
 
-    let margins = null;
-    if (req.query.margins) {
-      try {
-        margins = JSON.parse(String(req.query.margins));
-      } catch {
-        margins = null;
-      }
-    }
-    let scale = null;
-    if (req.query.scale) {
-      try {
-        scale = JSON.parse(String(req.query.scale));
-      } catch {
-        scale = null;
-      }
-    }
-
     const docModel = buildInvoicesDocument(ids, {
       paperSize,
       lang: req.query.lang,
       orientation: req.query.orientation,
-      margins,
-      scale,
+      margins: parseJsonQueryParam(req.query.margins),
+      scale: parseJsonQueryParam(req.query.scale),
+      templateId: req.query.templateId,
     });
     const buffer = await generatePdfBuffer(docModel);
     const stem = ids.length === 1
       ? (docModel.invoices[0].displayName || docModel.invoices[0].invoiceNumber)
       : (req.query.reportLabel || `Report ${new Date().toISOString().slice(0, 10)}`);
+    const filename = buildSafeFilename(stem, '.pdf');
+    const asciiFallback = filename.replace(/[^\x20-\x7e]/g, '_').replace(/["\\]/g, '_');
+
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader(
+      'Content-Disposition',
+      `${req.query.download === '1' ? 'attachment' : 'inline'}; filename="${asciiFallback}"; filename*=UTF-8''${encodeURIComponent(filename)}`
+    );
+    res.send(buffer);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+};
+
+exports.customDocPdf = async (req, res) => {
+  try {
+    const docModel = buildCustomDocumentModel(req.params.id, {
+      paperSize: req.query.paper ? normalizePaperSize(req.query.paper) : undefined,
+      lang: req.query.lang,
+      orientation: req.query.orientation,
+      margins: parseJsonQueryParam(req.query.margins),
+      scale: parseJsonQueryParam(req.query.scale),
+      templateId: req.query.templateId,
+    });
+    const buffer = await generatePdfBuffer(docModel);
+    const stem = docModel.invoices[0].displayName || docModel.invoices[0].invoiceNumber;
     const filename = buildSafeFilename(stem, '.pdf');
     const asciiFallback = filename.replace(/[^\x20-\x7e]/g, '_').replace(/["\\]/g, '_');
 
@@ -345,6 +429,37 @@ exports.previewSavePath = (req, res) => {
   }
 };
 
+exports.previewCustomSavePath = (req, res) => {
+  try {
+    const id = String(req.query.id || '').trim();
+    const ext = req.query.ext === '.png' || req.query.format === 'png' ? '.png' : '.pdf';
+    const folderOverride = req.query.folder !== undefined ? String(req.query.folder) : null;
+    const row = db.prepare('SELECT * FROM custom_documents WHERE id = ?').get(id);
+    if (!row) return res.status(404).json({ error: 'الوثيقة غير موجودة' });
+    res.json(previewCustomDocumentSaveTarget(db, row, { ext, folderOverride }));
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+};
+
+function decodePngPayload(pngBase64) {
+  const cleanB64 = String(pngBase64 || '').replace(/^data:image\/png;base64,/, '').trim();
+  if (!cleanB64) {
+    throw new Error('PNG image payload is missing');
+  }
+  const buf = Buffer.from(cleanB64, 'base64');
+  if (
+    buf.length < 8 ||
+    buf[0] !== 0x89 ||
+    buf[1] !== 0x50 ||
+    buf[2] !== 0x4e ||
+    buf[3] !== 0x47
+  ) {
+    throw new Error('Invalid PNG image payload');
+  }
+  return buf;
+}
+
 exports.exportDocument = async (req, res) => {
   try {
     const {
@@ -356,6 +471,7 @@ exports.exportDocument = async (req, res) => {
       orientation,
       margins,
       scale,
+      templateId,
       reportLabel = '',
       folderOverride = null,
     } = req.body || {};
@@ -400,26 +516,14 @@ exports.exportDocument = async (req, res) => {
         orientation,
         margins,
         scale,
+        templateId,
         title: orderedInvoices.length === 1
           ? (orderedInvoices[0].display_name || orderedInvoices[0].invoice_number)
           : (reportLabel || `Report (${orderedInvoices.length})`),
       });
       outputBuffer = await generatePdfBuffer(docModel);
     } else {
-      const cleanB64 = String(pngBase64 || '').replace(/^data:image\/png;base64,/, '').trim();
-      if (!cleanB64) {
-        return res.status(400).json({ error: 'PNG image payload is missing' });
-      }
-      outputBuffer = Buffer.from(cleanB64, 'base64');
-      if (
-        outputBuffer.length < 8 ||
-        outputBuffer[0] !== 0x89 ||
-        outputBuffer[1] !== 0x50 ||
-        outputBuffer[2] !== 0x4e ||
-        outputBuffer[3] !== 0x47
-      ) {
-        return res.status(400).json({ error: 'Invalid PNG image payload' });
-      }
+      outputBuffer = decodePngPayload(pngBase64);
     }
 
     writeBufferSafelyExclusive(target.filePath, outputBuffer);
@@ -442,6 +546,76 @@ exports.exportDocument = async (req, res) => {
         code: 'FILE_EXISTS',
         error: err.message,
       });
+    }
+    res.status(400).json({ error: err.message });
+  }
+};
+
+exports.exportCustomDocument = async (req, res) => {
+  try {
+    const {
+      documentId,
+      format = 'pdf',
+      pngBase64 = '',
+      paperSize,
+      lang,
+      orientation,
+      margins,
+      scale,
+      templateId,
+      folderOverride = null,
+    } = req.body || {};
+
+    if (!documentId) return res.status(400).json({ error: 'documentId is required' });
+    const docRow = db.prepare('SELECT * FROM custom_documents WHERE id = ?').get(String(documentId));
+    if (!docRow) return res.status(404).json({ error: 'الوثيقة غير موجودة' });
+
+    const cleanFormat = format === 'png' ? 'png' : 'pdf';
+    const ext = cleanFormat === 'png' ? '.png' : '.pdf';
+    const target = resolveCustomDocumentSaveTarget(db, docRow, { ext, folderOverride });
+
+    if (target.exists) {
+      return res.status(409).json({
+        ok: false,
+        code: 'FILE_EXISTS',
+        error: `الملف "${target.fileName}" موجود مسبقاً في المجلد، ولن يتم الكتابة فوقه.`,
+        fileName: target.fileName,
+        filePath: target.filePath,
+        folderPath: target.targetDir,
+      });
+    }
+
+    let outputBuffer;
+    if (cleanFormat === 'pdf') {
+      const docModel = buildCustomDocumentModel(docRow.id, {
+        paperSize: paperSize ? normalizePaperSize(paperSize) : undefined,
+        lang,
+        orientation,
+        margins,
+        scale,
+        templateId,
+      });
+      outputBuffer = await generatePdfBuffer(docModel);
+    } else {
+      outputBuffer = decodePngPayload(pngBase64);
+    }
+
+    writeBufferSafelyExclusive(target.filePath, outputBuffer);
+
+    res.json({
+      ok: true,
+      format: cleanFormat,
+      fileName: target.fileName,
+      filePath: target.filePath,
+      folderPath: target.targetDir,
+      rootPath: target.rootPath,
+      defaultPath: target.defaultPath,
+      usedFallback: target.usedFallback,
+      fallbackReason: target.fallbackReason,
+    });
+  } catch (err) {
+    if (err?.code === 'FILE_EXISTS') {
+      return res.status(409).json({ ok: false, code: 'FILE_EXISTS', error: err.message });
     }
     res.status(400).json({ error: err.message });
   }
