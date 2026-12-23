@@ -39,15 +39,24 @@ function roundMoney(n) {
   return Math.round((Number(n) || 0) * 100) / 100;
 }
 
+function moneyToCentimes(n) {
+  return Math.round((Number(n) || 0) * 100);
+}
+
+function centimesToMoney(c) {
+  return Math.round(Number(c) || 0) / 100;
+}
+
 const DEFAULT_APP_SETTINGS = {
   theme: 'light',
-  palette: 'apple',
-  radius: 'pill',
+  palette: 'otts',
+  radius: 'medium',
   fontScale: 'md',
   language: 'ar',
   currency: 'dzd-ar',
   lowStockThreshold: 5,
   expiryWarningDays: 30,
+  stagnantDays: 60,
   invoicePrefix: 'INV',
   taxRegime: 'reel',
   taxRate: 0,
@@ -82,11 +91,11 @@ const DEFAULT_APP_SETTINGS = {
 
 function sanitizeAppSettings(raw = {}, current = DEFAULT_APP_SETTINGS) {
   const merged = { ...DEFAULT_APP_SETTINGS, ...current, ...raw };
-  const palette = ['apple', 'royal', 'emerald', 'petrol'].includes(merged.palette)
+  const palette = ['otts', 'apple', 'royal', 'emerald', 'petrol'].includes(merged.palette)
     ? merged.palette
-    : 'apple';
+    : 'otts';
   const theme = merged.theme === 'dark' ? 'dark' : 'light';
-  const radius = ['sharp', 'medium', 'pill'].includes(merged.radius) ? merged.radius : 'pill';
+  const radius = ['sharp', 'medium', 'pill'].includes(merged.radius) ? merged.radius : 'medium';
   const fontScale = ['sm', 'md', 'lg'].includes(merged.fontScale) ? merged.fontScale : 'md';
   const language = ['ar', 'fr', 'en'].includes(merged.language) ? merged.language : 'ar';
   const currency = merged.currency === 'dzd-code' ? 'dzd-code' : 'dzd-ar';
@@ -97,6 +106,7 @@ function sanitizeAppSettings(raw = {}, current = DEFAULT_APP_SETTINGS) {
 
   const lowStockThreshold = Math.min(10000, Math.max(1, Math.round(Number(merged.lowStockThreshold) || 5)));
   const expiryWarningDays = Math.min(365, Math.max(1, Math.round(Number(merged.expiryWarningDays) || 30)));
+  const stagnantDays = Math.min(365, Math.max(1, Math.round(Number(merged.stagnantDays) || 60)));
   const rawPrefix = String(merged.invoicePrefix || 'INV')
     .trim()
     .replace(/[^A-Za-z0-9_-]/g, '')
@@ -144,6 +154,7 @@ function sanitizeAppSettings(raw = {}, current = DEFAULT_APP_SETTINGS) {
     currency,
     lowStockThreshold,
     expiryWarningDays,
+    stagnantDays,
     invoicePrefix,
     taxRegime,
     taxRate,
@@ -174,6 +185,8 @@ module.exports = {
   DEFAULT_APP_SETTINGS,
   calculateCashTimbre,
   roundMoney,
+  moneyToCentimes,
+  centimesToMoney,
   sanitizeAppSettings,
   toLocalIsoDate,
   toLocalMonthPrefix,

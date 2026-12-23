@@ -236,6 +236,18 @@ export default function GeneralTab({ draft, setDraft, t }) {
               className={`${INPUT_CLS} num-tabular`}
             />
           </div>
+
+          <div>
+            <label className={LABEL_CLS}>عتبة المنتجات الراكدة (أيام بدون بيع)</label>
+            <input
+              type="number"
+              min="1"
+              max="365"
+              value={draft.stagnantDays ?? 60}
+              onChange={set('stagnantDays')}
+              className={`${INPUT_CLS} num-tabular`}
+            />
+          </div>
         </div>
 
         <Toggle

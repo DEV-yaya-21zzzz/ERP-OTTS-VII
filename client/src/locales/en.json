@@ -22,7 +22,11 @@
       "management": "Management"
     },
     "sub": {
-      "productList": "All Products",
+      "productList": "Products",
+      "addProduct": "Add Product",
+      "stock": "Inventory & Stock",
+      "movement": "Product Movement",
+      "printLabels": "Print & Labels",
       "lowStock": "Low Stock Alerts",
       "frozenProducts": "Frozen Items",
       "dailyReport": "Daily Report",

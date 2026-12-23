@@ -389,14 +389,65 @@ exports.labelsPdf = async (req, res) => {
         const [product_id, qtyStr] = pair.split(':');
         return { product_id, quantity: Number(qtyStr) || 1 };
       });
-    const paperSize = req.query.paper === 'a4' ? 'a4' : 'label_58x30';
-    const docModel = buildLabelsDocument(rawItems, { paperSize });
+    const allowedPapers = ['label_40x30', 'label_50x30', 'label_58x30', 'label_58x40', 'custom', 'a4'];
+    const paperSize = allowedPapers.includes(req.query.paper) ? req.query.paper : 'label_58x30';
+    const docModel = buildLabelsDocument(rawItems, {
+      paperSize,
+      widthMm: Number(req.query.w) || undefined,
+      heightMm: Number(req.query.h) || undefined,
+    });
     const buffer = await generatePdfBuffer(docModel);
 
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader(
       'Content-Disposition',
       `${req.query.download === '1' ? 'attachment' : 'inline'}; filename="barcode-labels-${paperSize}.pdf"`
+    );
+    res.send(buffer);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+};
+
+exports.promoPosterPdf = async (req, res) => {
+  try {
+    const { buildPromoPosterDocument } = require('../print/documentBuilder');
+    const productId = String(req.query.productId || '').trim();
+    if (!productId) return res.status(400).json({ error: 'productId is required' });
+    const paperSize = req.query.paper === 'a5' ? 'a5' : 'a4';
+    const template = ['otts', 'bold', 'minimal'].includes(req.query.template) ? req.query.template : 'otts';
+    const docModel = buildPromoPosterDocument(productId, {
+      paperSize,
+      template,
+      headline: req.query.headline,
+      promoPrice: req.query.promoPrice ? Number(req.query.promoPrice) : undefined,
+      oldPrice: req.query.oldPrice ? Number(req.query.oldPrice) : undefined,
+      endsAt: req.query.endsAt,
+    });
+    const buffer = await generatePdfBuffer(docModel);
+
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader(
+      'Content-Disposition',
+      `${req.query.download === '1' ? 'attachment' : 'inline'}; filename="promo-poster-${paperSize}.pdf"`
+    );
+    res.send(buffer);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+};
+
+exports.stockReportPdf = async (req, res) => {
+  try {
+    const { buildStockReportDocument } = require('../print/documentBuilder');
+    const scope = ['all', 'low', 'out'].includes(req.query.scope) ? req.query.scope : 'all';
+    const docModel = buildStockReportDocument(scope);
+    const buffer = await generatePdfBuffer(docModel);
+
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader(
+      'Content-Disposition',
+      `${req.query.download === '1' ? 'attachment' : 'inline'}; filename="stock-report-${scope}.pdf"`
     );
     res.send(buffer);
   } catch (err) {

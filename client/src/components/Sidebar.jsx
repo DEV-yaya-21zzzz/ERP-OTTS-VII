@@ -46,9 +46,11 @@ const MANAGEMENT_ITEMS = [
     tKey: 'sidebar.products',
     icon: Package,
     children: [
-      { to: '/products', tKey: 'sidebar.sub.productList', match: (p, qs) => p === '/products' && !qs.get('filter') },
-      { to: '/products?filter=low', tKey: 'sidebar.sub.lowStock', match: (p, qs) => p === '/products' && qs.get('filter') === 'low' },
-      { to: '/products?filter=frozen', tKey: 'sidebar.sub.frozenProducts', match: (p, qs) => p === '/products' && qs.get('filter') === 'frozen' },
+      { to: '/products', tKey: 'sidebar.sub.productList', match: (p, qs) => p === '/products' && (!qs.get('tab') || qs.get('tab') === 'list') },
+      { to: '/products?tab=add', tKey: 'sidebar.sub.addProduct', match: (p, qs) => p === '/products' && qs.get('tab') === 'add' },
+      { to: '/products?tab=stock', tKey: 'sidebar.sub.stock', match: (p, qs) => p === '/products' && qs.get('tab') === 'stock' },
+      { to: '/products?tab=movement', tKey: 'sidebar.sub.movement', match: (p, qs) => p === '/products' && qs.get('tab') === 'movement' },
+      { to: '/products?tab=print', tKey: 'sidebar.sub.printLabels', match: (p, qs) => p === '/products' && qs.get('tab') === 'print' },
     ],
   },
   {
@@ -122,13 +124,20 @@ export default function Sidebar() {
     >
       <AnimatedSidebarHeader className="border-b border-border p-3.5">
         <div className="flex min-h-11 items-center gap-3 overflow-hidden px-1">
-          <div className="grid size-9 shrink-0 place-items-center overflow-hidden rounded-xl border border-primary/20 bg-accent text-primary">
+          <div className={`grid size-9 shrink-0 place-items-center overflow-hidden rounded-[var(--radius-control)] border ${settings.palette === 'otts' && !(settings.storeLogo || store?.store_logo) ? 'border-primary/30 bg-[#0F2A1D] text-[#F7F5EF] p-1' : 'border-primary/20 bg-accent text-primary'}`}>
             {settings.storeLogo || store?.store_logo ? (
               <img
                 src={settings.storeLogo || store?.store_logo}
                 alt={t('settings.storeProfile.logoAlt')}
                 className="h-full w-full object-cover"
               />
+            ) : settings.palette === 'otts' ? (
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280.60 100.00" className="w-7 h-auto" role="img" aria-label="OTTS Groupe" style={{ direction: 'ltr' }}>
+                <g fill="currentColor">
+                  <path d="M 59.21,0.00 H 259.55 A 21.05,21.05 0 0 1 277.47,32.10 H 84.22 L 65.65,63.63 H 20.93 L 39.50,32.10 H 24.91 L 36.00,13.27 A 26.94,26.94 0 0 1 59.21,0.00 Z" />
+                  <path d="M 18.91,67.90 H 212.16 L 230.74,36.37 H 275.45 L 256.88,67.90 H 271.48 L 260.39,86.73 A 26.94,26.94 0 0 1 237.17,100.00 H 0.00 Z" />
+                </g>
+              </svg>
             ) : (
               <Store aria-hidden="true" className="size-4" strokeWidth={1.75} />
             )}

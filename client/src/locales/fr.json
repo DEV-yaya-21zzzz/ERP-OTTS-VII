@@ -22,7 +22,11 @@
       "management": "Gestion"
     },
     "sub": {
-      "productList": "Tous les produits",
+      "productList": "Produits",
+      "addProduct": "Ajouter un produit",
+      "stock": "Stock & Inventaire",
+      "movement": "Mouvements",
+      "printLabels": "Impression & Étiquettes",
       "lowStock": "Alertes stock bas",
       "frozenProducts": "Produits gelés",
       "dailyReport": "Rapport journalier",
@@ -149,7 +153,7 @@
     },
     "descriptions": {
       "general": "Facturation, fiscalité algérienne, stock et préférences POS",
-      "appearance": "Thèmes visuels (Apple Gallery, Royal, Emerald, Petrol) en mode clair et sombre",
+      "appearance": "Thèmes visuels (OTTS Groupe par défaut, Apple Gallery, Royal, Emerald, Petrol) en mode clair et sombre",
       "store": "Identité commerciale (RC, NIF, NIS, AI) et pied de page des reçus",
       "printer": "Moteur PDF autonome, imprimantes Windows / ESC-POS et file d'attente",
       "advanced": "Sécurité, accès réseau LAN, sauvegardes et bureau Electron"

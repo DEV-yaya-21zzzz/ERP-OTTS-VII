@@ -46,9 +46,9 @@ export default function AppearanceTab({ settings, persist, t }) {
               اختر نظام المظهر اللوني (يدعم الوضع الفاتح والداكن)
             </span>
           </label>
-          <div className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+          <div className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
             {PALETTE_OPTIONS.map((pal) => {
-              const active = (settings.palette || 'apple') === pal.id;
+              const active = (settings.palette || 'otts') === pal.id;
               const lightSample = pal.light;
               const darkSample = pal.dark;
               return (
@@ -56,7 +56,7 @@ export default function AppearanceTab({ settings, persist, t }) {
                   key={pal.id}
                   type="button"
                   onClick={() => applyVisual({ palette: pal.id })}
-                  className={`group flex flex-col overflow-hidden rounded-[var(--radius-card)] border text-start transition-all ${
+                  className={`group flex h-full flex-col overflow-hidden rounded-[var(--radius-card)] border text-start transition-all ${
                     active
                       ? 'border-primary ring-2 ring-ring/30'
                       : 'border-border hover:border-primary/40'
@@ -76,8 +76,8 @@ export default function AppearanceTab({ settings, persist, t }) {
                         <span className="size-2 rounded-full" style={{ backgroundColor: lightSample.secondary }} />
                       </div>
                       <span
-                        className="self-start rounded px-1.5 py-0.5 text-[10px] font-bold text-white"
-                        style={{ backgroundColor: lightSample.primary }}
+                        className="self-start rounded px-1.5 py-0.5 text-[10px] font-bold"
+                        style={{ backgroundColor: lightSample.primary, color: lightSample.primaryFg || '#FFFFFF' }}
                       >
                         فاتح
                       </span>
@@ -95,8 +95,8 @@ export default function AppearanceTab({ settings, persist, t }) {
                         <span className="size-2 rounded-full" style={{ backgroundColor: darkSample.secondary }} />
                       </div>
                       <span
-                        className="self-start rounded px-1.5 py-0.5 text-[10px] font-bold text-white"
-                        style={{ backgroundColor: darkSample.primary }}
+                        className="self-start rounded px-1.5 py-0.5 text-[10px] font-bold"
+                        style={{ backgroundColor: darkSample.primary, color: darkSample.primaryFg || '#FFFFFF' }}
                       >
                         داكن
                       </span>

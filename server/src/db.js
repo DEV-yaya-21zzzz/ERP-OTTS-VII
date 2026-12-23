@@ -447,7 +447,16 @@ function migrate() {
       ['brand_name', "TEXT NOT NULL DEFAULT ''"],
       ['brand_logo', "TEXT NOT NULL DEFAULT ''"],
       ['is_service', 'INTEGER NOT NULL DEFAULT 0'],
+      ['location', "TEXT NOT NULL DEFAULT ''"],
+      ['supplier_id', 'TEXT'],
+      ['needs_review', 'INTEGER NOT NULL DEFAULT 0'],
+      ['price_updated_at', 'TEXT'],
+      ['last_label_printed_at', 'TEXT'],
       ['updated_at', 'TEXT'],
+    ],
+    stock_movements: [
+      ['user_id', "TEXT DEFAULT ''"],
+      ['user_name', "TEXT DEFAULT ''"],
     ],
     invoices: [
       ['doc_type', "TEXT NOT NULL DEFAULT 'sale'"],
@@ -523,6 +532,67 @@ function migrate() {
       last_seq    INTEGER NOT NULL DEFAULT 0,
       updated_at  TEXT NOT NULL DEFAULT (datetime('now'))
     );
+
+    CREATE TABLE IF NOT EXISTS promotions (
+      id                   TEXT PRIMARY KEY,
+      product_id           TEXT NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+      title                TEXT NOT NULL DEFAULT '',
+      original_price_cent  INTEGER NOT NULL,
+      promo_price_cent     INTEGER NOT NULL,
+      discount_percent     REAL NOT NULL DEFAULT 0,
+      starts_at            TEXT NOT NULL,
+      ends_at              TEXT NOT NULL,
+      is_active            INTEGER NOT NULL DEFAULT 1,
+      created_by           TEXT DEFAULT '',
+      created_at           TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+    );
+
+    CREATE TABLE IF NOT EXISTS inventory_counts (
+      id                TEXT PRIMARY KEY,
+      title             TEXT NOT NULL DEFAULT '',
+      scope_type        TEXT NOT NULL DEFAULT 'all' CHECK (scope_type IN ('all', 'category', 'location')),
+      scope_value       TEXT NOT NULL DEFAULT '',
+      status            TEXT NOT NULL DEFAULT 'in_progress' CHECK (status IN ('in_progress', 'paused', 'applied', 'cancelled')),
+      total_expected    INTEGER NOT NULL DEFAULT 0,
+      total_counted     INTEGER NOT NULL DEFAULT 0,
+      diff_value_cent   INTEGER NOT NULL DEFAULT 0,
+      notes             TEXT NOT NULL DEFAULT '',
+      started_by        TEXT DEFAULT '',
+      applied_by        TEXT DEFAULT '',
+      created_at        TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+      updated_at        TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+      applied_at        TEXT
+    );
+
+    CREATE TABLE IF NOT EXISTS inventory_count_items (
+      id              TEXT PRIMARY KEY,
+      count_id        TEXT NOT NULL REFERENCES inventory_counts(id) ON DELETE CASCADE,
+      product_id      TEXT NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+      product_name    TEXT NOT NULL DEFAULT '',
+      barcode         TEXT NOT NULL DEFAULT '',
+      category        TEXT NOT NULL DEFAULT '',
+      location        TEXT NOT NULL DEFAULT '',
+      unit            TEXT NOT NULL DEFAULT 'قطعة',
+      unit_cost_cent  INTEGER NOT NULL DEFAULT 0,
+      expected_qty    INTEGER NOT NULL DEFAULT 0,
+      counted_qty     INTEGER,
+      diff_qty        INTEGER NOT NULL DEFAULT 0,
+      diff_value_cent INTEGER NOT NULL DEFAULT 0,
+      counted_at      TEXT,
+      UNIQUE(count_id, product_id)
+    );
+
+    CREATE TABLE IF NOT EXISTS label_reprint_queue (
+      id               TEXT PRIMARY KEY,
+      product_id       TEXT NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+      old_price_cent   INTEGER NOT NULL DEFAULT 0,
+      new_price_cent   INTEGER NOT NULL DEFAULT 0,
+      reason           TEXT NOT NULL DEFAULT 'price_change',
+      changed_by       TEXT DEFAULT '',
+      status           TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'printed', 'dismissed')),
+      created_at       TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+      printed_at       TEXT
+    );
   `);
 
   const extraAdditions = {
@@ -558,12 +628,53 @@ function migrate() {
     console.log('Schema migrated — added columns:', pending.map((p) => `${p.table}.${p.column}`).join(', '));
   }
 
+  // Enforce unique non-empty barcodes when existing data has no legacy duplicates
+  const dupBarcodes = db
+    .prepare(
+      `SELECT barcode, COUNT(*) AS cnt FROM products
+       WHERE barcode IS NOT NULL AND TRIM(barcode) != ''
+       GROUP BY TRIM(barcode) HAVING cnt > 1 LIMIT 5`
+    )
+    .all();
+  if (dupBarcodes.length === 0) {
+    db.exec(`
+      CREATE UNIQUE INDEX IF NOT EXISTS idx_products_barcode_unique
+        ON products(barcode)
+        WHERE barcode != '';
+    `);
+  } else {
+    console.warn(
+      'Skipped idx_products_barcode_unique due to legacy duplicate barcodes:',
+      dupBarcodes.map((d) => `${d.barcode} (${d.cnt})`).join(', ')
+    );
+  }
+
   db.exec(`
     CREATE UNIQUE INDEX IF NOT EXISTS idx_invoices_serial_code
       ON invoices(serial_code)
       WHERE serial_code <> '';
     CREATE INDEX IF NOT EXISTS idx_customers_folder_name
       ON customers(folder_name);
+    CREATE INDEX IF NOT EXISTS idx_products_name_nocase
+      ON products(name COLLATE NOCASE);
+    CREATE INDEX IF NOT EXISTS idx_products_location
+      ON products(location);
+    CREATE INDEX IF NOT EXISTS idx_products_needs_review
+      ON products(needs_review);
+    CREATE INDEX IF NOT EXISTS idx_products_supplier
+      ON products(supplier_id);
+    CREATE INDEX IF NOT EXISTS idx_promotions_prod_dates
+      ON promotions(product_id, is_active, starts_at, ends_at);
+    CREATE INDEX IF NOT EXISTS idx_inv_counts_status
+      ON inventory_counts(status, updated_at);
+    CREATE INDEX IF NOT EXISTS idx_inv_count_items_count
+      ON inventory_count_items(count_id);
+    CREATE INDEX IF NOT EXISTS idx_label_reprint_status
+      ON label_reprint_queue(status, created_at);
+    CREATE INDEX IF NOT EXISTS idx_stock_movements_reason_date
+      ON stock_movements(reason, created_at);
+    CREATE INDEX IF NOT EXISTS idx_invoice_items_prod_inv
+      ON invoice_items(product_id, invoice_id);
   `);
 
   // Backfill historical invoice_items snapshots so deleted/renamed products never alter past receipts
