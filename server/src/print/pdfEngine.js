@@ -3,13 +3,17 @@ const path = require('path');
 const PDFDocument = require('pdfkit');
 const { hasArabic, resolveFontPath, shapeVisualLine, wrapAndShapeLines } = require('./arabicText');
 const { encodeCode128B } = require('./barcode128');
+const { encodeEan13Bits, isValidEan13 } = require('../utils/ean13');
 
 const MM_TO_PT = 72 / 25.4;
 
 const PAPER_DIMENSIONS = {
   thermal_80: { width: 226.77, margin: 8.5, defaultMarginMm: 3, thermal: true },
   thermal_58: { width: 164.41, margin: 8.5, defaultMarginMm: 3, thermal: true },
-  label_58x30: { width: 164.41, height: 85.04, margin: 6, label: true },
+  label_40x30: { width: 40 * MM_TO_PT, height: 30 * MM_TO_PT, margin: 4, label: true },
+  label_50x30: { width: 50 * MM_TO_PT, height: 30 * MM_TO_PT, margin: 5, label: true },
+  label_58x30: { width: 58 * MM_TO_PT, height: 30 * MM_TO_PT, margin: 6, label: true },
+  label_58x40: { width: 58 * MM_TO_PT, height: 40 * MM_TO_PT, margin: 6, label: true },
   a4: { width: 595.28, height: 841.89, margin: 28.35, defaultMarginMm: 10, thermal: false },
   a5: { width: 419.53, height: 595.28, margin: 28.35, defaultMarginMm: 10, thermal: false },
   a6: { width: 297.64, height: 419.53, margin: 28.35, defaultMarginMm: 10, thermal: false },
@@ -915,44 +919,93 @@ function renderCustomerStatement(doc, docModel, spec) {
   }
 }
 
-function drawSingleLabel(doc, lbl, store, x, y, boxW, boxH) {
-  const pad = 4;
-  const innerW = boxW - pad * 2;
-  doc.font('Bold').fontSize(6.5).fillColor('#475569');
-  drawText(doc, (store.storeName || 'ERP-OTTS').slice(0, 24), x + pad, y + 2, { width: innerW * 0.55, align: 'left' });
-  doc.font('Bold').fontSize(8.5).fillColor('#0f172a');
-  drawText(doc, lbl.priceFormatted, x + pad + innerW * 0.45, y + 1, { width: innerW * 0.55, align: 'right' });
-
-  doc.font('Regular').fontSize(7).fillColor('#0f172a');
-  drawText(doc, (lbl.name || '').slice(0, 28), x + pad, y + 12, { width: innerW });
-
-  const encoded = encodeCode128B(lbl.code);
-  const barAreaW = innerW - 4;
-  const modW = barAreaW / Math.max(1, encoded.totalModules);
-  const barH = Math.max(18, boxH - 42);
-  let bx = x + pad + 2;
-  const by = y + 24;
-
+function drawBarcodeAuto(doc, code, x, y, width, height) {
+  const clean = String(code || '').trim();
+  if (isValidEan13(clean)) {
+    const ean = encodeEan13Bits(clean);
+    if (ean) {
+      const modW = width / ean.bits.length;
+      doc.save();
+      for (let i = 0; i < ean.bits.length; i += 1) {
+        if (ean.bits[i] === '1') {
+          const isGuard = i < 3 || (i >= 45 && i < 50) || i >= 92;
+          doc.rect(x + i * modW, y, modW + 0.05, isGuard ? height + 3 : height).fill('#0f172a');
+        }
+      }
+      doc.restore();
+      doc.font('Regular').fontSize(Math.max(5.5, Math.min(8, width / 16))).fillColor('#0f172a');
+      doc.text(ean.text, x, y + height + 3, { width, align: 'center', lineBreak: false });
+      return y + height + 11;
+    }
+  }
+  const encoded = encodeCode128B(clean);
+  const modW = width / Math.max(1, encoded.totalModules);
+  let bx = x;
   doc.save();
   encoded.widths.forEach((w, idx) => {
     const segW = w * modW;
-    if (idx % 2 === 0) {
-      doc.rect(bx, by, segW, barH).fill('#0f172a');
-    }
+    if (idx % 2 === 0) doc.rect(bx, y, segW, height).fill('#0f172a');
     bx += segW;
   });
   doc.restore();
+  doc.font('Regular').fontSize(Math.max(5.5, Math.min(7, width / 18))).fillColor('#334155');
+  doc.text(encoded.text, x, y + height + 1.5, { width, align: 'center', lineBreak: false });
+  return y + height + 10;
+}
 
-  doc.font('Regular').fontSize(6.5).fillColor('#334155');
-  doc.text(encoded.text, x + pad, by + barH + 1, { width: innerW, align: 'center' });
+function drawSingleLabel(doc, lbl, store, x, y, boxW, boxH) {
+  const pad = Math.max(2.5, Math.min(5, boxW * 0.03));
+  const innerW = Math.max(30, boxW - pad * 2);
+  const compact = boxH < 90 || boxW < 125;
+
+  const storeFontSize = compact ? 5.2 : 6.4;
+  const priceFontSize = compact ? 7.2 : 9;
+  const nameFontSize = compact ? 6.0 : 7.2;
+
+  doc.font('Bold').fontSize(storeFontSize).fillColor('#475569');
+  drawText(doc, (store.storeName || 'ERP-OTTS').slice(0, 20), x + pad, y + 1.5, {
+    width: innerW * 0.48,
+    align: 'left',
+    lineBreak: false,
+  });
+
+  doc.font('Bold').fontSize(priceFontSize).fillColor('#0F2A1D');
+  drawText(doc, lbl.priceFormatted, x + pad + innerW * 0.42, y + 0.5, {
+    width: innerW * 0.58,
+    align: 'right',
+    lineBreak: false,
+  });
+
+  let curY = y + (compact ? 10 : 12.5);
+  if (lbl.hasPromo && lbl.oldPriceFormatted) {
+    doc.font('Regular').fontSize(compact ? 4.8 : 5.6).fillColor('#A63226');
+    drawText(doc, `-${lbl.discountPercent}%  ${lbl.oldPriceFormatted}`, x + pad, curY - 1, {
+      width: innerW,
+      align: 'right',
+      lineBreak: false,
+    });
+    curY += compact ? 6.5 : 8;
+  }
+
+  doc.font('Regular').fontSize(nameFontSize).fillColor('#0f172a');
+  const maxChars = compact ? 22 : 30;
+  drawText(doc, String(lbl.name || '').slice(0, maxChars), x + pad, curY, {
+    width: innerW,
+    align: hasArabic(lbl.name) ? 'right' : 'left',
+    lineBreak: false,
+  });
+  curY += compact ? 9.5 : 12;
+
+  const remainingH = Math.max(18, y + boxH - curY - 10);
+  drawBarcodeAuto(doc, lbl.code, x + pad + 1, curY, innerW - 2, remainingH);
 }
 
 function renderLabels(doc, docModel, spec) {
   const labels = docModel.labels || [];
-  if (docModel.paperSize === 'label_58x30') {
+  if (docModel.paperSize !== 'a4') {
     labels.forEach((lbl, idx) => {
       if (idx > 0) doc.addPage({ size: [spec.width, spec.height], margin: 0 });
-      drawSingleLabel(doc, lbl, docModel.store, 2, 2, spec.width - 4, spec.height - 4);
+      drawSingleLabel(doc, lbl, docModel.store, 1.5, 1.5, spec.width - 3, spec.height - 3);
     });
     return;
   }
@@ -974,9 +1027,184 @@ function renderLabels(doc, docModel, spec) {
     const r = Math.floor(pos / cols);
     const x = margin + c * cellW + 3;
     const y = margin + r * cellH + 3;
-    doc.save().lineWidth(0.3).strokeColor('#cbd5e1').roundedRect(x, y, cellW - 6, cellH - 6, 4).stroke().restore();
+    doc.save().lineWidth(0.35).strokeColor('#cbd5e1').roundedRect(x, y, cellW - 6, cellH - 6, 4).stroke().restore();
     drawSingleLabel(doc, lbl, docModel.store, x + 2, y + 2, cellW - 10, cellH - 10);
   });
+}
+
+function renderPromoPoster(doc, docModel, spec) {
+  const { width, height } = spec;
+  const isA5 = docModel.paperSize === 'a5';
+  const s = isA5 ? 0.72 : 1;
+  const p = docModel.poster;
+  const tpl = docModel.template || 'otts';
+
+  const themes = {
+    otts: { bg: '#F7F5EF', band: '#0F2A1D', accent: '#B6E04A', accentText: '#0F2A1D', primary: '#1F5A3A', text: '#0B0F0D', muted: '#495950' },
+    bold: { bg: '#FFFFFF', band: '#A63226', accent: '#E8C07A', accentText: '#0B0F0D', primary: '#A63226', text: '#0B0F0D', muted: '#475569' },
+    minimal: { bg: '#FFFFFF', band: '#FFFFFF', accent: '#0F2A1D', accentText: '#FFFFFF', primary: '#0F2A1D', text: '#0B0F0D', muted: '#475569' },
+  };
+  const T = themes[tpl] || themes.otts;
+
+  doc.save().rect(0, 0, width, height).fill(T.bg).restore();
+  // Outer architectural border
+  doc.save().lineWidth(tpl === 'minimal' ? 2 : 0).strokeColor('#0F2A1D').rect(18 * s, 18 * s, width - 36 * s, height - 36 * s).stroke().restore();
+
+  // Top banner
+  const bandH = 148 * s;
+  if (tpl !== 'minimal') {
+    doc.save().rect(0, 0, width, bandH).fill(T.band).restore();
+    doc.save().rect(0, bandH - 8 * s, width, 8 * s).fill(T.accent).restore();
+  } else {
+    doc.save().rect(36 * s, bandH, width - 72 * s, 4 * s).fill(T.accent).restore();
+  }
+
+  doc.font('Bold').fontSize(15 * s).fillColor(tpl === 'minimal' ? T.primary : '#F7F5EF');
+  drawText(doc, docModel.store.storeName || 'ERP-OTTS', 36 * s, 32 * s, { width: width - 72 * s, align: 'center' });
+
+  doc.font('Bold').fontSize(30 * s).fillColor(tpl === 'minimal' ? T.primary : T.accent);
+  drawText(doc, p.headline || 'عرض خاص لفترة محدودة', 36 * s, 66 * s, { width: width - 72 * s, align: 'center' });
+
+  let y = bandH + 46 * s;
+
+  // Discount badge
+  if (p.discountPercent > 0) {
+    const badgeW = 160 * s;
+    const badgeH = 54 * s;
+    const bx = (width - badgeW) / 2;
+    doc.save().roundedRect(bx, y, badgeW, badgeH, 10 * s).fill(tpl === 'otts' ? '#0F2A1D' : T.primary).restore();
+    doc.font('Bold').fontSize(26 * s).fillColor(tpl === 'otts' ? '#B6E04A' : '#FFFFFF');
+    doc.text(`-${p.discountPercent}%`, bx, y + 12 * s, { width: badgeW, align: 'center', lineBreak: false });
+    y += badgeH + 34 * s;
+  }
+
+  // Product Name
+  doc.font('Bold').fontSize(32 * s).fillColor(T.text);
+  y = drawWrappedText(doc, p.productName, 40 * s, y, width - 80 * s, 6 * s);
+  if (p.category) {
+    doc.font('Regular').fontSize(14 * s).fillColor(T.muted);
+    drawText(doc, `${p.category} · ${p.unit}`, 40 * s, y + 4 * s, { width: width - 80 * s, align: 'center' });
+    y += 30 * s;
+  }
+
+  // Price showcase panel
+  const priceBoxY = Math.max(y + 24 * s, height * 0.45);
+  const priceBoxH = 210 * s;
+  doc.save().roundedRect(44 * s, priceBoxY, width - 88 * s, priceBoxH, 14 * s).fill('#FFFFFF').restore();
+  doc.save().lineWidth(2).strokeColor(T.primary).roundedRect(44 * s, priceBoxY, width - 88 * s, priceBoxH, 14 * s).stroke().restore();
+
+  if (p.oldPriceFormatted) {
+    doc.font('Regular').fontSize(22 * s).fillColor('#94a3b8');
+    drawText(doc, p.oldPriceFormatted, 60 * s, priceBoxY + 32 * s, { width: width - 120 * s, align: 'center' });
+    const strikeY = priceBoxY + 47 * s;
+    doc.save().lineWidth(2).strokeColor('#A63226').moveTo(width * 0.28, strikeY).lineTo(width * 0.72, strikeY).stroke().restore();
+  }
+
+  doc.font('Bold').fontSize(54 * s).fillColor(T.primary);
+  drawText(doc, p.newPriceFormatted, 52 * s, priceBoxY + (p.oldPriceFormatted ? 80 * s : 62 * s), {
+    width: width - 104 * s,
+    align: 'center',
+  });
+
+  if (p.endsAt) {
+    doc.font('Bold').fontSize(15 * s).fillColor('#A63226');
+    drawText(doc, `العرض صالح حتى: ${p.endsAt}`, 60 * s, priceBoxY + 162 * s, {
+      width: width - 120 * s,
+      align: 'center',
+    });
+  }
+
+  // Bottom Barcode & Store Contact
+  if (p.barcode) {
+    const bw = 200 * s;
+    drawBarcodeAuto(doc, p.barcode, (width - bw) / 2, height - 125 * s, bw, 46 * s);
+  }
+  doc.font('Regular').fontSize(11 * s).fillColor(T.muted);
+  const footerLine = [docModel.store.phone ? `Tel: ${docModel.store.phone}` : '', docModel.store.address || ''].filter(Boolean).join(' · ');
+  if (footerLine) {
+    drawText(doc, footerLine, 36 * s, height - 48 * s, { width: width - 72 * s, align: 'center' });
+  }
+}
+
+function renderStockReport(doc, docModel, spec) {
+  const { width, height, margin } = spec;
+  const cw = width - margin * 2;
+  const rep = docModel.report;
+  let y = margin;
+
+  y = renderStoreHeader(doc, docModel.store, margin, y, cw, false, {
+    ...DEFAULT_RENDER_TPL,
+    primaryColor: '#1F5A3A',
+    accentColor: '#EFE8DA',
+    borderColor: '#cbd5e1',
+  }, rep.scopeLabel, {
+    displayName: `${rep.summary.totalProducts} صنف`,
+    createdAt: rep.generatedAt,
+    showTaxFields: false,
+  });
+
+  // Summary bar
+  doc.save().roundedRect(margin, y, cw, 34, 6).fill('#EFE8DA').restore();
+  doc.font('Bold').fontSize(8.5).fillColor('#0F2A1D');
+  const colW = cw / 4;
+  drawText(doc, `الأصناف: ${rep.summary.totalProducts}`, margin + 8, y + 11, { width: colW - 12, align: 'center' });
+  drawText(doc, `الوحدات: ${rep.summary.totalUnits}`, margin + colW, y + 11, { width: colW - 8, align: 'center' });
+  drawText(doc, `قيمة التكلفة: ${rep.totalCostFormatted}`, margin + colW * 2, y + 11, { width: colW - 8, align: 'center' });
+  drawText(doc, `قيمة البيع: ${rep.totalRetailFormatted}`, margin + colW * 3, y + 11, { width: colW - 8, align: 'center' });
+  y += 46;
+
+  const cols = [
+    { key: 'name', label: 'المنتج', w: cw * 0.31, align: 'right' },
+    { key: 'barcode', label: 'الباركود', w: cw * 0.16, align: 'left' },
+    { key: 'location', label: 'الموقع', w: cw * 0.11, align: 'center' },
+    { key: 'qty', label: 'الكمية', w: cw * 0.08, align: 'center' },
+    { key: 'buy', label: 'التكلفة', w: cw * 0.11, align: 'right' },
+    { key: 'sell', label: 'البيع', w: cw * 0.11, align: 'right' },
+    { key: 'val', label: 'قيمة المخزون', w: cw * 0.12, align: 'right' },
+  ];
+
+  const drawHdr = () => {
+    doc.save().rect(margin, y, cw, 20).fill('#0F2A1D').restore();
+    doc.font('Bold').fontSize(7.5).fillColor('#F7F5EF');
+    let cx = margin;
+    for (const c of cols) {
+      drawText(doc, c.label, cx + 3, y + 5, { width: c.w - 6, align: c.align, lineBreak: false });
+      cx += c.w;
+    }
+    y += 22;
+  };
+
+  drawHdr();
+
+  for (let i = 0; i < rep.items.length; i += 1) {
+    const it = rep.items[i];
+    if (y > height - margin - 26) {
+      doc.addPage({ size: [width, height], margin });
+      y = margin;
+      drawHdr();
+    }
+    const rowH = 16;
+    if (i % 2 === 1) {
+      doc.save().rect(margin, y, cw, rowH).fill('#F7F5EF').restore();
+    }
+    doc.font('Regular').fontSize(7).fillColor(it.status === 'out' ? '#A63226' : '#0B0F0D');
+    let cx = margin;
+    const vals = [
+      String(it.name || '').slice(0, 34),
+      String(it.barcode || '—').slice(0, 16),
+      String(it.location || '—').slice(0, 12),
+      String(it.stock_quantity),
+      it.buyFormatted,
+      it.sellFormatted,
+      it.costValueFormatted,
+    ];
+    cols.forEach((c, idx) => {
+      drawText(doc, vals[idx], cx + 3, y + 4, { width: c.w - 6, align: c.align, lineBreak: false });
+      cx += c.w;
+    });
+    y += rowH;
+    doc.save().lineWidth(0.25).strokeColor('#cbd5e1').moveTo(margin, y).lineTo(margin + cw, y).stroke().restore();
+  }
 }
 
 function renderTest(doc, docModel, spec) {
@@ -1001,11 +1229,19 @@ function renderTest(doc, docModel, spec) {
 }
 
 /**
- * Generates a standalone Chromium-free PDF Buffer for an invoice batch, Z-report, or test page.
+ * Generates a standalone Chromium-free PDF Buffer for an invoice batch, labels, promo posters, stock reports, Z-report, or test page.
  */
 function generatePdfBuffer(docModel) {
   return new Promise((resolve, reject) => {
-    const baseSpec = PAPER_DIMENSIONS[docModel.paperSize] || PAPER_DIMENSIONS.thermal_80;
+    const baseSpec =
+      docModel.kind === 'labels' && docModel.paperSize === 'custom'
+        ? {
+            width: Math.min(150, Math.max(20, Number(docModel.customWidthMm) || 50)) * MM_TO_PT,
+            height: Math.min(150, Math.max(15, Number(docModel.customHeightMm) || 30)) * MM_TO_PT,
+            margin: 4,
+            label: true,
+          }
+        : PAPER_DIMENSIONS[docModel.paperSize] || PAPER_DIMENSIONS.thermal_80;
     const isLandscape = !baseSpec.thermal && !baseSpec.label && docModel.orientation === 'landscape';
     const baseW = isLandscape ? baseSpec.height : baseSpec.width;
     const baseH = baseSpec.label
@@ -1029,7 +1265,7 @@ function generatePdfBuffer(docModel) {
 
     const doc = new PDFDocument({
       size: [spec.width, spec.height],
-      margin: baseSpec.label ? 0 : spec.margin,
+      margin: baseSpec.label || docModel.kind === 'promo_poster' ? 0 : spec.margin,
       info: {
         Title: docModel.title || 'ERP-OTTS Document',
         Creator: 'ERP-OTTS Standalone Print Engine',
@@ -1055,6 +1291,10 @@ function generatePdfBuffer(docModel) {
       });
     } else if (docModel.kind === 'labels') {
       renderLabels(doc, docModel, spec);
+    } else if (docModel.kind === 'promo_poster') {
+      renderPromoPoster(doc, docModel, spec);
+    } else if (docModel.kind === 'stock_report') {
+      renderStockReport(doc, docModel, spec);
     } else if (docModel.kind === 'zreport') {
       renderZReport(doc, docModel, spec);
     } else if (docModel.kind === 'customer_statement') {

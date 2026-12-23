@@ -21,7 +21,9 @@ const REASON_LABELS = {
   damage: 'تلف / إتلاف',
   loss: 'عجز / فقدان',
   restock: 'إدخال يدوي',
-  import: 'استيراد CSV',
+  scan_restock: 'تزويد بالمسح المتواصل',
+  pos_quick_add: 'إضافة سريعة من POS',
+  import: 'استيراد CSV/Excel',
 };
 
 export default function StockLedgerDrawer({ product, onClose }) {
@@ -41,7 +43,7 @@ export default function StockLedgerDrawer({ product, onClose }) {
     <div className={MODAL_OVERLAY_CLS} onClick={onClose}>
       <div
         onClick={(e) => e.stopPropagation()}
-        className={`flex max-h-[88vh] w-full max-w-2xl flex-col ${MODAL_PANEL_CLS}`}
+        className={`flex max-h-[88vh] w-full max-w-3xl flex-col ${MODAL_PANEL_CLS}`}
       >
         <div className="flex items-center justify-between border-b border-border px-6 py-4">
           <div className="flex items-center gap-2.5">
@@ -53,7 +55,7 @@ export default function StockLedgerDrawer({ product, onClose }) {
               </p>
             </div>
           </div>
-          <button type="button" onClick={onClose} className="rounded-full p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground">
+          <button type="button" onClick={onClose} aria-label="إغلاق" className="rounded-full p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground">
             <X className="h-4 w-4" strokeWidth={1.75} />
           </button>
         </div>
@@ -66,7 +68,7 @@ export default function StockLedgerDrawer({ product, onClose }) {
               لا توجد حركات مخزون مسجلة لهذا الصنف بعد.
             </p>
           ) : (
-            <div className="overflow-x-auto rounded-xl border border-border">
+            <div className="overflow-x-auto rounded-[var(--radius-card)] border border-border">
               <table className="w-full text-start text-xs">
                 <thead className="border-b border-border bg-muted/60 text-muted-foreground">
                   <tr>
@@ -74,6 +76,7 @@ export default function StockLedgerDrawer({ product, onClose }) {
                     <th className="px-3.5 py-2.5 font-semibold">العملية</th>
                     <th className="px-3.5 py-2.5 font-semibold">التغيير</th>
                     <th className="px-3.5 py-2.5 font-semibold">قبل ← بعد</th>
+                    <th className="px-3.5 py-2.5 font-semibold">المستخدم</th>
                     <th className="px-3.5 py-2.5 font-semibold">ملاحظة / المرجع</th>
                   </tr>
                 </thead>
@@ -91,6 +94,9 @@ export default function StockLedgerDrawer({ product, onClose }) {
                       </td>
                       <td className="num-tabular px-3.5 py-2.5 text-muted-foreground">
                         {number(m.prev_qty)} → <strong className="text-foreground">{number(m.new_qty)}</strong>
+                      </td>
+                      <td className="px-3.5 py-2.5 text-muted-foreground">
+                        {m.user_name || 'النظام'}
                       </td>
                       <td className="px-3.5 py-2.5 text-muted-foreground">
                         {m.note || m.ref_id || '—'}

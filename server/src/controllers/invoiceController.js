@@ -13,6 +13,11 @@ const {
   allocateInvoiceIdentity,
   ensureCustomerFolder,
 } = require('../utils/invoiceNaming');
+const {
+  getActivePromotion,
+  resolveEffectivePrice,
+  logStockMovement,
+} = require('../utils/pricing');
 
 function getAppConfig() {
   try {
@@ -41,22 +46,24 @@ function nextInvoiceNumber(customPrefix) {
 const PAYMENT_METHODS = ['cash', 'card', 'baridimob', 'cheque', 'credit'];
 
 function resolveCustomerPrice(product, customer, qty) {
-  const base = Number(product.sell_price) || 0;
+  const promo = !product.is_service ? getActivePromotion(db, product.id) : null;
+  const effective = resolveEffectivePrice(product, promo);
+  const base = effective.effective_price;
   if (product.is_service) return base;
   if (customer?.price_tier === 'wholesale' && Number(product.wholesale_price) > 0) {
-    return Number(product.wholesale_price);
+    return Math.min(Number(product.wholesale_price), base);
   }
   if (customer?.price_tier === 'half_wholesale' && Number(product.half_wholesale_price) > 0) {
-    return Number(product.half_wholesale_price);
+    return Math.min(Number(product.half_wholesale_price), base);
   }
   const minQty = Number(product.wholesale_min_qty) || 10;
   if (Number(product.wholesale_price) > 0 && qty >= minQty) {
-    return Number(product.wholesale_price);
+    return Math.min(Number(product.wholesale_price), base);
   }
   return base;
 }
 
-function createInvoiceInTx(payload = {}) {
+function createInvoiceInTx(payload = {}, actorUser = null) {
   const {
     items = [],
     customer_id = null,
@@ -403,21 +410,17 @@ function createInvoiceInTx(payload = {}) {
       );
     }
 
-    const insertMov = db.prepare(
-      `INSERT INTO stock_movements (id, product_id, delta, prev_qty, new_qty, reason, ref_id, note, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, datetime('now', 'localtime'))`
-    );
     for (const mov of pendingMovements) {
-      insertMov.run(
-        randomUUID(),
-        mov.product_id,
-        mov.delta,
-        mov.prev_qty,
-        mov.new_qty,
-        mov.reason,
-        invoiceNumber,
-        mov.note
-      );
+      logStockMovement(db, {
+        productId: mov.product_id,
+        delta: mov.delta,
+        prevQty: mov.prev_qty,
+        newQty: mov.new_qty,
+        reason: mov.reason,
+        refId: invoiceNumber,
+        note: mov.note,
+        user: actorUser,
+      });
     }
 
     if (customerRow && cfg.loyaltyPointsPerDzd > 0 && paidNow > 0) {
@@ -439,7 +442,7 @@ exports.createInvoiceInTx = createInvoiceInTx;
 
 exports.create = (req, res) => {
   try {
-    const created = createInvoiceInTx(req.body || {});
+    const created = createInvoiceInTx(req.body || {}, req.user || null);
     res.status(201).json(created);
   } catch (err) {
     res.status(400).json({ error: err.message });

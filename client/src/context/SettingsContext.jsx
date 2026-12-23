@@ -4,43 +4,50 @@ import { setAppLanguage } from '../i18n';
 
 const STORAGE_KEY = 'erp-otts:settings';
 const TOKEN_KEY = 'erp-otts:auth-token';
-const THEME_VERSION_KEY = 'erp-otts:theme-v3';
+const THEME_VERSION_KEY = 'erp-otts:theme-v4';
 
 export const PALETTE_OPTIONS = [
   {
+    id: 'otts',
+    name: 'OTTS Groupe (الافتراضي)',
+    subtitle: 'هوية أم الطوب — غابة عميقة، ضباب ورمل دافئ',
+    light: { bg: '#F7F5EF', card: '#FFFFFF', primary: '#1F5A3A', primaryFg: '#FFFFFF', secondary: '#0F2A1D' },
+    dark: { bg: '#09130E', card: '#12241C', primary: '#2D7C52', primaryFg: '#FFFFFF', secondary: '#B6E04A' },
+  },
+  {
     id: 'apple',
-    name: 'Apple Gallery (القياسي)',
-    subtitle: 'معرض أبيض #f5f5f7 وأزرق التفاعل #0066cc مع وضع ليلي أسود خالص',
-    light: { bg: '#f5f5f7', card: '#ffffff', primary: '#0066cc', secondary: '#1d1d1f' },
-    dark: { bg: '#000000', card: '#272729', primary: '#2997ff', secondary: '#cccccc' },
+    name: 'Apple Gallery',
+    subtitle: 'معرض أبيض هادئ وأزرق تفاعلي مع وضع ليلي أسود',
+    light: { bg: '#f5f5f7', card: '#ffffff', primary: '#0066cc', primaryFg: '#ffffff', secondary: '#1d1d1f' },
+    dark: { bg: '#000000', card: '#272729', primary: '#2997ff', primaryFg: '#ffffff', secondary: '#cccccc' },
   },
   {
     id: 'royal',
     name: 'الملكي الكلاسيكي',
     subtitle: 'رمادي دافئ مع أزرق ملكي وأخضر زمردي',
-    light: { bg: '#f7f6f2', card: '#ffffff', primary: '#1d4ed8', secondary: '#059669' },
-    dark: { bg: '#0f141d', card: '#161d29', primary: '#3b82f6', secondary: '#10b981' },
+    light: { bg: '#f7f6f2', card: '#ffffff', primary: '#1d4ed8', primaryFg: '#ffffff', secondary: '#059669' },
+    dark: { bg: '#0f141d', card: '#161d29', primary: '#3b82f6', primaryFg: '#ffffff', secondary: '#10b981' },
   },
   {
     id: 'emerald',
     name: 'الزمردي التجاري',
     subtitle: 'أخضر غابات عميق مع لمسة ذهبية دافئة',
-    light: { bg: '#f3f7f4', card: '#ffffff', primary: '#047857', secondary: '#d97706' },
-    dark: { bg: '#0b1512', card: '#12211c', primary: '#10b981', secondary: '#f59e0b' },
+    light: { bg: '#f3f7f4', card: '#ffffff', primary: '#047857', primaryFg: '#ffffff', secondary: '#d97706' },
+    dark: { bg: '#0b1512', card: '#12211c', primary: '#10b981', primaryFg: '#032217', secondary: '#f59e0b' },
   },
   {
     id: 'petrol',
     name: 'البترولي الحديث',
     subtitle: 'تيل بترولي احترافي مع تباين بنفسجي متوازن',
-    light: { bg: '#f2f6f8', card: '#ffffff', primary: '#0f766e', secondary: '#6d28d9' },
-    dark: { bg: '#0b1318', card: '#121e26', primary: '#14b8a6', secondary: '#a78bfa' },
+    light: { bg: '#f2f6f8', card: '#ffffff', primary: '#0f766e', primaryFg: '#ffffff', secondary: '#6d28d9' },
+    dark: { bg: '#0b1318', card: '#121e26', primary: '#14b8a6', primaryFg: '#04201d', secondary: '#a78bfa' },
   },
 ];
 
 export const SETTINGS_DEFAULTS = {
   theme: 'light',
-  palette: 'apple',
-  radius: 'pill',
+  palette: 'otts',
+  radius: 'medium',
   fontScale: 'md',
   language: 'ar',
   storeName: 'ERP-OTTS',
@@ -61,6 +68,7 @@ export const SETTINGS_DEFAULTS = {
   currency: 'dzd-ar',
   lowStockThreshold: 5,
   expiryWarningDays: 30,
+  stagnantDays: 60,
   invoicePrefix: 'INV',
   taxRegime: 'reel',
   taxRate: 0,
@@ -96,9 +104,9 @@ function loadSettings() {
       return {
         ...SETTINGS_DEFAULTS,
         ...parsed,
-        theme: 'light',
-        palette: 'apple',
-        radius: 'pill',
+        theme: parsed.theme === 'dark' ? 'dark' : 'light',
+        palette: 'otts',
+        radius: 'medium',
         currency: parsed.currency || 'dzd-ar',
       };
     }
@@ -110,8 +118,8 @@ function loadSettings() {
 
 function applySettings(s) {
   const theme = s.theme === 'dark' ? 'dark' : 'light';
-  const palette = ['apple', 'royal', 'emerald', 'petrol'].includes(s.palette) ? s.palette : 'apple';
-  const radius = ['sharp', 'medium', 'pill'].includes(s.radius) ? s.radius : 'pill';
+  const palette = ['otts', 'apple', 'royal', 'emerald', 'petrol'].includes(s.palette) ? s.palette : 'otts';
+  const radius = ['sharp', 'medium', 'pill'].includes(s.radius) ? s.radius : 'medium';
   const fontScale = ['sm', 'md', 'lg'].includes(s.fontScale) ? s.fontScale : 'md';
 
   const root = document.documentElement;
@@ -215,6 +223,7 @@ export function SettingsProvider({ children }) {
         currency: nextSnapshot.currency,
         lowStockThreshold: nextSnapshot.lowStockThreshold,
         expiryWarningDays: nextSnapshot.expiryWarningDays,
+        stagnantDays: nextSnapshot.stagnantDays,
         invoicePrefix: nextSnapshot.invoicePrefix,
         taxRegime: nextSnapshot.taxRegime,
         taxRate: nextSnapshot.taxRate,

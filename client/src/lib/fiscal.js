@@ -18,17 +18,20 @@ export function calculateCashTimbre(ttcAmount, paymentMethod, enabled) {
 }
 
 export function resolveUnitPrice(product, customer, qty) {
-  const base = Number(product.sell_price) || 0;
+  const base =
+    product.effective_sell_price !== undefined && product.effective_sell_price !== null
+      ? Number(product.effective_sell_price)
+      : Number(product.sell_price) || 0;
   if (product.is_service) return base;
   if (customer?.price_tier === 'wholesale' && Number(product.wholesale_price) > 0) {
-    return Number(product.wholesale_price);
+    return Math.min(Number(product.wholesale_price), base);
   }
   if (customer?.price_tier === 'half_wholesale' && Number(product.half_wholesale_price) > 0) {
-    return Number(product.half_wholesale_price);
+    return Math.min(Number(product.half_wholesale_price), base);
   }
   const minQty = Number(product.wholesale_min_qty) || 10;
   if (Number(product.wholesale_price) > 0 && qty >= minQty) {
-    return Number(product.wholesale_price);
+    return Math.min(Number(product.wholesale_price), base);
   }
   return base;
 }

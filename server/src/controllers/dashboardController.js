@@ -115,27 +115,34 @@ exports.stats = (req, res) => {
     )
     .all();
 
-  const sold30d = db
+  const stagnantDays = Math.min(365, Math.max(1, Number(cfg.stagnantDays) || 60));
+  const soldWindow = db
     .prepare(
       `SELECT product_id, SUM(quantity) AS qty FROM invoice_items ii
        JOIN invoices i ON i.id = ii.invoice_id
-       WHERE i.doc_type = 'sale' AND i.created_at >= datetime('now', 'localtime', '-30 days')
+       WHERE i.doc_type = 'sale' AND i.created_at >= datetime('now', 'localtime', ?)
        GROUP BY product_id`
     )
-    .all();
-  const soldMap = new Map(sold30d.map((r) => [r.product_id, r.qty]));
+    .all(`-${stagnantDays} days`);
+  const soldMap = new Map(soldWindow.map((r) => [r.product_id, Number(r.qty) || 0]));
 
   const allProducts = db
     .prepare(
-      `SELECT id, name, category, image_url, sell_price, buy_price, stock_quantity, min_stock, is_service, is_bundle
+      `SELECT id, name, category, image_url, sell_price, buy_price, stock_quantity, min_stock, is_service, is_bundle, created_at
        FROM products WHERE is_frozen = 0`
     )
     .all();
 
+  const cutoffMs = Date.now() - stagnantDays * 86400000;
   const stagnantProducts = allProducts
-    .filter((p) => !p.is_service)
-    .map((p) => ({ ...p, sold_qty: soldMap.get(p.id) || 0 }))
-    .sort((a, b) => a.sold_qty - b.sold_qty)
+    .filter((p) => {
+      if (p.is_service || (Number(p.stock_quantity) || 0) <= 0) return false;
+      const createdMs = p.created_at ? new Date(String(p.created_at).replace(' ', 'T')).getTime() : 0;
+      if (createdMs && createdMs > cutoffMs) return false;
+      return (soldMap.get(p.id) || 0) === 0;
+    })
+    .map((p) => ({ ...p, sold_qty: 0 }))
+    .sort((a, b) => (b.stock_quantity * b.buy_price) - (a.stock_quantity * a.buy_price))
     .slice(0, 10);
 
   const trendFormat = period === 'today' ? '%H' : '%Y-%m-%d';

@@ -359,20 +359,27 @@ function buildCustomDocumentModel(documentId, options = {}) {
 }
 
 function buildLabelsDocument(labelSpecs = [], options = {}) {
+  const { getActivePromotion, resolveEffectivePrice } = require('../utils/pricing');
   const store = { ...getStoreProfile(), ...(options.storeOverride || {}) };
-  const getProd = db.prepare('SELECT id, name, barcode, sku, sell_price, unit FROM products WHERE id = ?');
+  const getProd = db.prepare('SELECT id, name, barcode, sku, sell_price, unit, is_service FROM products WHERE id = ?');
   const labels = [];
 
   for (const spec of labelSpecs) {
     const prod = getProd.get(spec.product_id || spec.id);
     if (!prod) continue;
-    const copies = Math.min(100, Math.max(1, Math.round(Number(spec.quantity || spec.qty) || 1)));
-    const code = prod.barcode || prod.sku || prod.id.slice(0, 8).toUpperCase();
+    const copies = Math.min(200, Math.max(1, Math.round(Number(spec.quantity || spec.qty) || 1)));
+    const code = String(prod.barcode || prod.sku || prod.id.slice(0, 8).toUpperCase()).trim();
+    const promo = !prod.is_service ? getActivePromotion(db, prod.id) : null;
+    const pricing = resolveEffectivePrice(prod, promo);
     for (let i = 0; i < copies; i += 1) {
       labels.push({
         name: prod.name,
         code,
-        priceFormatted: formatCurrency(prod.sell_price, store.currency),
+        price: pricing.effective_price,
+        priceFormatted: formatCurrency(pricing.effective_price, store.currency),
+        oldPriceFormatted: pricing.has_promo ? formatCurrency(pricing.regular_price, store.currency) : '',
+        hasPromo: pricing.has_promo,
+        discountPercent: pricing.discount_percent,
       });
     }
   }
@@ -381,12 +388,88 @@ function buildLabelsDocument(labelSpecs = [], options = {}) {
     throw new Error('لا توجد ملصقات صالحة للطباعة');
   }
 
+  const allowedPapers = ['label_40x30', 'label_50x30', 'label_58x30', 'label_58x40', 'custom', 'a4'];
+  const paperSize = allowedPapers.includes(options.paperSize) ? options.paperSize : 'label_58x30';
+  const customWidthMm = Math.min(150, Math.max(20, Number(options.widthMm) || 50));
+  const customHeightMm = Math.min(150, Math.max(15, Number(options.heightMm) || 30));
+
   return {
     kind: 'labels',
     title: `Barcode Labels (${labels.length})`,
-    paperSize: options.paperSize === 'a4' ? 'a4' : 'label_58x30',
+    paperSize,
+    customWidthMm,
+    customHeightMm,
     store,
     labels,
+  };
+}
+
+function buildPromoPosterDocument(productId, options = {}) {
+  const { getActivePromotion, resolveEffectivePrice } = require('../utils/pricing');
+  const store = { ...getStoreProfile(), ...(options.storeOverride || {}) };
+  const prod = db.prepare('SELECT * FROM products WHERE id = ?').get(String(productId || ''));
+  if (!prod) throw new Error('المنتج غير موجود');
+
+  const promo = !prod.is_service ? getActivePromotion(db, prod.id) : null;
+  const pricing = resolveEffectivePrice(prod, promo);
+
+  const regularPrice = pricing.regular_price;
+  const newPrice = pricing.has_promo ? pricing.effective_price : Number(options.promoPrice || prod.sell_price);
+  const effectiveOldPrice = regularPrice > newPrice ? regularPrice : Number(options.oldPrice || regularPrice);
+  const discountPercent =
+    effectiveOldPrice > newPrice && effectiveOldPrice > 0
+      ? Math.round(((effectiveOldPrice - newPrice) / effectiveOldPrice) * 100)
+      : pricing.discount_percent || 0;
+
+  return {
+    kind: 'promo_poster',
+    title: `Promo Poster — ${prod.name}`,
+    paperSize: options.paperSize === 'a5' ? 'a5' : 'a4',
+    template: options.template || 'otts',
+    store,
+    poster: {
+      headline: String(options.headline || promo?.title || 'عرض خاص لفترة محدودة').trim(),
+      productName: prod.name,
+      category: prod.category || '',
+      barcode: String(prod.barcode || prod.sku || '').trim(),
+      unit: prod.unit || 'قطعة',
+      oldPrice: effectiveOldPrice,
+      newPrice,
+      oldPriceFormatted: effectiveOldPrice > newPrice ? formatCurrency(effectiveOldPrice, store.currency) : '',
+      newPriceFormatted: formatCurrency(newPrice, store.currency),
+      discountPercent,
+      endsAt: String(options.endsAt || promo?.ends_at || '').trim(),
+    },
+  };
+}
+
+function buildStockReportDocument(scope = 'all', options = {}) {
+  const { buildStockReportData } = require('../controllers/inventoryController');
+  const store = { ...getStoreProfile(), ...(options.storeOverride || {}) };
+  const data = buildStockReportData(scope);
+  return {
+    kind: 'stock_report',
+    title: `Stock Report (${scope})`,
+    paperSize: 'a4',
+    store,
+    report: {
+      ...data,
+      scopeLabel:
+        scope === 'out'
+          ? 'تقرير المنتجات النافدة من المخزون'
+          : scope === 'low'
+            ? 'تقرير تنبيهات انخفاض المخزون'
+            : 'تقرير المخزون الشامل',
+      totalCostFormatted: formatCurrency(data.summary.totalCostValue, store.currency),
+      totalRetailFormatted: formatCurrency(data.summary.totalRetailValue, store.currency),
+      potentialProfitFormatted: formatCurrency(data.summary.potentialProfit, store.currency),
+      items: data.items.map((it) => ({
+        ...it,
+        buyFormatted: formatCurrency(it.buy_price, store.currency),
+        sellFormatted: formatCurrency(it.effective_sell_price, store.currency),
+        costValueFormatted: formatCurrency(it.cost_value, store.currency),
+      })),
+    },
   };
 }
 
@@ -610,6 +693,8 @@ module.exports = {
   buildCustomerStatementDocument,
   buildInvoicesDocument,
   buildLabelsDocument,
+  buildPromoPosterDocument,
+  buildStockReportDocument,
   buildZReportDocument,
   buildTestDocument,
   formatCurrency,

@@ -87,19 +87,75 @@ export const api = {
 
   products: {
     list: (params = {}) => {
-      const qs = new URLSearchParams(params).toString();
-      return request(`/products${qs ? `?${qs}` : ''}`);
+      const qs = new URLSearchParams();
+      Object.entries(params).forEach(([k, v]) => {
+        if (v !== undefined && v !== null && v !== '') qs.set(k, String(v));
+      });
+      const str = qs.toString();
+      return request(`/products${str ? `?${str}` : ''}`);
     },
+    meta: () => request('/products/meta'),
+    byBarcode: (barcode) => request(`/products/by-barcode/${encodeURIComponent(barcode)}`),
+    get: (id) => request(`/products/${id}`),
     create: (body) => request('/products', { method: 'POST', body: JSON.stringify(body) }),
     update: (id, body) => request(`/products/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
+    approve: (id, body) => request(`/products/${id}/approve`, { method: 'POST', body: JSON.stringify(body) }),
     remove: (id) => request(`/products/${id}`, { method: 'DELETE' }),
     freeze: (id) => request(`/products/${id}/freeze`, { method: 'POST' }),
     unfreeze: (id) => request(`/products/${id}/unfreeze`, { method: 'POST' }),
     decrement: (id) => request(`/products/${id}/decrement`, { method: 'POST' }),
     adjust: (id, body) => request(`/products/${id}/adjust`, { method: 'POST', body: JSON.stringify(body) }),
     movements: (id) => request(`/products/${id}/movements`),
-    importBulk: (items) => request('/products/import', { method: 'POST', body: JSON.stringify({ items }) }),
+    generateBarcodes: (productIds = null) =>
+      request('/products/generate-barcodes', { method: 'POST', body: JSON.stringify({ productIds }) }),
+    parseXlsx: (fileBase64) =>
+      request('/products/import/parse-xlsx', { method: 'POST', body: JSON.stringify({ fileBase64 }) }),
+    importPreview: (items) =>
+      request('/products/import/preview', { method: 'POST', body: JSON.stringify({ items }) }),
+    importBulk: (items, onDuplicate = 'update') =>
+      request('/products/import', { method: 'POST', body: JSON.stringify({ items, onDuplicate }) }),
+    importTemplateCsv: () =>
+      downloadAuthorizedFile(`${API_BASE}/products/import-template.csv`, 'erp-otts-import-template.csv'),
     exportCsv: () => downloadAuthorizedFile(`${API_BASE}/products/export.csv`, 'erp-otts-products.csv'),
+  },
+
+  inventory: {
+    alerts: () => request('/inventory/alerts'),
+    report: (scope = 'all') => request(`/inventory/report?scope=${encodeURIComponent(scope)}`),
+    exportReportCsv: (scope = 'all') =>
+      downloadAuthorizedFile(`${API_BASE}/inventory/report.csv?scope=${encodeURIComponent(scope)}`, `stock-report-${scope}.csv`),
+    counts: () => request('/inventory/counts'),
+    createCount: (body) => request('/inventory/counts', { method: 'POST', body: JSON.stringify(body) }),
+    getCount: (id, params = {}) => {
+      const qs = new URLSearchParams();
+      Object.entries(params).forEach(([k, v]) => {
+        if (v !== undefined && v !== null && v !== '') qs.set(k, String(v));
+      });
+      const str = qs.toString();
+      return request(`/inventory/counts/${encodeURIComponent(id)}${str ? `?${str}` : ''}`);
+    },
+    scanCountItem: (id, body) =>
+      request(`/inventory/counts/${encodeURIComponent(id)}/scan`, { method: 'POST', body: JSON.stringify(body) }),
+    pauseCount: (id) => request(`/inventory/counts/${encodeURIComponent(id)}/pause`, { method: 'POST' }),
+    resumeCount: (id) => request(`/inventory/counts/${encodeURIComponent(id)}/resume`, { method: 'POST' }),
+    cancelCount: (id) => request(`/inventory/counts/${encodeURIComponent(id)}/cancel`, { method: 'POST' }),
+    applyCount: (id, body) =>
+      request(`/inventory/counts/${encodeURIComponent(id)}/apply`, { method: 'POST', body: JSON.stringify(body) }),
+    movement: (days = 30, stagnantDays = '') => {
+      const qs = new URLSearchParams({ days: String(days) });
+      if (stagnantDays) qs.set('stagnantDays', String(stagnantDays));
+      return request(`/inventory/movement?${qs.toString()}`);
+    },
+    promotions: () => request('/inventory/promotions'),
+    createPromotion: (body) => request('/inventory/promotions', { method: 'POST', body: JSON.stringify(body) }),
+    updatePromotion: (id, body) =>
+      request(`/inventory/promotions/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(body) }),
+    deletePromotion: (id) => request(`/inventory/promotions/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+    reprints: (status = 'pending') => request(`/inventory/reprints?status=${encodeURIComponent(status)}`),
+    markReprintsPrinted: (ids) =>
+      request('/inventory/reprints/mark-printed', { method: 'POST', body: JSON.stringify({ ids }) }),
+    dismissReprints: (ids) =>
+      request('/inventory/reprints/dismiss', { method: 'POST', body: JSON.stringify({ ids }) }),
   },
 
   invoices: {
@@ -272,8 +328,25 @@ export const api = {
     },
     zreportPdfUrl: (date, paper = 'thermal_80', download = true) =>
       `${API_BASE}/print/pdf/zreport?date=${encodeURIComponent(date)}&paper=${encodeURIComponent(paper)}&download=${download ? 1 : 0}`,
-    labelsPdfUrl: (itemsSpec, paper = 'label_58x30', download = true) =>
-      `${API_BASE}/print/pdf/labels?items=${encodeURIComponent(itemsSpec)}&paper=${encodeURIComponent(paper)}&download=${download ? 1 : 0}`,
+    labelsPdfUrl: (itemsSpec, paper = 'label_58x30', download = true, extra = {}) => {
+      const qs = new URLSearchParams({
+        items: itemsSpec,
+        paper,
+        download: download ? '1' : '0',
+      });
+      if (extra.widthMm) qs.set('w', String(extra.widthMm));
+      if (extra.heightMm) qs.set('h', String(extra.heightMm));
+      return `${API_BASE}/print/pdf/labels?${qs.toString()}`;
+    },
+    promoPosterPdfUrl: (params = {}, download = true) => {
+      const qs = new URLSearchParams({ download: download ? '1' : '0' });
+      Object.entries(params).forEach(([k, v]) => {
+        if (v !== undefined && v !== null && v !== '') qs.set(k, String(v));
+      });
+      return `${API_BASE}/print/pdf/promo-poster?${qs.toString()}`;
+    },
+    stockReportPdfUrl: (scope = 'all', download = true) =>
+      `${API_BASE}/print/pdf/stock-report?scope=${encodeURIComponent(scope)}&download=${download ? 1 : 0}`,
     jobFileUrl: (id) => `${API_BASE}/print/jobs/${encodeURIComponent(id)}/file`,
     downloadPdf: downloadAuthorizedFile,
   },

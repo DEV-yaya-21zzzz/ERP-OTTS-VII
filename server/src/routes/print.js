@@ -26,5 +26,7 @@ router.get('/pdf/custom/:id', ctrl.customDocPdf);
 router.get('/pdf/zreport', ctrl.zreportPdf);
 router.get('/pdf/customer/:id', ctrl.customerStatementPdf);
 router.get('/pdf/labels', ctrl.labelsPdf);
+router.get('/pdf/promo-poster', ctrl.promoPosterPdf);
+router.get('/pdf/stock-report', ctrl.stockReportPdf);
 
 module.exports = router;

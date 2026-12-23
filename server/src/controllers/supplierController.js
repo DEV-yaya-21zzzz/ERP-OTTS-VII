@@ -133,7 +133,7 @@ exports.listPurchases = (req, res) => {
   res.json(rows);
 };
 
-function createPurchaseInTx(payload = {}) {
+function createPurchaseInTx(payload = {}, actorUser = null) {
   const {
     supplier_id = null,
     supplier_name = '',
@@ -161,8 +161,8 @@ function createPurchaseInTx(payload = {}) {
        WHERE id = ?`
     );
     const insMov = db.prepare(
-      `INSERT INTO stock_movements (id, product_id, delta, prev_qty, new_qty, reason, ref_id, note, created_at)
-       VALUES (?, ?, ?, ?, ?, 'purchase', ?, ?, datetime('now', 'localtime'))`
+      `INSERT INTO stock_movements (id, product_id, delta, prev_qty, new_qty, reason, ref_id, note, user_id, user_name, created_at)
+       VALUES (?, ?, ?, ?, ?, 'purchase', ?, ?, ?, ?, datetime('now', 'localtime'))`
     );
 
     const purchaseId = randomUUID();
@@ -190,7 +190,9 @@ function createPurchaseInTx(payload = {}) {
         prevQty,
         newQty,
         purchaseNumber,
-        `توريد من ${supRow?.name || supplier_name || 'مورد'}`
+        `توريد من ${supRow?.name || supplier_name || 'مورد'}`,
+        actorUser?.id || '',
+        actorUser?.full_name || actorUser?.username || ''
       );
 
       preparedItems.push({
@@ -240,7 +242,7 @@ exports.createPurchaseInTx = createPurchaseInTx;
 
 exports.createPurchase = (req, res) => {
   try {
-    res.status(201).json(createPurchaseInTx(req.body || {}));
+    res.status(201).json(createPurchaseInTx(req.body || {}, req.user || null));
   } catch (err) {
     res.status(err.message === 'المورد غير موجود' ? 404 : 400).json({ error: err.message });
   }

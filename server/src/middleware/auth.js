@@ -171,6 +171,38 @@ const loginRateLimiter = {
   },
 };
 
+function verifyManagerConfirmation(req, { password = '', pin = '' } = {}) {
+  const pwd = String(password || '');
+  const cleanPin = String(pin || '').trim();
+  if (!pwd && !cleanPin) {
+    return { ok: false, error: 'يرجى إدخال رمز PIN أو كلمة مرور المدير لتأكيد العملية' };
+  }
+
+  const candidates = [];
+  if (req.user?.id) {
+    const selfUser = db
+      .prepare('SELECT id, username, full_name, role, password_hash, pin_hash, salt FROM users WHERE id = ?')
+      .get(req.user.id);
+    if (selfUser && selfUser.role === 'admin') candidates.push(selfUser);
+  }
+  if (candidates.length === 0) {
+    const admins = db
+      .prepare("SELECT id, username, full_name, role, password_hash, pin_hash, salt FROM users WHERE role = 'admin'")
+      .all();
+    candidates.push(...admins);
+  }
+
+  for (const admin of candidates) {
+    if (pwd && verifySecret(pwd, admin.salt, admin.password_hash)) {
+      return { ok: true, user: { id: admin.id, username: admin.username, full_name: admin.full_name, role: admin.role } };
+    }
+    if (cleanPin && admin.pin_hash && verifySecret(cleanPin, admin.salt, admin.pin_hash)) {
+      return { ok: true, user: { id: admin.id, username: admin.username, full_name: admin.full_name, role: admin.role } };
+    }
+  }
+  return { ok: false, error: 'رمز التأكيد (كلمة المرور أو PIN) غير صحيح' };
+}
+
 module.exports = {
   hashSecret,
   verifySecret,
@@ -179,5 +211,6 @@ module.exports = {
   verifyToken,
   requireAuth,
   requireRole,
+  verifyManagerConfirmation,
   loginRateLimiter,
 };

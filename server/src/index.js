@@ -17,6 +17,7 @@ const suppliersRouter = require('./routes/suppliers');
 const expensesRouter = require('./routes/expenses');
 const invoiceTemplatesRouter = require('./routes/invoiceTemplates');
 const customDocumentsRouter = require('./routes/customDocuments');
+const inventoryRouter = require('./routes/inventory');
 
 const app = express();
 const PORT = Number(process.env.PORT) || 5050;
@@ -72,6 +73,7 @@ app.get('/api/health', (req, res) => {
 
 app.use('/api/auth', authRouter);
 app.use('/api/products', productsRouter);
+app.use('/api/inventory', inventoryRouter);
 app.use('/api/invoices', invoicesRouter);
 app.use('/api/dashboard', dashboardRouter);
 app.use('/api/customers', customersRouter);
