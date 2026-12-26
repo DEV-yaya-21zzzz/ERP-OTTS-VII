@@ -138,12 +138,22 @@ export default function POS() {
   const [zdate, setZdate] = useState(() => new Date().toLocaleDateString('en-CA'));
   const [zreport, setZreport] = useState(null);
   const [zloading, setZloading] = useState(false);
+  const [completedInvoice, setCompletedInvoice] = useState(null);
 
   const barcodeRef = useRef(null);
   const toastTimerRef = useRef(null);
   const flashTimerRef = useRef(null);
+  const completedTimerRef = useRef(null);
   const barcodeBuffer = useRef('');
   const lastKeyTime = useRef(0);
+
+  useEffect(() => {
+    return () => {
+      clearTimeout(toastTimerRef.current);
+      clearTimeout(flashTimerRef.current);
+      clearTimeout(completedTimerRef.current);
+    };
+  }, []);
 
   const anyModalOpen = Boolean(
     customerModalOpen ||
@@ -379,6 +389,8 @@ export default function POS() {
         const nextLine = existing
           ? {
               ...existing,
+              image_url: existing.image_url || p.image_url || '',
+              category: existing.category || p.category || '',
               quantity: nextQty,
               sell_price: unitPrice,
               custom_price: priceOverride != null ? true : existing.custom_price,
@@ -387,6 +399,8 @@ export default function POS() {
               product_id: p.id,
               name: p.name,
               barcode: p.barcode || '',
+              category: p.category || '',
+              image_url: p.image_url || '',
               sell_price: unitPrice,
               base_sell_price: p.sell_price || unitPrice,
               buy_price: p.buy_price || 0,
@@ -405,6 +419,8 @@ export default function POS() {
       });
 
       if (!blocked) {
+        clearTimeout(completedTimerRef.current);
+        setCompletedInvoice(null);
         flashRow(p.id);
         if (opts.beep !== false && settings.barcodeSound) playScanBeep();
       }
@@ -615,6 +631,10 @@ export default function POS() {
       items: cart.map((l) => ({
         product_id: l.product_id,
         name: l.name,
+        barcode: l.barcode || '',
+        category: l.category || '',
+        image_url: l.image_url || '',
+        is_service: Boolean(l.is_service),
         quantity: l.quantity,
         unit_sell_price: l.sell_price,
       })),
@@ -626,20 +646,39 @@ export default function POS() {
       grandTotal,
       paymentMethod: payment,
       customerName: customer?.name || '',
-      completedInvoice: null,
+      customerTier: customer?.price_tier || '',
+      completedInvoice: cart.length === 0 ? completedInvoice : null,
     };
-    try {
-      localStorage.setItem('erp-otts:customer-display-state', JSON.stringify(payload));
-      if (typeof BroadcastChannel !== 'undefined') {
+
+    if (typeof BroadcastChannel !== 'undefined') {
+      try {
         const ch = new BroadcastChannel('erp-customer-display');
         ch.postMessage(payload);
         ch.close();
+      } catch {
+        /* ignore */
       }
-    } catch {
-      /* ignore */
     }
+
     window.electronApp?.syncCustomerDisplay?.(payload);
-  }, [cart, subtotal, discountAmount, taxAmount, timbreAmount, grandTotal, payment, customer]);
+
+    try {
+      localStorage.setItem('erp-otts:customer-display-state', JSON.stringify(payload));
+    } catch {
+      try {
+        const slimPayload = {
+          ...payload,
+          items: payload.items.map((it) => ({
+            ...it,
+            image_url: it.image_url?.startsWith('data:') ? '' : it.image_url,
+          })),
+        };
+        localStorage.setItem('erp-otts:customer-display-state', JSON.stringify(slimPayload));
+      } catch {
+        /* ignore storage quota failures */
+      }
+    }
+  }, [cart, subtotal, discountAmount, taxAmount, timbreAmount, grandTotal, payment, customer, completedInvoice]);
 
   // Core Sale Confirmation
   const confirmSale = useCallback(
@@ -670,6 +709,17 @@ export default function POS() {
         throw e;
       }
 
+      const soldCount = cart.reduce((s, l) => s + (Number(l.quantity) || 0), 0);
+      setCompletedInvoice({
+        invoice_number: created.invoice_number,
+        grand_total: created.grand_total ?? created.total_sell_amount ?? grandTotal,
+        total_sell_amount: created.total_sell_amount ?? grandTotal,
+        item_count: soldCount,
+        payment_method: orderInfo.payment_method || payment,
+      });
+      clearTimeout(completedTimerRef.current);
+      completedTimerRef.current = setTimeout(() => setCompletedInvoice(null), 12000);
+
       setCart([]);
       setDiscountInput('');
       setCustomer(null);
@@ -680,7 +730,7 @@ export default function POS() {
       loadProducts().catch(() => {});
       return created;
     },
-    [cart, submitting, taxRate, shift?.id, customer, loadShift, refreshCustomers, loadProducts]
+    [cart, submitting, taxRate, shift?.id, customer, grandTotal, payment, loadShift, refreshCustomers, loadProducts]
   );
 
   const openPrintById = useCallback(async (invoiceId) => {
@@ -909,6 +959,8 @@ export default function POS() {
         product_id: product.id,
         name: product.name,
         barcode: product.barcode || '',
+        category: product.category || '',
+        image_url: product.image_url || '',
         sell_price: resolveUnitPrice(product, customer, qty),
         base_sell_price: product.sell_price || 0,
         buy_price: product.buy_price || 0,
