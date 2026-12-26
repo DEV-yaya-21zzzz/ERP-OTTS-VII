@@ -73,9 +73,9 @@ export default function CustomerDisplay() {
   return (
     <div className="flex min-h-dvh flex-col bg-background text-foreground antialiased">
       {/* Minimal Header */}
-      <header className="apple-frosted flex items-center justify-between border-b border-border px-6 py-4">
+      <header className="apple-frosted flex items-center justify-between border-b border-border px-4 py-3">
         <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-xl border border-border bg-card">
+          <div className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-[var(--radius-control)] border border-border bg-card">
             {settings.storeLogo ? (
               <img src={settings.storeLogo} alt={settings.storeName} className="h-full w-full object-cover" />
             ) : (
@@ -92,7 +92,7 @@ export default function CustomerDisplay() {
             </p>
           </div>
         </div>
-        <div className="rounded-full border border-border bg-card px-4 py-1.5 text-xs font-semibold text-muted-foreground">
+        <div className="rounded-[var(--radius-control)] border border-border bg-card px-4 py-1.5 text-xs font-semibold text-muted-foreground">
           {PAYMENT_LABELS[state.paymentMethod] || 'نقداً'}
         </div>
       </header>
@@ -127,17 +127,17 @@ export default function CustomerDisplay() {
           </p>
         </main>
       ) : (
-        <main className="grid flex-1 gap-6 p-6 lg:grid-cols-12">
+        <main className="grid flex-1 gap-4 p-4 lg:grid-cols-12">
           {/* Items List */}
           <section className="flex flex-col overflow-hidden rounded-[var(--radius-card)] border border-border bg-card lg:col-span-8">
-            <div className="border-b border-border px-6 py-4">
+            <div className="border-b border-border px-4 py-3">
               <h2 className="text-base font-semibold text-foreground">
                 قائمة المشتريات ({number(totalQty)} قطعة)
               </h2>
             </div>
             <div className="flex-1 divide-y divide-border overflow-y-auto">
               {state.items.map((item, idx) => (
-                <div key={`${item.product_id}-${idx}`} className="flex items-center justify-between gap-4 px-6 py-4">
+                <div key={`${item.product_id}-${idx}`} className="flex items-center justify-between gap-4 px-4 py-3">
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-base font-semibold text-foreground">{item.name}</p>
                     <p className="num-tabular text-xs text-muted-foreground">

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
 const SIZE_CLASSES = {
-  xs: 'h-7 w-7 text-[11px]',
+  xs: 'h-7 w-7 text-xs',
   sm: 'h-9 w-9 text-xs',
   md: 'h-11 w-11 text-sm',
   lg: 'h-14 w-14 text-lg',

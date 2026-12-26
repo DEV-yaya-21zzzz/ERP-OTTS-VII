@@ -1,10 +1,10 @@
-import { CheckCircle2, Moon, Sparkles, Sun, Type } from 'lucide-react';
+import { CheckCircle2, Moon, Sun } from 'lucide-react';
 import { PALETTE_OPTIONS } from '../../context/SettingsContext';
 import { CARD_CLS, LABEL_CLS } from '../../lib/ui';
 
 function Toggle({ label, description, checked, onChange }) {
   return (
-    <div className="flex items-center justify-between gap-4 rounded-[var(--radius-control)] border border-border bg-muted/40 px-4 py-3.5">
+    <div className="flex items-center justify-between gap-4 border-b border-border py-3 last:border-b-0">
       <div>
         <p className="text-sm font-medium text-foreground">{label}</p>
         {description && <p className="text-xs text-muted-foreground">{description}</p>}
@@ -19,7 +19,7 @@ function Toggle({ label, description, checked, onChange }) {
         }`}
       >
         <span
-          className={`absolute top-0.5 h-4.5 w-4.5 rounded-full shadow transition-all ${
+          className={`absolute top-0.5 h-4.5 w-4.5 rounded-full shadow-xs transition-all ${
             checked ? 'start-[22px] bg-primary-foreground' : 'start-0.5 bg-card'
           }`}
         />
@@ -36,15 +36,12 @@ export default function AppearanceTab({ settings, persist, t }) {
   };
 
   return (
-    <div className="space-y-6">
-      {/* 4 Dual Light/Dark Themes */}
-      <div className={`${CARD_CLS} space-y-6 p-6`}>
+    <div className="space-y-4">
+      {/* 5 Dual Light/Dark Themes */}
+      <div className={`${CARD_CLS} space-y-4 p-4`}>
         <div>
           <label className={LABEL_CLS}>
-            <span className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-primary" strokeWidth={1.75} />
-              اختر نظام المظهر اللوني (يدعم الوضع الفاتح والداكن)
-            </span>
+            اختر نظام المظهر اللوني (يدعم الوضع الفاتح والداكن)
           </label>
           <div className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
             {PALETTE_OPTIONS.map((pal) => {
@@ -76,7 +73,7 @@ export default function AppearanceTab({ settings, persist, t }) {
                         <span className="size-2 rounded-full" style={{ backgroundColor: lightSample.secondary }} />
                       </div>
                       <span
-                        className="self-start rounded px-1.5 py-0.5 text-[10px] font-bold"
+                        className="self-start rounded px-1.5 py-0.5 text-xs font-bold"
                         style={{ backgroundColor: lightSample.primary, color: lightSample.primaryFg || '#FFFFFF' }}
                       >
                         فاتح
@@ -95,7 +92,7 @@ export default function AppearanceTab({ settings, persist, t }) {
                         <span className="size-2 rounded-full" style={{ backgroundColor: darkSample.secondary }} />
                       </div>
                       <span
-                        className="self-start rounded px-1.5 py-0.5 text-[10px] font-bold"
+                        className="self-start rounded px-1.5 py-0.5 text-xs font-bold"
                         style={{ backgroundColor: darkSample.primary, color: darkSample.primaryFg || '#FFFFFF' }}
                       >
                         داكن
@@ -165,14 +162,14 @@ export default function AppearanceTab({ settings, persist, t }) {
       </div>
 
       {/* Radius & Typography Scale */}
-      <div className={`${CARD_CLS} grid gap-6 p-6 md:grid-cols-2`}>
+      <div className={`${CARD_CLS} grid gap-4 p-4 md:grid-cols-2`}>
         <div>
           <label className={LABEL_CLS}>{t('settings.appearance.radius')}</label>
           <div className="grid grid-cols-3 gap-2.5">
             {[
               { id: 'sharp', label: 'حادة', sample: 'rounded-sm' },
-              { id: 'medium', label: 'متوسطة', sample: 'rounded-xl' },
-              { id: 'pill', label: 'كبسولة Apple (18px)', sample: 'rounded-2xl' },
+              { id: 'medium', label: 'متوسطة', sample: 'rounded-[var(--radius-control)]' },
+              { id: 'pill', label: 'كبسولة Apple (18px)', sample: 'rounded-[var(--radius-card)]' },
             ].map((r) => (
               <button
                 key={r.id}
@@ -193,7 +190,6 @@ export default function AppearanceTab({ settings, persist, t }) {
         <div>
           <label className={LABEL_CLS}>
             <span className="flex items-center gap-1.5">
-              <Type className="h-4 w-4 text-primary" strokeWidth={1.75} />
               {t('settings.appearance.fontScale')}
             </span>
           </label>
@@ -221,7 +217,7 @@ export default function AppearanceTab({ settings, persist, t }) {
       </div>
 
       {/* Layout & Visual Alerts */}
-      <div className={`${CARD_CLS} space-y-3 p-6`}>
+      <div className={`${CARD_CLS} space-y-3 p-4`}>
         <Toggle
           label={t('settings.appearance.sidebarCollapsed')}
           description={t('settings.appearance.sidebarCollapsedDesc')}

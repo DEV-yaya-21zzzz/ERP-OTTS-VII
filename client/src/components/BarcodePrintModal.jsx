@@ -68,17 +68,17 @@ export default function BarcodePrintModal({ products, onClose }) {
         role="dialog"
         aria-modal="true"
       >
-        <div className="flex items-center justify-between border-b border-border px-6 py-4">
+        <div className="flex items-center justify-between border-b border-border px-4 py-3">
           <div className="flex items-center gap-2.5">
             <Barcode className="h-4 w-4 text-primary" strokeWidth={1.75} />
             <h2 className="text-base font-semibold text-foreground">طباعة ملصقات الأسعار والباركود</h2>
           </div>
-          <button type="button" onClick={onClose} aria-label="إغلاق" className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground">
+          <button type="button" onClick={onClose} aria-label="إغلاق" className="rounded-[var(--radius-control)] p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground">
             <X className="h-4 w-4" strokeWidth={1.75} />
           </button>
         </div>
 
-        <div className="flex-1 space-y-4 overflow-y-auto p-6">
+        <div className="flex-1 space-y-4 overflow-y-auto p-4">
           {error && <div className={ALERT_ERROR_CLS}>{error}</div>}
 
           <div className="space-y-2">
@@ -133,7 +133,7 @@ export default function BarcodePrintModal({ products, onClose }) {
           </div>
         </div>
 
-        <div className="flex items-center justify-between border-t border-border px-6 py-4">
+        <div className="flex items-center justify-between border-t border-border px-4 py-3">
           <span className="num-tabular text-xs font-medium text-muted-foreground">
             إجمالي الملصقات: {number(totalLabels)}
           </span>

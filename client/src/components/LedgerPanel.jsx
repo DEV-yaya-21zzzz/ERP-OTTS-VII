@@ -10,7 +10,6 @@ import {
   Printer,
   Scale,
   Search,
-  Wallet,
   X,
 } from 'lucide-react';
 import { api } from '../lib/api';
@@ -281,11 +280,10 @@ export default function LedgerPanel({
       )}
 
       {/* Settlement Form (always accessible for debt OR advance deposit) */}
-      <form onSubmit={submitPayment} className={`${CARD_CLS} space-y-4 bg-muted/25 p-5`}>
+      <form onSubmit={submitPayment} className={`${CARD_CLS} space-y-4 bg-transparent p-4`}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="flex items-center gap-2 text-sm font-bold text-foreground">
-              <Wallet className="h-4 w-4 text-primary" strokeWidth={1.75} />
               {isCust ? 'تسوية دين / إضافة تسبيق (دفعة من الزبون)' : 'تسوية دين / تسبيق (دفعة للمورد)'}
             </h3>
             <p className="mt-0.5 text-xs text-muted-foreground">
@@ -297,7 +295,7 @@ export default function LedgerPanel({
               <button
                 type="button"
                 onClick={() => setAmount(String(balanceDue))}
-                className="rounded-full border border-border bg-card px-3 py-1 text-xs font-semibold text-primary hover:bg-muted"
+                className="rounded-[var(--radius-control)] border border-border bg-card px-3 py-1 text-xs font-semibold text-primary hover:bg-muted"
               >
                 ملء كامل الدين: {currency(balanceDue)}
               </button>
@@ -389,9 +387,7 @@ export default function LedgerPanel({
         >
           {pdfBusy === 'statement' ? (
             <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} />
-          ) : (
-            <Download className="h-4 w-4" strokeWidth={1.75} />
-          )}
+          ) : null}
           تحميل كشف الحساب PDF
         </button>
       </div>
@@ -474,7 +470,7 @@ export default function LedgerPanel({
                     const before = formatNetBalance(h.balance_before);
                     const after = formatNetBalance(h.balance_after);
                     return (
-                      <tr key={h.id} className="hover:bg-muted/30">
+                      <tr key={h.id} className="hover:bg-transparent">
                         <td className="num-tabular whitespace-nowrap px-4 py-3 text-muted-foreground">
                           {String(h.created_at || '').slice(0, 16)}
                         </td>
@@ -494,11 +490,11 @@ export default function LedgerPanel({
                         </td>
                         <td className={`num-tabular whitespace-nowrap px-4 py-3 ${before.cls}`}>
                           {before.text}
-                          {h.balance_before < 0 && <span className="ms-1 text-[10px]">(تسبيق)</span>}
+                          {h.balance_before < 0 && <span className="ms-1 text-xs">(تسبيق)</span>}
                         </td>
                         <td className={`num-tabular whitespace-nowrap px-4 py-3 font-bold ${after.cls}`}>
                           {after.text}
-                          {h.balance_after < 0 && <span className="ms-1 text-[10px]">(تسبيق)</span>}
+                          {h.balance_after < 0 && <span className="ms-1 text-xs">(تسبيق)</span>}
                         </td>
                         <td className="max-w-[220px] truncate px-4 py-3 text-muted-foreground" title={h.note}>
                           {h.note || '—'}
@@ -546,7 +542,7 @@ export default function LedgerPanel({
               const isVoid = p.status === 'voided';
               const allocs = Array.isArray(p.allocations) ? p.allocations : [];
               return (
-                <div key={p.id} className={`flex flex-wrap items-center justify-between gap-3 px-5 py-4 text-sm ${isVoid ? 'opacity-65' : ''}`}>
+                <div key={p.id} className={`flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm ${isVoid ? 'opacity-65' : ''}`}>
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="num-tabular font-mono text-xs font-bold text-foreground">
@@ -610,7 +606,7 @@ export default function LedgerPanel({
                             })
                           }
                           title="تعديل الدفعة (PIN)"
-                          className="rounded-lg border border-border bg-card p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+                          className="rounded-[var(--radius-control)] border border-border bg-card p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
                         >
                           <Pencil className="h-4 w-4" strokeWidth={1.75} />
                         </button>
@@ -621,7 +617,7 @@ export default function LedgerPanel({
                             setVoidReason('');
                           }}
                           title="إلغاء الدفعة (PIN)"
-                          className="rounded-lg border border-[var(--destructive-border)] bg-[var(--destructive-soft)] p-1.5 text-destructive hover:opacity-90"
+                          className="rounded-[var(--radius-control)] border border-[var(--destructive-border)] bg-[var(--destructive-soft)] p-1.5 text-destructive hover:opacity-90"
                         >
                           <Ban className="h-4 w-4" strokeWidth={1.75} />
                         </button>
@@ -650,9 +646,9 @@ export default function LedgerPanel({
             }}
             className={`w-full max-w-md ${MODAL_PANEL_CLS}`}
           >
-            <div className="flex items-center justify-between border-b border-border px-6 py-4">
+            <div className="flex items-center justify-between border-b border-border px-4 py-3">
               <h3 className="text-base font-bold text-foreground">تسوية رصيد يدوية</h3>
-              <button type="button" onClick={() => setAdjOpen(false)} className="rounded-lg p-1 text-muted-foreground hover:bg-muted">
+              <button type="button" onClick={() => setAdjOpen(false)} className="rounded-[var(--radius-control)] p-1 text-muted-foreground hover:bg-muted">
                 <X className="h-4 w-4" strokeWidth={1.75} />
               </button>
             </div>
@@ -699,7 +695,7 @@ export default function LedgerPanel({
                 />
               </div>
             </div>
-            <div className="flex justify-end gap-2 border-t border-border px-6 py-4">
+            <div className="flex justify-end gap-2 border-t border-border px-4 py-3">
               <button type="button" onClick={() => setAdjOpen(false)} className={SECONDARY_BTN_CLS}>إلغاء</button>
               <GlowButton type="submit">متابعة وتأكيد المدير</GlowButton>
             </div>
@@ -718,9 +714,9 @@ export default function LedgerPanel({
             }}
             className={`w-full max-w-md ${MODAL_PANEL_CLS}`}
           >
-            <div className="flex items-center justify-between border-b border-border px-6 py-4">
+            <div className="flex items-center justify-between border-b border-border px-4 py-3">
               <h3 className="text-base font-bold text-foreground">تعديل دفعة {editPay.payment.receipt_number}</h3>
-              <button type="button" onClick={() => setEditPay(null)} className="rounded-lg p-1 text-muted-foreground hover:bg-muted">
+              <button type="button" onClick={() => setEditPay(null)} className="rounded-[var(--radius-control)] p-1 text-muted-foreground hover:bg-muted">
                 <X className="h-4 w-4" strokeWidth={1.75} />
               </button>
             </div>
@@ -769,7 +765,7 @@ export default function LedgerPanel({
                 />
               </div>
             </div>
-            <div className="flex justify-end gap-2 border-t border-border px-6 py-4">
+            <div className="flex justify-end gap-2 border-t border-border px-4 py-3">
               <button type="button" onClick={() => setEditPay(null)} className={SECONDARY_BTN_CLS}>إلغاء</button>
               <GlowButton type="submit">متابعة وتأكيد المدير</GlowButton>
             </div>
@@ -788,9 +784,9 @@ export default function LedgerPanel({
             }}
             className={`w-full max-w-md ${MODAL_PANEL_CLS}`}
           >
-            <div className="flex items-center justify-between border-b border-border px-6 py-4">
+            <div className="flex items-center justify-between border-b border-border px-4 py-3">
               <h3 className="text-base font-bold text-destructive">إلغاء الدفعة {voidPay.receipt_number}</h3>
-              <button type="button" onClick={() => setVoidPay(null)} className="rounded-lg p-1 text-muted-foreground hover:bg-muted">
+              <button type="button" onClick={() => setVoidPay(null)} className="rounded-[var(--radius-control)] p-1 text-muted-foreground hover:bg-muted">
                 <X className="h-4 w-4" strokeWidth={1.75} />
               </button>
             </div>
@@ -809,7 +805,7 @@ export default function LedgerPanel({
                 />
               </div>
             </div>
-            <div className="flex justify-end gap-2 border-t border-border px-6 py-4">
+            <div className="flex justify-end gap-2 border-t border-border px-4 py-3">
               <button type="button" onClick={() => setVoidPay(null)} className={SECONDARY_BTN_CLS}>تراجع</button>
               <GlowButton type="submit">متابعة وتأكيد المدير</GlowButton>
             </div>

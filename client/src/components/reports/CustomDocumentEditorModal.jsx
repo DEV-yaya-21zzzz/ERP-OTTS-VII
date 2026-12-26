@@ -329,7 +329,7 @@ export default function CustomDocumentEditorModal({
         onClick={(e) => e.stopPropagation()}
         className={`flex max-h-[92vh] w-full max-w-4xl flex-col ${MODAL_PANEL_CLS}`}
       >
-        <div className="flex items-center justify-between border-b border-border px-6 py-4">
+        <div className="flex items-center justify-between border-b border-border px-4 py-3">
           <div className="flex items-center gap-2.5">
             <FileText className="h-5 w-5 text-primary" strokeWidth={1.75} />
             <div>
@@ -352,7 +352,7 @@ export default function CustomDocumentEditorModal({
           </button>
         </div>
 
-        <div className="flex-1 space-y-5 overflow-y-auto p-6">
+        <div className="flex-1 space-y-5 overflow-y-auto p-4">
           {error && (
             <div className={ALERT_ERROR_CLS}>
               <AlertTriangle className="h-4 w-4 shrink-0" strokeWidth={1.75} />
@@ -362,7 +362,7 @@ export default function CustomDocumentEditorModal({
 
           {/* Wholesale Client Mode Switch */}
           {isWholesaleClient && !existingDoc && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-muted/40 p-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-control)] border border-border bg-transparent p-3">
               <span className="text-xs font-semibold text-foreground">وضع اعتماد فاتورة الجملة:</span>
               <div className={SEGMENT_WRAP_CLS}>
                 <button type="button" onClick={() => setExecutionMode('draft')} className={segmentBtnCls(executionMode === 'draft')}>
@@ -452,7 +452,7 @@ export default function CustomDocumentEditorModal({
 
           {/* Budget live alert for wholesale prep */}
           {isPrep && totals.budget > 0 && (
-            <div className={totals.diff < 0 ? ALERT_ERROR_CLS : 'rounded-xl border border-[var(--success-border)] bg-[var(--success-soft)] px-4 py-3 text-sm text-success'}>
+            <div className={totals.diff < 0 ? ALERT_ERROR_CLS : 'rounded-[var(--radius-control)] border border-[var(--success-border)] bg-[var(--success-soft)] px-4 py-3 text-sm text-success'}>
               <div className="flex flex-wrap items-center justify-between gap-2 font-semibold">
                 <span className="num-tabular">الميزانية: {currency(totals.budget)} · التقدير الحالي: {currency(totals.grand)}</span>
                 <span className="num-tabular">
@@ -489,7 +489,7 @@ export default function CustomDocumentEditorModal({
                     ملء بالسلع الناقصة
                   </button>
                 )}
-                <button type="button" onClick={() => setLines([...lines, makeEmptyLine(false)])} className="inline-flex min-h-9 items-center gap-1 rounded-full bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground">
+                <button type="button" onClick={() => setLines([...lines, makeEmptyLine(false)])} className="inline-flex min-h-9 items-center gap-1 rounded-[var(--radius-control)] bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground">
                   <Plus className="h-3.5 w-3.5" strokeWidth={1.75} /> من الكتالوج
                 </button>
                 {allowManual && executionMode !== 'real_sale' && (
@@ -509,7 +509,7 @@ export default function CustomDocumentEditorModal({
 
             <div className="space-y-2">
               {lines.map((l, idx) => (
-                <div key={idx} className="grid grid-cols-12 items-center gap-2 rounded-xl border border-border bg-muted/30 p-2">
+                <div key={idx} className="grid grid-cols-12 items-center gap-2 rounded-[var(--radius-control)] border border-border bg-transparent p-2">
                   {l.is_manual ? (
                     <input
                       value={l.item_name}
@@ -566,7 +566,7 @@ export default function CustomDocumentEditorModal({
                     disabled={lines.length === 1}
                     onClick={() => setLines(lines.filter((_, i) => i !== idx))}
                     aria-label="حذف السطر"
-                    className="col-span-2 flex h-9 items-center justify-center rounded-lg text-destructive hover:bg-[var(--destructive-soft)] disabled:opacity-35 sm:col-span-1"
+                    className="col-span-2 flex h-9 items-center justify-center rounded-[var(--radius-control)] text-destructive hover:bg-[var(--destructive-soft)] disabled:opacity-35 sm:col-span-1"
                   >
                     <Trash2 className="h-4 w-4" strokeWidth={1.75} />
                   </button>
@@ -576,7 +576,7 @@ export default function CustomDocumentEditorModal({
           </div>
 
           {/* Tax & Payment */}
-          <div className="grid grid-cols-1 gap-4 rounded-xl border border-border bg-muted/25 p-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 rounded-[var(--radius-control)] border border-border bg-transparent p-4 sm:grid-cols-2 lg:grid-cols-4">
             {(isDevis || isPrep) && (
               <label className="col-span-full flex cursor-pointer items-center gap-2 text-xs font-semibold text-foreground">
                 <input
@@ -632,7 +632,7 @@ export default function CustomDocumentEditorModal({
         </div>
 
         {/* Sticky Footer Summary */}
-        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border px-6 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border px-4 py-3">
           <div className="space-y-0.5 text-xs">
             <p className="num-tabular text-muted-foreground">
               الصافي: {currency(totals.subtotal - totals.disc)}

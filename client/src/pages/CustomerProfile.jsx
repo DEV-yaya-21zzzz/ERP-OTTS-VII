@@ -3,9 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
   ArrowRight,
   Award,
-  Building2,
   CheckCircle2,
-  Download,
   FileText,
   Loader2,
   MapPin,
@@ -207,7 +205,7 @@ export default function CustomerProfile() {
   const overLimit = c.credit_limit > 0 && c.balance_due >= c.credit_limit;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Breadcrumb */}
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
         <Link to="/customers" className="inline-flex items-center gap-1.5 font-semibold hover:text-primary">
@@ -221,7 +219,7 @@ export default function CustomerProfile() {
       </div>
 
       {/* Hero Profile Header */}
-      <div className={`${CARD_CLS} flex flex-wrap items-center justify-between gap-5 p-6`}>
+      <div className={`${CARD_CLS} flex flex-wrap items-center justify-between gap-4 p-4`}>
         <div className="flex min-w-0 items-center gap-4">
           <EntityAvatar src={c.avatar_url || c.avatar_thumb} name={c.name} size="xl" />
           <div className="min-w-0 space-y-1.5">
@@ -256,7 +254,7 @@ export default function CustomerProfile() {
             <ShoppingCart className="h-4 w-4" strokeWidth={1.75} /> بيع لهذا الزبون
           </Link>
           <button type="button" disabled={pdfBusy} onClick={handlePdf} className={`${SECONDARY_BTN_CLS} min-h-10 px-4 text-xs`}>
-            {pdfBusy ? <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} /> : <Download className="h-4 w-4" strokeWidth={1.75} />}
+            {pdfBusy ? <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} /> : null}
             كشف PDF
           </button>
           <GlowButton onClick={() => setTab('ledger')}>
@@ -267,24 +265,24 @@ export default function CustomerProfile() {
 
       {/* KPI Summary */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <div className={`${CARD_CLS} p-4 sm:p-5`}>
+        <div className={`${CARD_CLS} p-4 sm:p-4`}>
           <p className="text-xs font-medium text-muted-foreground">إجمالي المشتريات</p>
           <p className="num-tabular mt-2 whitespace-nowrap text-lg font-bold text-foreground sm:text-2xl">{currency(c.total_spent)}</p>
           <p className="num-tabular mt-1 text-xs text-muted-foreground">{number(c.invoice_count)} فواتير</p>
         </div>
-        <div className={`${CARD_CLS} p-4 sm:p-5`}>
+        <div className={`${CARD_CLS} p-4 sm:p-4`}>
           <p className="text-xs font-medium text-muted-foreground">إجمالي الآجل (الكارني)</p>
           <p className="num-tabular mt-2 whitespace-nowrap text-lg font-bold text-foreground sm:text-2xl">{currency(c.credit_total)}</p>
           <p className="num-tabular mt-1 whitespace-nowrap text-xs text-muted-foreground">
             السقف: {c.credit_limit > 0 ? currency(c.credit_limit) : 'مفتوح'}
           </p>
         </div>
-        <div className={`${CARD_CLS} p-4 sm:p-5`}>
+        <div className={`${CARD_CLS} p-4 sm:p-4`}>
           <p className="text-xs font-medium text-muted-foreground">إجمالي الدفعات المستلمة</p>
           <p className="num-tabular mt-2 whitespace-nowrap text-lg font-bold text-success sm:text-2xl">{currency(c.paid_total)}</p>
           <p className="num-tabular mt-1 text-xs text-muted-foreground">{number(c.payment_count || 0)} دفعات نشطة</p>
         </div>
-        <div className={`${CARD_CLS} p-4 sm:p-5`}>
+        <div className={`${CARD_CLS} p-4 sm:p-4`}>
           <p className="text-xs font-medium text-muted-foreground">
             {netVal > 0 ? 'الدين المتبقي على الزبون' : netVal < 0 ? 'رصيد دائن / تسبيق للزبون' : 'صافي الرصيد الحالي'}
           </p>
@@ -320,7 +318,7 @@ export default function CustomerProfile() {
         </div>
 
         {/* Loyalty Strip */}
-        <div className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-border bg-muted/40 px-3.5 py-1.5 text-xs">
+        <div className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-[var(--radius-control)] border border-border bg-transparent px-3.5 py-1.5 text-xs">
           <Award className="h-4 w-4 shrink-0 text-primary" strokeWidth={1.75} />
           <span className="font-semibold text-foreground">{number(c.loyalty_points)} نقطة ولاء</span>
           {c.loyalty_points > 0 && (
@@ -332,7 +330,7 @@ export default function CustomerProfile() {
                 value={redeemQty}
                 onChange={(e) => setRedeemQty(e.target.value)}
                 placeholder="نقاط"
-                className="num-tabular h-7 w-16 rounded-full border border-input bg-card px-2.5 text-center text-xs text-foreground placeholder:text-muted-foreground focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/35"
+                className="num-tabular h-7 w-16 rounded-[var(--radius-control)] border border-input bg-card px-2.5 text-center text-xs text-foreground placeholder:text-muted-foreground focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/35"
               />
               <button type="button" onClick={handleRedeem} className="shrink-0 font-semibold text-primary hover:underline">
                 استبدال
@@ -373,7 +371,7 @@ export default function CustomerProfile() {
               </thead>
               <tbody className="divide-y divide-border">
                 {data.invoices.map((inv) => (
-                  <tr key={inv.id} className="hover:bg-muted/30">
+                  <tr key={inv.id} className="hover:bg-transparent">
                     <td className="num-tabular px-5 py-3 font-mono text-xs font-bold text-foreground">{inv.invoice_number}</td>
                     <td className="num-tabular px-5 py-3 text-xs text-muted-foreground">{String(inv.created_at || '').slice(0, 16)}</td>
                     <td className="px-5 py-3 text-xs">{PAYMENT_LABELS[inv.payment_method] || inv.payment_method}</td>
@@ -402,7 +400,7 @@ export default function CustomerProfile() {
       )}
 
       {tab === 'profile' && form && (
-        <form onSubmit={handleSave} className={`${CARD_CLS} space-y-6 p-6`}>
+        <form onSubmit={handleSave} className={`${CARD_CLS} space-y-4 p-4`}>
           <AvatarPicker
             name={form.name}
             value={form.avatar_url}
@@ -449,9 +447,9 @@ export default function CustomerProfile() {
             </div>
           </div>
 
-          <div className="space-y-4 rounded-[var(--radius-card)] border border-border bg-muted/30 p-4">
+          <div className="space-y-4 rounded-[var(--radius-card)] border border-border bg-transparent p-4">
             <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
-              <Wallet className="h-4 w-4 text-primary" strokeWidth={1.75} /> التسعير وشروط الكريدي
+              التسعير وشروط الكريدي
             </h3>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <div>
@@ -498,9 +496,9 @@ export default function CustomerProfile() {
             </div>
           </div>
 
-          <div className="space-y-4 rounded-[var(--radius-card)] border border-border bg-muted/30 p-4">
+          <div className="space-y-4 rounded-[var(--radius-card)] border border-border bg-transparent p-4">
             <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
-              <Building2 className="h-4 w-4 text-primary" strokeWidth={1.75} /> البيانات الجبائية B2B
+              البيانات الجبائية B2B
             </h3>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <div>
@@ -536,7 +534,7 @@ export default function CustomerProfile() {
             <button
               type="button"
               onClick={() => setDeleteOpen(true)}
-              className="inline-flex min-h-10 items-center gap-2 rounded-full border border-[var(--destructive-border)] bg-[var(--destructive-soft)] px-4 text-xs font-semibold text-destructive hover:opacity-90"
+              className="inline-flex min-h-10 items-center gap-2 rounded-[var(--radius-control)] border border-[var(--destructive-border)] bg-[var(--destructive-soft)] px-4 text-xs font-semibold text-destructive hover:opacity-90"
             >
               <Trash2 className="h-4 w-4" strokeWidth={1.75} /> حذف ملف الزبون
             </button>

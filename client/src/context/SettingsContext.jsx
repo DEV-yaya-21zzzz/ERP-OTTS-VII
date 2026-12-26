@@ -26,7 +26,7 @@ export const PALETTE_OPTIONS = [
     name: 'الملكي الكلاسيكي',
     subtitle: 'رمادي دافئ مع أزرق ملكي وأخضر زمردي',
     light: { bg: '#f7f6f2', card: '#ffffff', primary: '#1d4ed8', primaryFg: '#ffffff', secondary: '#059669' },
-    dark: { bg: '#0f141d', card: '#161d29', primary: '#3b82f6', primaryFg: '#ffffff', secondary: '#10b981' },
+    dark: { bg: '#0f141d', card: '#161d29', primary: '#2563eb', primaryFg: '#ffffff', secondary: '#10b981' },
   },
   {
     id: 'emerald',
@@ -38,7 +38,7 @@ export const PALETTE_OPTIONS = [
   {
     id: 'petrol',
     name: 'البترولي الحديث',
-    subtitle: 'تيل بترولي احترافي مع تباين بنفسجي متوازن',
+    subtitle: 'تيل بترولي مع تباين بنفسجي',
     light: { bg: '#f2f6f8', card: '#ffffff', primary: '#0f766e', primaryFg: '#ffffff', secondary: '#6d28d9' },
     dark: { bg: '#0b1318', card: '#121e26', primary: '#14b8a6', primaryFg: '#04201d', secondary: '#a78bfa' },
   },
@@ -77,7 +77,6 @@ export const SETTINGS_DEFAULTS = {
   defaultInvoiceTemplates: {},
   barcodeSound: true,
   maxDiscountPercent: 100,
-  quickDirectSale: false,
   allowNegativeStock: false,
   requireOpenShift: false,
   showQuickServicesBar: true,
@@ -231,7 +230,6 @@ export function SettingsProvider({ children }) {
         invoiceDocLang: nextSnapshot.invoiceDocLang,
         barcodeSound: nextSnapshot.barcodeSound,
         maxDiscountPercent: nextSnapshot.maxDiscountPercent,
-        quickDirectSale: nextSnapshot.quickDirectSale,
         allowNegativeStock: nextSnapshot.allowNegativeStock,
         requireOpenShift: nextSnapshot.requireOpenShift,
         showQuickServicesBar: nextSnapshot.showQuickServicesBar,

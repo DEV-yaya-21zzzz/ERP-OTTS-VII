@@ -121,7 +121,7 @@ export default function Settings() {
   const showFooterSave = tab === 'general' || tab === 'store';
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Apple Frosted Horizontal Sub-Nav */}
       <div className="apple-frosted sticky top-0 z-20 -mx-1 flex items-center gap-1.5 overflow-x-auto rounded-full border border-border p-1.5">
         {TABS.map(({ id, tKey, icon: Icon }) => {
@@ -131,7 +131,7 @@ export default function Settings() {
               type="button"
               key={id}
               onClick={() => setTab(id)}
-              className={`inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm transition-all active:scale-[0.95] ${
+              className={`inline-flex min-h-10 shrink-0 items-center gap-2 rounded-[var(--radius-control)] px-4 py-2 text-sm transition-all active:scale-[0.95] ${
                 active
                   ? 'bg-primary font-semibold text-primary-foreground'
                   : 'font-normal text-muted-foreground hover:bg-muted/70 hover:text-foreground'
@@ -144,7 +144,7 @@ export default function Settings() {
         })}
       </div>
 
-      <div className="min-w-0 space-y-6">
+      <div className="min-w-0 space-y-4">
         <div>
           <h2 className="text-xl font-semibold text-foreground">{t(activeTab.tKey)}</h2>
           <p className="mt-1 text-sm text-muted-foreground">{t(`settings.descriptions.${tab}`)}</p>
@@ -209,7 +209,7 @@ export default function Settings() {
       </div>
 
       {toast && (
-        <div className="fixed bottom-6 end-6 z-50 flex items-center gap-2.5 rounded-[var(--radius-control)] border border-[var(--success-border)] bg-card px-4 py-3 text-sm font-semibold text-foreground shadow-lg">
+        <div className="fixed bottom-6 end-6 z-50 flex items-center gap-2.5 rounded-[var(--radius-control)] border border-[var(--success-border)] bg-card px-4 py-3 text-sm font-semibold text-foreground shadow-md">
           <CheckCircle2 className="h-4 w-4 text-success" strokeWidth={1.75} />
           {toast}
         </div>

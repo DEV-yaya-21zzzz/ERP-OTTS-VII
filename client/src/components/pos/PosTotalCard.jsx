@@ -43,10 +43,9 @@ function PosTotalCard({
   return (
     <section
       aria-label="السعر الإجمالي"
-      className={`relative shrink-0 overflow-hidden ${CARD_CLS} border-primary/20`}
+      className={`relative shrink-0 overflow-hidden ${CARD_CLS}`}
     >
-      <div className="absolute inset-x-0 top-0 h-1 bg-primary" aria-hidden="true" />
-      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-5 sm:py-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
         {/* Right side (RTL start): Grand total */}
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
@@ -54,7 +53,7 @@ function PosTotalCard({
               السعر الإجمالي
             </span>
             {hasExtras && (
-              <span className="num-tabular rounded-full border border-border bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+              <span className="num-tabular rounded-[var(--radius-control)] border border-border bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
                 فرعي {currency(subtotal)}
                 {discountAmount > 0 ? ` · خصم −${currency(discountAmount)}` : ''}
                 {taxAmount > 0 ? ` · TVA ${taxRate}%` : ''}
@@ -72,7 +71,7 @@ function PosTotalCard({
           </div>
         </div>
 
-        {/* Left side (RTL end): Item count + Customer pill */}
+        {/* Left side (RTL end): Item count + Customer button */}
         <div className="flex flex-col items-end gap-2">
           <span className="text-xs font-medium text-muted-foreground">
             عدد الأصناف:{' '}
@@ -86,7 +85,7 @@ function PosTotalCard({
               type="button"
               onClick={onOpenCustomerPanel}
               title="اختيار أو تغيير الزبون (F1)"
-              className={`inline-flex min-h-9 max-w-full items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm ${
+              className={`inline-flex min-h-9 max-w-full items-center gap-2 rounded-[var(--radius-control)] border px-2.5 py-1 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm ${
                 customer
                   ? 'border-primary/30 bg-accent text-accent-foreground hover:bg-primary/10'
                   : 'border-border bg-secondary text-secondary-foreground hover:bg-muted'
@@ -101,11 +100,11 @@ function PosTotalCard({
                 {customer ? customer.name : 'زبون عابر'}
               </span>
               {tierLabel && (
-                <span className="shrink-0 rounded-full border border-primary/20 bg-card px-1.5 py-0.5 text-[10px] font-bold text-primary">
+                <span className="shrink-0 rounded-[var(--radius-control)] border border-primary/20 bg-card px-1.5 py-0.5 text-xs font-bold text-primary">
                   {tierLabel}
                 </span>
               )}
-              <kbd className="hidden rounded border border-border bg-card px-1.5 py-0.5 font-mono text-[10px] font-semibold text-muted-foreground sm:inline-block" dir="ltr">
+              <kbd className="hidden rounded-[var(--radius-control)] border border-border bg-card px-1.5 py-0.5 font-mono text-xs font-semibold text-muted-foreground sm:inline-block" dir="ltr">
                 F1
               </kbd>
             </button>
@@ -115,7 +114,7 @@ function PosTotalCard({
                 to={`/customers/${customer.id}`}
                 title="فتح بروفايل الزبون والدفتر"
                 aria-label="فتح بروفايل الزبون"
-                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border bg-card text-primary transition-colors hover:bg-muted"
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-control)] border border-border bg-card text-primary transition-colors hover:bg-muted"
               >
                 <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.75} />
               </Link>
@@ -127,7 +126,7 @@ function PosTotalCard({
                 onClick={onClearCustomer}
                 title="رجوع لزبون عابر"
                 aria-label="إلغاء تحديد الزبون"
-                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition-colors hover:bg-[var(--destructive-soft)] hover:text-destructive"
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-control)] border border-border bg-card text-muted-foreground transition-colors hover:bg-[var(--destructive-soft)] hover:text-destructive"
               >
                 <X className="h-3.5 w-3.5" strokeWidth={1.75} />
               </button>
@@ -135,14 +134,14 @@ function PosTotalCard({
           </div>
 
           {(hasDue || hasAdvance) && (
-            <div className="flex flex-wrap items-center justify-end gap-1.5 text-[11px] font-bold">
+            <div className="flex flex-wrap items-center justify-end gap-1.5 text-xs font-bold">
               {hasDue && (
-                <span className="num-tabular whitespace-nowrap rounded-full border border-[var(--destructive-border)] bg-[var(--destructive-soft)] px-2 py-0.5 text-destructive">
+                <span className="num-tabular whitespace-nowrap rounded-[var(--radius-control)] border border-[var(--destructive-border)] bg-[var(--destructive-soft)] px-2 py-0.5 text-destructive">
                   عليه دين: {currency(customer.balance_due)}
                 </span>
               )}
               {hasAdvance && (
-                <span className="num-tabular whitespace-nowrap rounded-full border border-[var(--success-border)] bg-[var(--success-soft)] px-2 py-0.5 text-success">
+                <span className="num-tabular whitespace-nowrap rounded-[var(--radius-control)] border border-[var(--success-border)] bg-[var(--success-soft)] px-2 py-0.5 text-success">
                   تسبيق: {currency(customer.advance_balance)}
                 </span>
               )}

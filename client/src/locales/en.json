@@ -205,9 +205,7 @@
       "taxRate": "VAT Rate (TVA %)",
       "maxDiscount": "Max POS Discount (%)",
       "barcodeSound": "Barcode scan beep",
-      "barcodeSoundDesc": "Play a subtle tone on barcode match",
-      "quickDirectSale": "Instant Direct Sale",
-      "quickDirectSaleDesc": "Complete checkout immediately unless delivery details are provided"
+      "barcodeSoundDesc": "Play a subtle tone on barcode match"
     },
     "advanced": {
       "backupRestore": "Backup & Restore",

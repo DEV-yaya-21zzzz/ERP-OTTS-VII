@@ -108,31 +108,31 @@ export default function Customers() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* KPI Cards */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <div className={`${CARD_CLS} p-5`}>
+        <div className={`${CARD_CLS} p-4`}>
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-muted-foreground">إجمالي الزبائن</span>
             <Users className="h-4 w-4 text-primary" strokeWidth={1.75} />
           </div>
           <p className="num-tabular mt-2 text-2xl font-bold text-foreground">{number(summary.totalCount)}</p>
         </div>
-        <div className={`${CARD_CLS} p-5`}>
+        <div className={`${CARD_CLS} p-4`}>
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-muted-foreground">الديون المستحقة (الكارني)</span>
             <Wallet className="h-4 w-4 text-destructive" strokeWidth={1.75} />
           </div>
           <p className="num-tabular mt-2 text-2xl font-bold text-destructive">{currency(summary.totalDebt)}</p>
         </div>
-        <div className={`${CARD_CLS} p-5`}>
+        <div className={`${CARD_CLS} p-4`}>
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-muted-foreground">تسبيقات / رصيد دائن</span>
             <Wallet className="h-4 w-4 text-success" strokeWidth={1.75} />
           </div>
           <p className="num-tabular mt-2 text-2xl font-bold text-success">{currency(summary.totalAdvance)}</p>
         </div>
-        <div className={`${CARD_CLS} p-5`}>
+        <div className={`${CARD_CLS} p-4`}>
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-muted-foreground">إجمالي مشتريات الزبائن</span>
             <Users className="h-4 w-4 text-primary" strokeWidth={1.75} />
@@ -211,7 +211,7 @@ export default function Customers() {
                   <tr
                     key={c.id}
                     onClick={() => navigate(`/customers/${c.id}`)}
-                    className="cursor-pointer transition-colors hover:bg-muted/40"
+                    className="cursor-pointer transition-colors hover:bg-transparent"
                   >
                     <td className="px-3.5 py-3">
                       <div className="flex items-center gap-2.5">
@@ -219,7 +219,7 @@ export default function Customers() {
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5">
                             <p className="max-w-[140px] truncate font-semibold text-foreground">{c.name}</p>
-                            {c.code && <span className="num-tabular shrink-0 whitespace-nowrap font-mono text-[10px] text-muted-foreground">{c.code}</span>}
+                            {c.code && <span className="num-tabular shrink-0 whitespace-nowrap font-mono text-xs text-muted-foreground">{c.code}</span>}
                           </div>
                           <p className="num-tabular whitespace-nowrap text-xs text-muted-foreground">{number(c.invoice_count)} فواتير</p>
                         </div>
@@ -231,7 +231,7 @@ export default function Customers() {
                     </td>
                     <td className="px-3 py-3 whitespace-nowrap">
                       <span className={`${BADGE_NEUTRAL_CLS} whitespace-nowrap`}>{TIER_LABELS[c.price_tier] || 'تجزئة'}</span>
-                      {c.nif && <p dir="ltr" className="num-tabular mt-1 block whitespace-nowrap text-[10px] text-muted-foreground">NIF: {c.nif}</p>}
+                      {c.nif && <p dir="ltr" className="num-tabular mt-1 block whitespace-nowrap text-xs text-muted-foreground">NIF: {c.nif}</p>}
                     </td>
                     <td className="num-tabular whitespace-nowrap px-3 py-3 text-xs font-semibold text-foreground">
                       {currency(c.total_spent)}
@@ -240,7 +240,7 @@ export default function Customers() {
                       {c.balance_due > 0 ? (
                         <div className="space-y-1">
                           <span className={`${BADGE_DANGER_CLS} whitespace-nowrap`}>دين: {currency(c.balance_due)}</span>
-                          {overLimit && <p className="text-[11px] font-semibold text-destructive">تجاوز السقف</p>}
+                          {overLimit && <p className="text-xs font-semibold text-destructive">تجاوز السقف</p>}
                         </div>
                       ) : c.advance_balance > 0 ? (
                         <span className={`${BADGE_PRIMARY_CLS} whitespace-nowrap`}>تسبيق: {currency(c.advance_balance)}</span>
@@ -257,7 +257,7 @@ export default function Customers() {
                           type="button"
                           onClick={() => navigate(`/customers/${c.id}`)}
                           title="فتح البروفايل والدفتر"
-                          className="flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground hover:bg-muted hover:text-primary"
+                          className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-control)] border border-border bg-card text-muted-foreground hover:bg-muted hover:text-primary"
                         >
                           <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.75} />
                         </button>
@@ -265,7 +265,7 @@ export default function Customers() {
                           type="button"
                           onClick={() => navigate(`/customers/${c.id}?tab=profile`)}
                           title="تعديل البروفايل"
-                          className="flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground"
+                          className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-control)] border border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground"
                         >
                           <Pencil className="h-3.5 w-3.5" strokeWidth={1.75} />
                         </button>
@@ -273,7 +273,7 @@ export default function Customers() {
                           type="button"
                           onClick={() => setDeleteTarget(c)}
                           title="حذف"
-                          className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--destructive-border)] bg-[var(--destructive-soft)] text-destructive hover:opacity-90"
+                          className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-control)] border border-[var(--destructive-border)] bg-[var(--destructive-soft)] text-destructive hover:opacity-90"
                         >
                           <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
                         </button>

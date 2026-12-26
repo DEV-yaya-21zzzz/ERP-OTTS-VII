@@ -118,7 +118,7 @@ export default function MovementTab() {
               </thead>
               <tbody className="divide-y divide-border">
                 {data.hotProducts.map((p, idx) => (
-                  <tr key={p.id || idx} className="hover:bg-muted/35">
+                  <tr key={p.id || idx} className="hover:bg-transparent">
                     <td className="num-tabular px-4 py-3 text-xs text-muted-foreground">{idx + 1}</td>
                     <td className="px-4 py-3">
                       <p className="font-semibold text-foreground">{p.name}</p>
@@ -158,7 +158,7 @@ export default function MovementTab() {
             </thead>
             <tbody className="divide-y divide-border">
               {data.stagnantProducts.map((p) => (
-                <tr key={p.id} className="hover:bg-muted/35">
+                <tr key={p.id} className="hover:bg-transparent">
                   <td className="px-4 py-3">
                     <p className="font-semibold text-foreground">{p.name}</p>
                     <p className="num-tabular font-mono text-xs text-muted-foreground" dir="ltr">{p.barcode || '—'}</p>

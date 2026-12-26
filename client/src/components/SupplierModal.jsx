@@ -71,7 +71,7 @@ export default function SupplierModal({ supplier, onClose, onSaved }) {
         onClick={(e) => e.stopPropagation()}
         className={`flex max-h-[92vh] w-full max-w-2xl flex-col ${MODAL_PANEL_CLS}`}
       >
-        <div className="flex items-center justify-between border-b border-border px-6 py-4">
+        <div className="flex items-center justify-between border-b border-border px-4 py-3">
           <div className="flex items-center gap-2.5">
             <Building2 className="h-5 w-5 text-primary" strokeWidth={1.75} />
             <h2 className="text-base font-bold text-foreground">
@@ -83,7 +83,7 @@ export default function SupplierModal({ supplier, onClose, onSaved }) {
           </button>
         </div>
 
-        <div className="flex-1 space-y-4 overflow-y-auto p-6">
+        <div className="flex-1 space-y-4 overflow-y-auto p-4">
           {error && (
             <div className={ALERT_ERROR_CLS}>
               <AlertTriangle className="h-4 w-4 shrink-0" strokeWidth={1.75} />
@@ -149,7 +149,7 @@ export default function SupplierModal({ supplier, onClose, onSaved }) {
             </div>
           </div>
 
-          <div className="grid gap-4 rounded-[var(--radius-card)] border border-border bg-muted/35 p-4 sm:grid-cols-2">
+          <div className="grid gap-4 rounded-[var(--radius-card)] border border-border bg-transparent p-4 sm:grid-cols-2">
             <div>
               <label className={LABEL_CLS}>السجل التجاري (RC)</label>
               <input dir="ltr" value={form.rc} onChange={set('rc')} className={`${INPUT_CLS} num-tabular font-mono`} />
@@ -174,7 +174,7 @@ export default function SupplierModal({ supplier, onClose, onSaved }) {
           </div>
         </div>
 
-        <div className="flex justify-end gap-2.5 border-t border-border px-6 py-4">
+        <div className="flex justify-end gap-2.5 border-t border-border px-4 py-3">
           <button type="button" disabled={busy} onClick={onClose} className={SECONDARY_BTN_CLS}>إلغاء</button>
           <GlowButton type="submit" disabled={busy}>
             {busy && <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} />}

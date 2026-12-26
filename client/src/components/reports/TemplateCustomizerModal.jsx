@@ -76,7 +76,7 @@ export default function TemplateCustomizerModal({ sourceTemplate, editMode = fal
         onClick={(e) => e.stopPropagation()}
         className={`flex max-h-[92vh] w-full max-w-6xl flex-col ${MODAL_PANEL_CLS}`}
       >
-        <div className="flex items-center justify-between border-b border-border px-6 py-4">
+        <div className="flex items-center justify-between border-b border-border px-4 py-3">
           <div className="flex items-center gap-2.5">
             <Palette className="h-5 w-5 text-primary" strokeWidth={1.75} />
             <div>
@@ -98,7 +98,7 @@ export default function TemplateCustomizerModal({ sourceTemplate, editMode = fal
 
         <div className="grid min-h-0 flex-1 grid-cols-1 gap-0 overflow-hidden lg:grid-cols-12">
           {/* Controls */}
-          <div className="space-y-4 overflow-y-auto border-b border-border p-5 lg:col-span-5 lg:border-b-0 lg:border-e">
+          <div className="space-y-4 overflow-y-auto border-b border-border p-4 lg:col-span-5 lg:border-b-0 lg:border-e">
             {error && <div className={ALERT_ERROR_CLS}>{error}</div>}
 
             <div>
@@ -157,15 +157,15 @@ export default function TemplateCustomizerModal({ sourceTemplate, editMode = fal
             <div className="grid grid-cols-3 gap-3">
               <div>
                 <label className="mb-1 block text-xs font-semibold text-foreground">اللون الأساسي</label>
-                <input type="color" value={cfg.primaryColor} onChange={(e) => setField('primaryColor', e.target.value)} className="h-10 w-full cursor-pointer rounded-lg border border-input bg-card p-1" />
+                <input type="color" value={cfg.primaryColor} onChange={(e) => setField('primaryColor', e.target.value)} className="h-10 w-full cursor-pointer rounded-[var(--radius-control)] border border-input bg-card p-1" />
               </div>
               <div>
                 <label className="mb-1 block text-xs font-semibold text-foreground">لون الخلفية</label>
-                <input type="color" value={cfg.accentColor} onChange={(e) => setField('accentColor', e.target.value)} className="h-10 w-full cursor-pointer rounded-lg border border-input bg-card p-1" />
+                <input type="color" value={cfg.accentColor} onChange={(e) => setField('accentColor', e.target.value)} className="h-10 w-full cursor-pointer rounded-[var(--radius-control)] border border-input bg-card p-1" />
               </div>
               <div>
                 <label className="mb-1 block text-xs font-semibold text-foreground">لون الحدود</label>
-                <input type="color" value={cfg.borderColor} onChange={(e) => setField('borderColor', e.target.value)} className="h-10 w-full cursor-pointer rounded-lg border border-input bg-card p-1" />
+                <input type="color" value={cfg.borderColor} onChange={(e) => setField('borderColor', e.target.value)} className="h-10 w-full cursor-pointer rounded-[var(--radius-control)] border border-input bg-card p-1" />
               </div>
             </div>
 
@@ -188,7 +188,7 @@ export default function TemplateCustomizerModal({ sourceTemplate, editMode = fal
               <p className="mb-2 text-xs font-semibold text-muted-foreground">العناصر والأعمدة الظاهرة</p>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {TOGGLE_FIELDS.map((f) => (
-                  <label key={f.key} className="flex cursor-pointer items-center gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs text-foreground">
+                  <label key={f.key} className="flex cursor-pointer items-center gap-2 rounded-[var(--radius-control)] border border-border bg-transparent px-3 py-2 text-xs text-foreground">
                     <input
                       type="checkbox"
                       checked={Boolean(cfg[f.key])}
@@ -203,9 +203,9 @@ export default function TemplateCustomizerModal({ sourceTemplate, editMode = fal
           </div>
 
           {/* Live Preview Stage */}
-          <div className="flex items-start justify-center overflow-y-auto bg-muted/60 p-6 lg:col-span-7">
+          <div className="flex items-start justify-center overflow-y-auto bg-muted/60 p-4 lg:col-span-7">
             <div
-              className="overflow-hidden rounded-lg border border-border bg-white shadow-md"
+              className="overflow-hidden rounded-[var(--radius-control)] border border-border bg-white shadow-md"
               style={{ width: isThermal ? '302px' : '100%', maxWidth: isThermal ? '302px' : '640px' }}
             >
               <InvoiceTemplateRenderer

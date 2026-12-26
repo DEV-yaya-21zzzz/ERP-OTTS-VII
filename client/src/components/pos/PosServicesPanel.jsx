@@ -96,7 +96,7 @@ function PosServicesPanel({
             <h2 className="text-sm font-bold leading-tight text-foreground sm:text-base">
               خدمات / ∞
             </h2>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               الخدمات والخدمات الإلكترونية فقط
             </p>
           </div>
@@ -106,7 +106,7 @@ function PosServicesPanel({
           type="button"
           onClick={onAddNewService}
           title="إضافة خدمة إلكترونية جديدة"
-          className="inline-flex min-h-8 items-center gap-1 rounded-full border border-border bg-secondary px-2.5 py-1 text-xs font-semibold text-secondary-foreground transition-colors hover:bg-muted"
+          className="inline-flex min-h-8 items-center gap-1 rounded-[var(--radius-control)] border border-border bg-secondary px-2.5 py-1 text-xs font-semibold text-secondary-foreground transition-colors hover:bg-muted"
         >
           <Plus className="h-3.5 w-3.5 text-primary" strokeWidth={2} />
           جديد
@@ -135,7 +135,7 @@ function PosServicesPanel({
       {/* Services Grid — internal scroll only */}
       <div className="min-h-0 flex-1 overflow-y-auto p-3">
         {visible.length === 0 ? (
-          <div className="flex h-full min-h-[160px] flex-col items-center justify-center gap-2 p-6 text-center text-muted-foreground">
+          <div className="flex h-full min-h-[160px] flex-col items-center justify-center gap-2 p-4 text-center text-muted-foreground">
             <InfinityIcon className="h-8 w-8 text-primary/60" strokeWidth={1.75} />
             <p className="text-sm font-semibold text-foreground">لا توجد خدمات مطابقة</p>
             <p className="text-xs">أضف خدمة أو منتجاً ضمن فئة «الخدمات الإلكترونية»</p>
@@ -167,7 +167,7 @@ function PosServicesPanel({
                       <ServiceCardThumb svc={svc} title={title} />
 
                       {qtyInCart > 0 && (
-                        <span className="num-tabular absolute end-1.5 top-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-bold text-primary-foreground shadow">
+                        <span className="num-tabular absolute end-1.5 top-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-bold text-primary-foreground shadow">
                           {qtyInCart}
                         </span>
                       )}
@@ -189,7 +189,7 @@ function PosServicesPanel({
                     onClick={(e) => openEditor(svc, e)}
                     title="تعديل الكمية والسعر"
                     aria-label={`تعديل كمية وسعر ${title}`}
-                    className="absolute start-1.5 top-1.5 inline-flex h-6 w-6 items-center justify-center rounded-full border border-border bg-card/90 text-muted-foreground opacity-90 backdrop-blur transition-colors hover:bg-primary hover:text-primary-foreground"
+                    className="absolute start-1.5 top-1.5 inline-flex h-6 w-6 items-center justify-center rounded-full border border-border bg-card/90 text-muted-foreground opacity-90 transition-colors hover:bg-primary hover:text-primary-foreground"
                   >
                     <Pencil className="h-3 w-3" strokeWidth={1.75} />
                   </button>
@@ -218,7 +218,7 @@ function PosServicesPanel({
                 type="button"
                 onClick={() => setEditTarget(null)}
                 aria-label="إغلاق"
-                className="rounded-lg p-1 text-muted-foreground hover:bg-muted"
+                className="rounded-[var(--radius-control)] p-1 text-muted-foreground hover:bg-muted"
               >
                 <X className="h-4 w-4" strokeWidth={1.75} />
               </button>

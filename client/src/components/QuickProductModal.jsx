@@ -86,7 +86,7 @@ export default function QuickProductModal({
         role="dialog"
         aria-modal="true"
       >
-        <div className="flex items-center justify-between border-b border-border px-6 py-4">
+        <div className="flex items-center justify-between border-b border-border px-4 py-3">
           <div className="flex items-center gap-2">
             <PackagePlus className="h-5 w-5 text-primary" strokeWidth={1.75} />
             <h3 className="text-base font-bold text-foreground">
@@ -97,7 +97,7 @@ export default function QuickProductModal({
             type="button"
             onClick={onClose}
             aria-label="إغلاق"
-            className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+            className="rounded-[var(--radius-control)] p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
           >
             <X className="h-4 w-4" strokeWidth={1.75} />
           </button>
@@ -148,7 +148,7 @@ export default function QuickProductModal({
             </div>
           </div>
 
-          <label className="flex cursor-pointer items-center gap-2 rounded-[var(--radius-control)] border border-border bg-muted/40 px-3 py-2 text-xs font-semibold text-foreground">
+          <label className="flex cursor-pointer items-center gap-2 rounded-[var(--radius-control)] border border-border bg-transparent px-3 py-2 text-xs font-semibold text-foreground">
             <input
               type="checkbox"
               checked={form.is_service}
@@ -174,7 +174,7 @@ export default function QuickProductModal({
           </button>
 
           {showMore && (
-            <div className="grid grid-cols-2 gap-3 rounded-[var(--radius-control)] border border-border bg-muted/40 p-3">
+            <div className="grid grid-cols-2 gap-3 rounded-[var(--radius-control)] border border-border bg-transparent p-3">
               <div>
                 <label className="mb-1 block text-xs font-semibold text-muted-foreground">الكمية الأولية</label>
                 <input
@@ -215,7 +215,7 @@ export default function QuickProductModal({
           )}
         </div>
 
-        <div className="flex justify-end gap-2 border-t border-border px-6 py-4">
+        <div className="flex justify-end gap-2 border-t border-border px-4 py-3">
           <button type="button" onClick={onClose} className={SECONDARY_BTN_CLS}>إلغاء</button>
           <GlowButton type="submit" disabled={saving}>
             {saving && <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} />}

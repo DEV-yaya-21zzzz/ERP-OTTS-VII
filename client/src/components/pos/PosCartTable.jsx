@@ -32,7 +32,7 @@ function PosCartTable({
   return (
     <div className={`flex min-h-[180px] flex-1 flex-col overflow-hidden ${CARD_CLS}`}>
       {cart.length === 0 ? (
-        <div className="flex h-full min-h-[180px] flex-1 flex-col items-center justify-center gap-2 p-6 text-center text-muted-foreground">
+        <div className="flex h-full min-h-[180px] flex-1 flex-col items-center justify-center gap-2 p-4 text-center text-muted-foreground">
           <div className="flex h-12 w-12 items-center justify-center rounded-full border border-border bg-muted/60">
             <ShoppingCart className="h-6 w-6 text-primary" strokeWidth={1.75} />
           </div>
@@ -46,7 +46,7 @@ function PosCartTable({
       ) : (
         <div className="min-h-0 flex-1 overflow-auto">
           <table className="w-full min-w-[460px] border-collapse text-start">
-            <thead className="sticky top-0 z-10 border-b border-border bg-muted/95 text-xs font-semibold text-muted-foreground backdrop-blur">
+            <thead className="sticky top-0 z-10 border-b border-border bg-muted/95 text-xs font-semibold text-muted-foreground">
               <tr>
                 <th scope="col" className="px-3.5 py-2.5 text-start">المنتج</th>
                 <th scope="col" className="w-28 px-2 py-2.5 text-end">السعر</th>
@@ -77,7 +77,7 @@ function PosCartTable({
                         {isService && (
                           <span
                             title="خدمة (سعر مرن قابل للتعديل)"
-                            className="inline-flex shrink-0 items-center rounded-full border border-primary/25 bg-accent px-1.5 py-0.5 text-[10px] font-bold text-primary"
+                            className="inline-flex shrink-0 items-center rounded-full border border-primary/25 bg-accent px-1.5 py-0.5 text-xs font-bold text-primary"
                           >
                             <InfinityIcon className="h-3 w-3" strokeWidth={1.75} />
                           </span>
@@ -85,7 +85,7 @@ function PosCartTable({
                       </div>
                       {l.barcode && (
                         <div className="mt-0.5 text-start">
-                          <span className="font-mono text-[11px] text-muted-foreground" dir="ltr">
+                          <span className="font-mono text-xs text-muted-foreground" dir="ltr">
                             {l.barcode}
                           </span>
                         </div>
@@ -124,7 +124,7 @@ function PosCartTable({
                               commitPriceEdit(l);
                             }}
                             aria-label="تأكيد السعر"
-                            className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-primary text-primary-foreground"
+                            className="inline-flex h-7 w-7 items-center justify-center rounded-[var(--radius-control)] bg-primary text-primary-foreground"
                           >
                             <Check className="h-3.5 w-3.5" strokeWidth={2} />
                           </button>

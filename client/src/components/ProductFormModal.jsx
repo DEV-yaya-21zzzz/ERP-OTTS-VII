@@ -397,7 +397,7 @@ export function ProductFormFields({
       <div>
         <label className={LABEL_CLS}>صورة المنتج (تُضغط تلقائياً لتسريع القائمة)</label>
         <div className="flex items-center gap-4">
-          <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-[var(--radius-control)] border border-dashed border-border bg-muted/40">
+          <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-[var(--radius-control)] border border-dashed border-border bg-transparent">
             {previewSrc ? (
               <img src={previewSrc} alt="معاينة المنتج" className="h-full w-full object-cover" />
             ) : (
@@ -420,11 +420,11 @@ export function ProductFormFields({
       </div>
 
       {/* Collapsible Advanced Fields */}
-      <div className="overflow-hidden rounded-[var(--radius-card)] border border-border bg-muted/25">
+      <div className="overflow-hidden rounded-[var(--radius-card)] border border-border bg-transparent">
         <button
           type="button"
           onClick={() => setAdvancedOpen((v) => !v)}
-          className="flex w-full items-center justify-between px-4 py-3 text-sm font-semibold text-foreground hover:bg-muted/40"
+          className="flex w-full items-center justify-between px-4 py-3 text-sm font-semibold text-foreground hover:bg-transparent"
         >
           <span>خيارات متقدمة (الوصف، الجملة، الماركة، SKU، الحزم والخدمات)</span>
           {advancedOpen ? <ChevronUp className="h-4 w-4 text-muted-foreground" strokeWidth={1.75} /> : <ChevronDown className="h-4 w-4 text-muted-foreground" strokeWidth={1.75} />}
@@ -480,7 +480,7 @@ export function ProductFormFields({
                 <BadgeCheck className="h-4 w-4 text-primary" strokeWidth={1.75} /> العلامة التجارية
               </p>
               <div className="flex items-center gap-3">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded border border-dashed border-border bg-muted/40">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded border border-dashed border-border bg-transparent">
                   {form.brand_logo ? (
                     <img src={form.brand_logo} alt="شعار العلامة" className="h-full w-full object-contain" />
                   ) : (
@@ -576,7 +576,7 @@ export default function ProductFormModal({ product, onClose, onSaved }) {
         role="dialog"
         aria-modal="true"
       >
-        <div className="flex items-center justify-between border-b border-border px-6 py-4">
+        <div className="flex items-center justify-between border-b border-border px-4 py-3">
           <h2 className="text-lg font-bold text-foreground">
             {product?.id ? 'تعديل المنتج' : 'إضافة منتج جديد'}
           </h2>
@@ -584,7 +584,7 @@ export default function ProductFormModal({ product, onClose, onSaved }) {
             type="button"
             onClick={onClose}
             aria-label="إغلاق"
-            className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className="rounded-[var(--radius-control)] p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
             <X className="h-5 w-5" strokeWidth={1.75} />
           </button>

@@ -221,9 +221,7 @@
       "taxRate": "Taux TVA (%)",
       "maxDiscount": "Remise max en caisse (%)",
       "barcodeSound": "Bip scan code-barres",
-      "barcodeSoundDesc": "Émet un signal sonore lors de l'ajout d'un article",
-      "quickDirectSale": "Vente directe rapide",
-      "quickDirectSaleDesc": "Encaisse immédiatement sans fenêtre supplémentaire"
+      "barcodeSoundDesc": "Émet un signal sonore lors de l'ajout d'un article"
     },
     "printer": {
       "engineLabel": "Moteur d'impression",

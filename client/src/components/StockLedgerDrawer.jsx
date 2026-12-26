@@ -45,7 +45,7 @@ export default function StockLedgerDrawer({ product, onClose }) {
         onClick={(e) => e.stopPropagation()}
         className={`flex max-h-[88vh] w-full max-w-3xl flex-col ${MODAL_PANEL_CLS}`}
       >
-        <div className="flex items-center justify-between border-b border-border px-6 py-4">
+        <div className="flex items-center justify-between border-b border-border px-4 py-3">
           <div className="flex items-center gap-2.5">
             <History className="h-4 w-4 text-primary" strokeWidth={1.75} />
             <div>
@@ -60,7 +60,7 @@ export default function StockLedgerDrawer({ product, onClose }) {
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-5">
+        <div className="flex-1 overflow-y-auto p-4">
           {loading ? (
             <p className="py-10 text-center text-sm text-muted-foreground">جارٍ تحميل السجل…</p>
           ) : !data?.movements?.length ? (
@@ -82,7 +82,7 @@ export default function StockLedgerDrawer({ product, onClose }) {
                 </thead>
                 <tbody className="divide-y divide-border">
                   {data.movements.map((m) => (
-                    <tr key={m.id} className="hover:bg-muted/30">
+                    <tr key={m.id} className="hover:bg-transparent">
                       <td className="num-tabular px-3.5 py-2.5 text-muted-foreground">{m.created_at}</td>
                       <td className="px-3.5 py-2.5 font-medium text-foreground">
                         {REASON_LABELS[m.reason] || m.reason}

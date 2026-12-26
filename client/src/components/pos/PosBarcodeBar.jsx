@@ -84,7 +84,7 @@ const PosBarcodeBar = forwardRef(function PosBarcodeBar(
             onClick={() => inputRef?.current?.focus()}
             title="تركيز فوري على قارئ الباركود"
             aria-label="تركيز على الباركود"
-            className="absolute end-2 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-primary transition-colors hover:bg-muted"
+            className="absolute end-2 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-[var(--radius-control)] text-primary transition-colors hover:bg-muted"
           >
             <ScanBarcode className="h-5 w-5" strokeWidth={1.75} />
           </button>
@@ -93,7 +93,7 @@ const PosBarcodeBar = forwardRef(function PosBarcodeBar(
             <div
               role="listbox"
               aria-label="نتائج البحث السريع"
-              className="absolute inset-x-0 top-full z-30 mt-1 max-h-64 overflow-y-auto rounded-[var(--radius-card)] border border-border bg-popover p-1.5 text-popover-foreground shadow-xl"
+              className="absolute inset-x-0 top-full z-30 mt-1 max-h-64 overflow-y-auto rounded-[var(--radius-card)] border border-border bg-popover p-1.5 text-popover-foreground shadow-md"
             >
               {suggestions.map((p, idx) => {
                 const out =
@@ -122,7 +122,7 @@ const PosBarcodeBar = forwardRef(function PosBarcodeBar(
                   >
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-semibold text-foreground">{p.name}</p>
-                      <p className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
+                      <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                         {p.barcode && (
                           <span className="font-mono" dir="ltr">
                             {p.barcode}
@@ -136,12 +136,12 @@ const PosBarcodeBar = forwardRef(function PosBarcodeBar(
                         {currency(p.sell_price)}
                       </span>
                       {p.is_service ? (
-                        <span className="inline-flex items-center gap-0.5 text-[10px] text-muted-foreground">
+                        <span className="inline-flex items-center gap-0.5 text-xs text-muted-foreground">
                           <InfinityIcon className="h-3 w-3" strokeWidth={1.75} /> خدمة
                         </span>
                       ) : (
                         <span
-                          className={`num-tabular text-[10px] font-semibold ${
+                          className={`num-tabular text-xs font-semibold ${
                             (p.stock_quantity || 0) <= 0 ? 'text-destructive' : 'text-success'
                           }`}
                         >

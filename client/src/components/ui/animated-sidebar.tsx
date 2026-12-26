@@ -458,7 +458,7 @@ function MobileSidebar({
         }}
         className={cn(
           "pointer-events-auto fixed inset-y-0 flex h-dvh w-(--sidebar-width-mobile) max-w-[88vw] flex-col overflow-hidden",
-          "border-border bg-card shadow-2xl will-change-transform",
+          "border-border bg-card shadow-md will-change-transform",
           side === "left" ? "left-0 border-r" : "right-0 border-l",
           !context.openMobile && "pointer-events-none",
           className,
@@ -555,8 +555,8 @@ export const AnimatedSidebar = forwardRef<HTMLElement, AnimatedSidebarProps>(
                 ? "border-border border-r"
                 : "border-border border-l"),
             variant === "floating" &&
-              "m-2 h-[calc(100svh-1rem)] rounded-2xl border border-border shadow-sm",
-            variant === "inset" && "m-2 h-[calc(100svh-1rem)] rounded-2xl",
+              "m-2 h-[calc(100svh-1rem)] rounded-[var(--radius-card)] border border-border shadow-sm",
+            variant === "inset" && "m-2 h-[calc(100svh-1rem)] rounded-[var(--radius-card)]",
             panelClassName,
           )}
         >
@@ -601,7 +601,7 @@ export const AnimatedSidebarTrigger = forwardRef<
         if (!event.defaultPrevented) context.toggleSidebar();
       }}
       className={cn(
-        "inline-flex size-10 shrink-0 items-center justify-center rounded-xl outline-none",
+        "inline-flex size-10 shrink-0 items-center justify-center rounded-[var(--radius-control)] outline-none",
         "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
         className,
       )}
@@ -633,7 +633,7 @@ export const AnimatedSidebarClose = forwardRef<
         else context.setOpen(false);
       }}
       className={cn(
-        "inline-flex size-10 shrink-0 items-center justify-center rounded-xl outline-none",
+        "inline-flex size-10 shrink-0 items-center justify-center rounded-[var(--radius-control)] outline-none",
         "focus-visible:ring-2 focus-visible:ring-ring",
         className,
       )}
@@ -689,7 +689,7 @@ export const AnimatedSidebarInset = forwardRef<
       data-slot="sidebar-inset"
       className={cn(
         "relative flex min-h-svh min-w-0 flex-1 flex-col bg-background",
-        "md:peer-data-[variant=inset]:m-2 md:peer-data-[variant=inset]:ml-0 md:peer-data-[variant=inset]:rounded-2xl md:peer-data-[variant=inset]:shadow-sm",
+        "md:peer-data-[variant=inset]:m-2 md:peer-data-[variant=inset]:ml-0 md:peer-data-[variant=inset]:rounded-[var(--radius-card)] md:peer-data-[variant=inset]:shadow-sm",
         className,
       )}
     />
@@ -811,7 +811,7 @@ export const AnimatedSidebarMenu = forwardRef<
       ref={forwardedRef as React.Ref<HTMLElement>}
       as="ul"
       inset={0}
-      pillClassName="rounded-xl bg-muted/80"
+      pillClassName="rounded-[var(--radius-control)] bg-muted/80"
       pillContainerClassName="inset-y-auto top-0 h-10"
       data-slot="sidebar-menu"
       className={cn(
@@ -949,7 +949,7 @@ export function AnimatedSidebarMenuSubButton({
   );
 
   const interactiveClassName = cn(
-    "flex min-h-9 w-full min-w-0 items-center gap-2 rounded-lg px-2.5 text-start text-xs font-medium outline-none",
+    "flex min-h-9 w-full min-w-0 items-center gap-2 rounded-[var(--radius-control)] px-2.5 text-start text-xs font-medium outline-none",
     "text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground",
     "focus-visible:bg-muted/70 focus-visible:ring-2 focus-visible:ring-ring",
     isActive && "bg-accent font-semibold text-accent-foreground",
@@ -1047,7 +1047,7 @@ export function AnimatedSidebarMenuButton({
         <motion.span
           layoutId={context.layoutId}
           transition={context.reduce ? { duration: 0 } : SPRING_LAYOUT}
-          className="absolute inset-0 rounded-xl border border-primary/15 bg-accent"
+          className="absolute inset-0 rounded-[var(--radius-control)] border border-primary/15 bg-accent"
         />
       ) : null}
       {icon ? (
@@ -1103,7 +1103,7 @@ export function AnimatedSidebarMenuButton({
   );
 
   const interactiveClassName = cn(
-    "relative flex min-h-10 w-full min-w-0 items-center gap-2.5 overflow-hidden rounded-xl px-3 text-start text-sm font-medium outline-none",
+    "relative flex min-h-10 w-full min-w-0 items-center gap-2.5 overflow-hidden rounded-[var(--radius-control)] px-3 text-start text-sm font-medium outline-none",
     "text-muted-foreground transition-colors hover:text-foreground",
     "focus-visible:bg-muted/70 focus-visible:ring-2 focus-visible:ring-ring",
     isActive && "font-semibold text-accent-foreground",

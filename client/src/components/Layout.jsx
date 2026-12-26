@@ -188,7 +188,7 @@ export default function Layout() {
       <AnimatedSidebarInset className="min-h-0 bg-background">
         <header className="apple-frosted sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-border px-4 sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-3">
-            <AnimatedSidebarTrigger className="size-10 rounded-full border border-transparent text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
+            <AnimatedSidebarTrigger className="size-9 rounded-[var(--radius-control)] border border-transparent text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
               <PanelLeft aria-hidden="true" className="size-5" strokeWidth={1.75} />
             </AnimatedSidebarTrigger>
             <div className="h-5 w-px shrink-0 bg-border" />
@@ -203,11 +203,11 @@ export default function Layout() {
               type="button"
               onClick={() => setCmdOpen(true)}
               title="بحث سريع في النظام (Ctrl+K)"
-              className="inline-flex h-10 items-center gap-2 rounded-full border border-border bg-card px-3.5 text-xs font-normal text-muted-foreground transition-transform hover:text-foreground active:scale-[0.95]"
+              className="inline-flex h-9 items-center gap-2 rounded-[var(--radius-control)] border border-border bg-card px-3 text-xs font-normal text-muted-foreground transition-colors hover:text-foreground active:scale-[0.97]"
             >
               <Search className="h-3.5 w-3.5 text-primary" strokeWidth={1.75} />
               <span className="hidden md:inline">{t('layout.quickSearch')}</span>
-              <kbd className="hidden rounded-md border border-border bg-muted/60 px-1.5 py-0.5 font-mono text-[10px] sm:inline">
+              <kbd className="hidden rounded-[var(--radius-control)] border border-border bg-muted/60 px-1.5 py-0.5 font-mono text-xs sm:inline">
                 Ctrl+K
               </kbd>
             </button>
@@ -218,20 +218,20 @@ export default function Layout() {
                 type="button"
                 onClick={() => setAlertsOpen((v) => !v)}
                 aria-label="التنبيهات"
-                className="relative inline-flex size-10 items-center justify-center rounded-full border border-border bg-card text-foreground transition-transform hover:bg-muted active:scale-[0.95]"
+                className="relative inline-flex size-9 items-center justify-center rounded-[var(--radius-control)] border border-border bg-card text-foreground transition-colors hover:bg-muted active:scale-[0.97]"
               >
                 <Bell className="h-4 w-4" strokeWidth={1.75} />
                 {totalAlerts > 0 && (
-                  <span className="num-tabular absolute -top-1 end-0 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-semibold text-destructive-foreground">
+                  <span className="num-tabular absolute -top-1.5 -end-1 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-destructive px-1 text-xs font-semibold leading-none text-destructive-foreground">
                     {totalAlerts > 99 ? '99+' : totalAlerts}
                   </span>
                 )}
               </button>
 
               {alertsOpen && (
-                <div className="absolute end-0 top-12 z-50 w-80 overflow-hidden rounded-[var(--radius-card)] border border-border bg-popover text-popover-foreground shadow-xl">
-                  <div className="flex items-center justify-between border-b border-border px-4 py-3">
-                    <span className="text-sm font-semibold text-foreground">التنبيهات الذكية</span>
+                <div className="absolute end-0 top-11 z-50 w-80 overflow-hidden rounded-[var(--radius-card)] border border-border bg-popover text-popover-foreground shadow-md">
+                  <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
+                    <span className="text-sm font-semibold text-foreground">التنبيهات</span>
                     <span className="num-tabular text-xs text-muted-foreground">
                       {number(totalAlerts)} تنبيه
                     </span>
@@ -311,7 +311,7 @@ export default function Layout() {
                     ? 'قاعدة البيانات المحلية SQLite وخادم Express يعملان بشكل طبيعي'
                     : 'تعذر الوصول للخادم المحلي — تحقق من حالة التشغيل'
                 }
-                className={`hidden items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold lg:inline-flex ${
+                className={`hidden items-center gap-1.5 rounded-[var(--radius-control)] border px-2.5 py-1 text-xs font-semibold lg:inline-flex ${
                   serverOnline
                     ? 'border-[var(--success-border)] bg-[var(--success-soft)] text-success'
                     : 'border-[var(--destructive-border)] bg-[var(--destructive-soft)] text-destructive'
@@ -326,7 +326,7 @@ export default function Layout() {
               </span>
             )}
 
-            <span className="hidden rounded-full border border-border bg-card px-3.5 py-1.5 text-xs font-normal text-muted-foreground xl:inline-block">
+            <span className="hidden rounded-[var(--radius-control)] border border-border bg-card px-2.5 py-1.5 text-xs font-normal text-muted-foreground xl:inline-block">
               {todayFormatted}
             </span>
 
@@ -338,7 +338,7 @@ export default function Layout() {
                 persist({ language: next });
               }}
               title={t('layout.toggleLanguage')}
-              className="inline-flex h-10 items-center justify-center rounded-full border border-border bg-card px-3 font-mono text-xs font-semibold uppercase text-foreground transition-transform hover:bg-muted active:scale-[0.95]"
+              className="inline-flex h-9 items-center justify-center rounded-[var(--radius-control)] border border-border bg-card px-2.5 font-mono text-xs font-semibold uppercase text-foreground transition-colors hover:bg-muted active:scale-[0.97]"
             >
               {settings.language || 'ar'}
             </button>
@@ -348,7 +348,7 @@ export default function Layout() {
               onClick={() => persist({ theme: isDark ? 'light' : 'dark' })}
               title={t('layout.toggleTheme')}
               aria-label={t('layout.toggleTheme')}
-              className="inline-flex h-10 items-center gap-2 rounded-full border border-border bg-card px-3.5 text-xs font-normal text-foreground transition-transform hover:bg-muted active:scale-[0.95] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="inline-flex h-9 items-center gap-1.5 rounded-[var(--radius-control)] border border-border bg-card px-3 text-xs font-normal text-foreground transition-colors hover:bg-muted active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {isDark ? (
                 <>
@@ -368,8 +368,8 @@ export default function Layout() {
         <main
           className={
             location.pathname === '/pos'
-              ? 'min-h-0 flex-1 overflow-y-auto bg-background p-2.5 sm:p-3.5 lg:overflow-hidden'
-              : 'min-h-0 flex-1 overflow-y-auto bg-background p-4 sm:p-6 lg:p-8'
+              ? 'min-h-0 flex-1 overflow-y-auto bg-background p-2.5 sm:p-3 lg:overflow-hidden'
+              : 'min-h-0 flex-1 overflow-y-auto bg-background p-3 sm:p-4 lg:p-4'
           }
         >
           <div

@@ -244,18 +244,17 @@ function ContinuousScanMode({ onChanged }) {
 
   return (
     <div className="space-y-5">
-      <div className={`${CARD_CLS} p-6`}>
+      <div className={`${CARD_CLS} p-4`}>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="flex items-center gap-2 text-base font-bold text-foreground">
-              <Barcode className="h-5 w-5 text-primary" strokeWidth={1.75} />
               وضع المسح المتواصل السريع (بدون فأرة)
             </h3>
             <p className="mt-1 text-xs text-muted-foreground">
               امسح الباركود ← Enter ← الاسم ← Enter ← السعر ← Enter ← الكمية ← Enter ← يعود التركيز تلقائياً للباركود التالي.
             </p>
           </div>
-          <span className="num-tabular rounded-full border border-border bg-muted px-3 py-1 text-xs font-semibold text-foreground">
+          <span className="num-tabular rounded-[var(--radius-control)] border border-border bg-muted px-3 py-1 text-xs font-semibold text-foreground">
             عدد العمليات بهذه الجلسة: {number(sessionLog.length)}
           </span>
         </div>
@@ -526,11 +525,10 @@ function ImportSpreadsheetSection({ onImported }) {
 
   return (
     <div className="space-y-5">
-      <div className={`${CARD_CLS} space-y-5 p-6`}>
+      <div className={`${CARD_CLS} space-y-5 p-4`}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="flex items-center gap-2 text-base font-bold text-foreground">
-              <FileSpreadsheet className="h-5 w-5 text-primary" strokeWidth={1.75} />
               استيراد المنتجات من Excel (.xlsx) أو CSV
             </h3>
             <p className="mt-1 text-xs text-muted-foreground">
@@ -559,7 +557,7 @@ function ImportSpreadsheetSection({ onImported }) {
           </div>
         )}
 
-        <div className="rounded-[var(--radius-card)] border border-dashed border-border bg-muted/35 p-6 text-center">
+        <div className="rounded-[var(--radius-card)] border border-dashed border-border bg-transparent p-4 text-center">
           <Upload className="mx-auto mb-2 h-7 w-7 text-primary" strokeWidth={1.75} />
           <p className="text-sm font-semibold text-foreground">
             {fileName ? `الملف المختار: ${fileName} (${number(rawRows.length)} صف)` : 'اختر ملف Excel (.xlsx) أو CSV (UTF-8)'}
@@ -611,7 +609,7 @@ function ImportSpreadsheetSection({ onImported }) {
         {preview && (
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <div className="rounded-[var(--radius-control)] border border-border bg-muted/40 p-3 text-center">
+              <div className="rounded-[var(--radius-control)] border border-border bg-transparent p-3 text-center">
                 <p className="text-xs text-muted-foreground">الإجمالي</p>
                 <p className="num-tabular text-lg font-bold text-foreground">{number(preview.summary.total)}</p>
               </div>
@@ -720,7 +718,7 @@ export default function AddProductTab({ onProductChanged }) {
       {mode === 'scan' && <ContinuousScanMode onChanged={onProductChanged} />}
 
       {mode === 'full' && (
-        <div className={`${CARD_CLS} p-6`}>
+        <div className={`${CARD_CLS} p-4`}>
           <h3 className="mb-1 text-base font-bold text-foreground">إضافة منتج جديد (النموذج الكامل)</h3>
           <p className="mb-4 text-xs text-muted-foreground">الحقول المطلوبة فقط: اسم المنتج وسعر البيع. الحقول المتقدمة مطوية أدناه.</p>
           {fullSuccess && (

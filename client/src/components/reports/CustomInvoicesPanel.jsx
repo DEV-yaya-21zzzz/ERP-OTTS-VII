@@ -10,7 +10,6 @@ import {
   PackageCheck,
   Pencil,
   Printer,
-  RefreshCw,
   Search,
   ShoppingCart,
   Square,
@@ -270,7 +269,7 @@ export default function CustomInvoicesPanel() {
   }), [docs, customerInvoices]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Sub-Tabs */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className={SEGMENT_WRAP_CLS}>
@@ -301,7 +300,7 @@ export default function CustomInvoicesPanel() {
 
       {/* Wholesale inner switch */}
       {subTab === 'wholesale' && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-muted/40 p-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-control)] border border-border bg-transparent p-3">
           <div className={SEGMENT_WRAP_CLS}>
             <button type="button" onClick={() => setWholesaleMode('wholesale_prep')} className={segmentBtnCls(wholesaleMode === 'wholesale_prep')}>
               ورقة تجهيز شراء قبل السفر ({number(counts.prep)})
@@ -325,7 +324,7 @@ export default function CustomInvoicesPanel() {
           <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="بحث بالرقم أو الزبون أو منطقة الجملة…" className={`${INPUT_CLS} ps-9`} />
         </div>
         <button type="button" onClick={loadData} className={SECONDARY_BTN_CLS}>
-          <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} strokeWidth={1.75} /> تحديث
+          تحديث
         </button>
       </div>
 
@@ -369,7 +368,7 @@ export default function CustomInvoicesPanel() {
                       (Number(inv.timbre_amount) || 0) +
                       (Number(inv.delivery_fee) || 0);
                     return (
-                      <tr key={inv.id} className="hover:bg-muted/35">
+                      <tr key={inv.id} className="hover:bg-transparent">
                         <td className="num-tabular px-4 py-3 font-mono text-xs font-semibold text-foreground">
                           {inv.display_name || inv.invoice_number}
                         </td>
@@ -424,10 +423,10 @@ export default function CustomInvoicesPanel() {
                   {visibleCustomDocs.map((d) => {
                     const isConverted = d.status === 'converted';
                     return (
-                      <tr key={d.id} className="hover:bg-muted/35">
+                      <tr key={d.id} className="hover:bg-transparent">
                         <td className="px-4 py-3 whitespace-nowrap">
                           <p className="font-semibold text-foreground">{d.display_name || d.doc_number}</p>
-                          <p className="num-tabular font-mono text-[11px] text-muted-foreground">{d.doc_number} · {String(d.created_at || '').slice(0, 10)}</p>
+                          <p className="num-tabular font-mono text-xs text-muted-foreground">{d.doc_number} · {String(d.created_at || '').slice(0, 10)}</p>
                         </td>
                         <td className="px-4 py-3 text-xs">
                           <p className="font-medium text-foreground">
@@ -475,7 +474,7 @@ export default function CustomInvoicesPanel() {
                                     target: activeKind === 'wholesale_prep' ? 'purchase' : 'invoice',
                                   })
                                 }
-                                className="inline-flex min-h-8 items-center gap-1 rounded-full bg-primary px-2.5 py-1 text-xs font-semibold text-primary-foreground hover:opacity-95"
+                                className="inline-flex min-h-8 items-center gap-1 rounded-[var(--radius-control)] bg-primary px-2.5 py-1 text-xs font-semibold text-primary-foreground hover:opacity-95"
                               >
                                 {activeKind === 'wholesale_prep' ? (
                                   <><ShoppingCart className="h-3.5 w-3.5" strokeWidth={1.75} /> توريد</>
@@ -501,7 +500,7 @@ export default function CustomInvoicesPanel() {
                                 onClick={() => setDeleteTarget(d)}
                                 title="حذف"
                                 aria-label="حذف"
-                                className="inline-flex min-h-8 items-center justify-center rounded-full border border-[var(--destructive-border)] bg-[var(--destructive-soft)] px-2 py-1 text-destructive"
+                                className="inline-flex min-h-8 items-center justify-center rounded-[var(--radius-control)] border border-[var(--destructive-border)] bg-[var(--destructive-soft)] px-2 py-1 text-destructive"
                               >
                                 <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
                               </button>
@@ -536,7 +535,7 @@ export default function CustomInvoicesPanel() {
       {checklistDoc && (
         <div className={MODAL_OVERLAY_CLS} onClick={() => setChecklistDoc(null)}>
           <div onClick={(e) => e.stopPropagation()} className={`flex max-h-[85vh] w-full max-w-lg flex-col ${MODAL_PANEL_CLS}`}>
-            <div className="flex items-center justify-between border-b border-border px-5 py-4">
+            <div className="flex items-center justify-between border-b border-border px-4 py-3">
               <div>
                 <h3 className="text-sm font-bold text-foreground">قائمة التحقق — {checklistDoc.display_name || checklistDoc.doc_number}</h3>
                 <p className="text-xs text-muted-foreground">{checklistDoc.wholesale_zone || 'سوق الجملة'}</p>
@@ -545,14 +544,14 @@ export default function CustomInvoicesPanel() {
                 <X className="h-4 w-4" strokeWidth={1.75} />
               </button>
             </div>
-            <div className="flex-1 space-y-2 overflow-y-auto p-5">
+            <div className="flex-1 space-y-2 overflow-y-auto p-4">
               {(checklistDoc.items || []).map((it) => (
                 <button
                   key={it.id}
                   type="button"
                   onClick={() => toggleCheckItem(it.id, !it.checked)}
-                  className={`flex w-full items-center gap-3 rounded-xl border px-3.5 py-3 text-start text-sm transition-colors ${
-                    it.checked ? 'border-[var(--success-border)] bg-[var(--success-soft)]' : 'border-border bg-card hover:bg-muted/40'
+                  className={`flex w-full items-center gap-3 rounded-[var(--radius-control)] border px-3.5 py-3 text-start text-sm transition-colors ${
+                    it.checked ? 'border-[var(--success-border)] bg-[var(--success-soft)]' : 'border-border bg-card hover:bg-transparent'
                   }`}
                 >
                   {it.checked ? (
@@ -570,7 +569,7 @@ export default function CustomInvoicesPanel() {
                 </button>
               ))}
             </div>
-            <div className="flex justify-end gap-2 border-t border-border px-5 py-3.5">
+            <div className="flex justify-end gap-2 border-t border-border px-3.5 py-2.5">
               <button type="button" onClick={() => setChecklistDoc(null)} className={SECONDARY_BTN_CLS}>إغلاق</button>
               <GlowButton
                 onClick={() => {
@@ -589,7 +588,7 @@ export default function CustomInvoicesPanel() {
       {/* Conversion Modal */}
       {convertDialog && (
         <div className={MODAL_OVERLAY_CLS} onClick={() => !converting && setConvertDialog(null)}>
-          <div onClick={(e) => e.stopPropagation()} className={`w-full max-w-md space-y-4 p-6 ${MODAL_PANEL_CLS}`}>
+          <div onClick={(e) => e.stopPropagation()} className={`w-full max-w-md space-y-4 p-4 ${MODAL_PANEL_CLS}`}>
             <h3 className="text-base font-bold text-foreground">
               {convertDialog.target === 'invoice'
                 ? 'تحويل إلى فاتورة بيع حقيقية'

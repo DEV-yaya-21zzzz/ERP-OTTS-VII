@@ -51,7 +51,7 @@ export default function StockAdjustModal({ product, onClose, onSaved }) {
         onClick={(e) => e.stopPropagation()}
         className={`w-full max-w-md ${MODAL_PANEL_CLS}`}
       >
-        <div className="flex items-center justify-between border-b border-border px-6 py-4">
+        <div className="flex items-center justify-between border-b border-border px-4 py-3">
           <div className="flex items-center gap-2.5">
             <SlidersHorizontal className="h-4 w-4 text-primary" strokeWidth={1.75} />
             <h2 className="text-base font-semibold text-foreground">تعديل / جرد المخزون</h2>
@@ -66,7 +66,7 @@ export default function StockAdjustModal({ product, onClose, onSaved }) {
           </button>
         </div>
 
-        <div className="space-y-4 p-6">
+        <div className="space-y-4 p-4">
           {error && (
             <div className={ALERT_ERROR_CLS}>
               <AlertTriangle className="h-4 w-4 shrink-0" strokeWidth={1.75} />
@@ -74,7 +74,7 @@ export default function StockAdjustModal({ product, onClose, onSaved }) {
             </div>
           )}
 
-          <div className="rounded-xl border border-border bg-muted/40 p-3.5 text-xs">
+          <div className="rounded-[var(--radius-control)] border border-border bg-transparent p-3.5 text-xs">
             <p className="font-semibold text-foreground">{product.name}</p>
             <p className="num-tabular mt-1 text-muted-foreground">
               الكمية الحالية: <strong className="text-foreground">{number(cur)}</strong> {product.unit || 'قطعة'}
@@ -119,7 +119,7 @@ export default function StockAdjustModal({ product, onClose, onSaved }) {
           </div>
         </div>
 
-        <div className="flex justify-end gap-2.5 border-t border-border px-6 py-4">
+        <div className="flex justify-end gap-2.5 border-t border-border px-4 py-3">
           <button type="button" disabled={busy} onClick={onClose} className={SECONDARY_BTN_CLS}>
             إلغاء
           </button>

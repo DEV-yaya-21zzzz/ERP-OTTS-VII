@@ -33,7 +33,7 @@ export default function ConfirmDialog({
       <div
         role="dialog"
         aria-modal="true"
-        className={`w-full max-w-md p-6 ${MODAL_PANEL_CLS}`}
+        className={`w-full max-w-md p-4 ${MODAL_PANEL_CLS}`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start gap-3">
@@ -61,7 +61,7 @@ export default function ConfirmDialog({
             disabled={busy}
             onClick={onCancel}
             aria-label="إغلاق"
-            className="rounded-xl p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+            className="rounded-[var(--radius-control)] p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
           >
             <X className="h-4 w-4" strokeWidth={1.75} />
           </button>
@@ -76,7 +76,7 @@ export default function ConfirmDialog({
               type="button"
               disabled={busy}
               onClick={onConfirm}
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-destructive px-5 py-2.5 text-sm font-semibold text-destructive-foreground transition-transform hover:opacity-90 active:scale-[0.95] disabled:opacity-50"
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[var(--radius-control)] bg-destructive px-5 py-2.5 text-sm font-semibold text-destructive-foreground transition-transform hover:opacity-90 active:scale-[0.95] disabled:opacity-50"
             >
               {confirmLabel}
             </button>

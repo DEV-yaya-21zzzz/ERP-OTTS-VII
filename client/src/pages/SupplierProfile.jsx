@@ -4,7 +4,6 @@ import {
   ArrowRight,
   Building2,
   CheckCircle2,
-  Download,
   Loader2,
   MapPin,
   Phone,
@@ -180,7 +179,7 @@ export default function SupplierProfile() {
   const netVal = Number(s.net_balance) || 0;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
         <Link to="/suppliers" className="inline-flex items-center gap-1.5 font-semibold hover:text-primary">
           <ArrowRight className="h-4 w-4" strokeWidth={1.75} /> قسم الموردين
@@ -190,7 +189,7 @@ export default function SupplierProfile() {
       </div>
 
       {/* Hero Profile Header */}
-      <div className={`${CARD_CLS} flex flex-wrap items-center justify-between gap-5 p-6`}>
+      <div className={`${CARD_CLS} flex flex-wrap items-center justify-between gap-4 p-4`}>
         <div className="flex min-w-0 items-center gap-4">
           <EntityAvatar src={s.avatar_url || s.avatar_thumb} name={s.name} size="xl" shape="rounded" />
           <div className="min-w-0 space-y-1.5">
@@ -224,7 +223,7 @@ export default function SupplierProfile() {
             <ShoppingBag className="h-4 w-4" strokeWidth={1.75} /> فاتورة شراء / توريد
           </button>
           <button type="button" disabled={pdfBusy} onClick={handlePdf} className={`${SECONDARY_BTN_CLS} min-h-10 px-4 text-xs`}>
-            {pdfBusy ? <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} /> : <Download className="h-4 w-4" strokeWidth={1.75} />}
+            {pdfBusy ? <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} /> : null}
             كشف PDF
           </button>
           <GlowButton onClick={() => setTab('ledger')}>
@@ -235,26 +234,26 @@ export default function SupplierProfile() {
 
       {/* KPI Summary */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <div className={`${CARD_CLS} p-4 sm:p-5`}>
+        <div className={`${CARD_CLS} p-4 sm:p-4`}>
           <p className="text-xs font-medium text-muted-foreground">إجمالي التوريدات</p>
           <p className="num-tabular mt-2 whitespace-nowrap text-lg font-bold text-foreground sm:text-2xl">{currency(s.total_purchased)}</p>
           <p className="num-tabular mt-1 text-xs text-muted-foreground">{number(s.purchases_count)} فواتير شراء</p>
         </div>
-        <div className={`${CARD_CLS} p-4 sm:p-5`}>
+        <div className={`${CARD_CLS} p-4 sm:p-4`}>
           <p className="text-xs font-medium text-muted-foreground">التوريد بالآجل</p>
           <p className="num-tabular mt-2 whitespace-nowrap text-lg font-bold text-foreground sm:text-2xl">{currency(s.credit_purchased)}</p>
           <p className="num-tabular mt-1 whitespace-nowrap text-xs text-muted-foreground">
             السقف: {s.credit_limit > 0 ? currency(s.credit_limit) : 'مفتوح'}
           </p>
         </div>
-        <div className={`${CARD_CLS} p-4 sm:p-5`}>
+        <div className={`${CARD_CLS} p-4 sm:p-4`}>
           <p className="text-xs font-medium text-muted-foreground">إجمالي المدفوع للمورد</p>
           <p className="num-tabular mt-2 whitespace-nowrap text-lg font-bold text-success sm:text-2xl">{currency(s.total_paid)}</p>
           <p className="num-tabular mt-1 text-xs text-muted-foreground">
             منها {currency(s.total_settlements || 0)} تسويات دفتر
           </p>
         </div>
-        <div className={`${CARD_CLS} p-4 sm:p-5`}>
+        <div className={`${CARD_CLS} p-4 sm:p-4`}>
           <p className="text-xs font-medium text-muted-foreground">
             {netVal > 0 ? 'الدين المستحق للمورد' : netVal < 0 ? 'رصيد تسبيق لنا لدى المورد' : 'صافي الرصيد الحالي'}
           </p>
@@ -319,7 +318,7 @@ export default function SupplierProfile() {
               </thead>
               <tbody className="divide-y divide-border">
                 {data.purchases.map((p) => (
-                  <tr key={p.id} className="hover:bg-muted/30">
+                  <tr key={p.id} className="hover:bg-transparent">
                     <td className="num-tabular px-5 py-3 font-mono text-xs font-bold text-foreground">{p.purchase_number}</td>
                     <td className="num-tabular px-5 py-3 text-xs text-muted-foreground">{String(p.created_at || '').slice(0, 16)}</td>
                     <td className="px-5 py-3 text-xs">{PAYMENT_LABELS[p.payment_method] || p.payment_method}</td>
@@ -344,7 +343,7 @@ export default function SupplierProfile() {
       )}
 
       {tab === 'profile' && form && (
-        <form onSubmit={handleSave} className={`${CARD_CLS} space-y-6 p-6`}>
+        <form onSubmit={handleSave} className={`${CARD_CLS} space-y-4 p-4`}>
           <AvatarPicker
             name={form.name}
             value={form.avatar_url}
@@ -391,7 +390,7 @@ export default function SupplierProfile() {
             </div>
           </div>
 
-          <div className="grid gap-4 rounded-[var(--radius-card)] border border-border bg-muted/30 p-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-4 rounded-[var(--radius-card)] border border-border bg-transparent p-4 sm:grid-cols-2 lg:grid-cols-3">
             <div>
               <label className={LABEL_CLS}>سقف التعامل / الدين (رفع السقف يطلب PIN)</label>
               <input
@@ -416,9 +415,9 @@ export default function SupplierProfile() {
             </div>
           </div>
 
-          <div className="space-y-4 rounded-[var(--radius-card)] border border-border bg-muted/30 p-4">
+          <div className="space-y-4 rounded-[var(--radius-card)] border border-border bg-transparent p-4">
             <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
-              <Building2 className="h-4 w-4 text-primary" strokeWidth={1.75} /> البيانات الجبائية B2B
+              البيانات الجبائية B2B
             </h3>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <div>
@@ -454,7 +453,7 @@ export default function SupplierProfile() {
             <button
               type="button"
               onClick={() => setDeleteOpen(true)}
-              className="inline-flex min-h-10 items-center gap-2 rounded-full border border-[var(--destructive-border)] bg-[var(--destructive-soft)] px-4 text-xs font-semibold text-destructive hover:opacity-90"
+              className="inline-flex min-h-10 items-center gap-2 rounded-[var(--radius-control)] border border-[var(--destructive-border)] bg-[var(--destructive-soft)] px-4 text-xs font-semibold text-destructive hover:opacity-90"
             >
               <Trash2 className="h-4 w-4" strokeWidth={1.75} /> حذف ملف المورد
             </button>

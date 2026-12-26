@@ -2,23 +2,12 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
-  Package,
-  Box,
-  Coins,
-  TrendingUp,
-  Flame,
-  Snowflake,
   AlertTriangle,
-  RefreshCw,
+  ArrowUpLeft,
   Eye,
   EyeOff,
+  Loader2,
   ShoppingCart,
-  ArrowUpLeft,
-  BarChart3,
-  PieChart as PieChartIcon,
-  LineChart,
-  Truck,
-  Wallet,
 } from 'lucide-react';
 import {
   Area,
@@ -55,7 +44,7 @@ function EyeToggle({ hidden, onToggle, label }) {
       onClick={onToggle}
       title={hidden ? `إظهار ${label}` : `إخفاء ${label}`}
       aria-label={hidden ? `إظهار ${label}` : `إخفاء ${label}`}
-      className="flex h-9 w-9 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="flex h-9 w-9 items-center justify-center rounded-[var(--radius-control)] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       {hidden ? (
         <Eye className="h-4 w-4" strokeWidth={1.75} />
@@ -66,36 +55,31 @@ function EyeToggle({ hidden, onToggle, label }) {
   );
 }
 
-function StatCard({ icon: Icon, label, value, sub, to, accent = 'primary' }) {
-  const iconTone =
+function StatCard({ label, value, sub, to, accent = 'primary' }) {
+  const valueTone =
     accent === 'success'
-      ? 'border-[var(--success-border)] bg-[var(--success-soft)] text-success'
+      ? 'text-success'
       : accent === 'warning'
-        ? 'border-[var(--warning-border)] bg-[var(--warning-soft)] text-warning'
-        : 'border-primary/20 bg-accent text-accent-foreground';
+        ? 'text-warning'
+        : 'text-foreground';
 
   const inner = (
     <div
-      className={`${CARD_CLS} flex h-full flex-col justify-between p-5 transition-all hover:border-primary/40 hover:shadow-sm`}
+      className={`${CARD_CLS} flex h-full flex-col justify-between p-4 transition-colors hover:border-primary/40`}
     >
-      <div className="flex items-center justify-between gap-3 pb-3">
-        <p className="text-sm font-medium text-muted-foreground">{label}</p>
-        <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${iconTone}`}>
-          <Icon className="h-5 w-5" strokeWidth={1.75} />
-        </div>
-      </div>
+      <p className="pb-2 text-xs font-medium text-muted-foreground">{label}</p>
       <div>
         <div className="flex items-baseline justify-between gap-2">
-          <p className="num-tabular text-2xl font-bold tracking-tight text-foreground">{value}</p>
+          <p className={`num-tabular text-2xl font-bold tracking-tight ${valueTone}`}>{value}</p>
           {to && <ArrowUpLeft className="h-4 w-4 shrink-0 text-muted-foreground" strokeWidth={1.75} />}
         </div>
-        {sub && <p className="mt-1.5 text-xs text-muted-foreground">{sub}</p>}
+        {sub && <p className="mt-1 text-xs text-muted-foreground">{sub}</p>}
       </div>
     </div>
   );
 
   return to ? (
-    <Link to={to} className="block h-full rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+    <Link to={to} className="block h-full rounded-[var(--radius-card)] focus:outline-none focus-visible:ring-2 focus-visible:ring-ring">
       {inner}
     </Link>
   ) : (
@@ -103,28 +87,27 @@ function StatCard({ icon: Icon, label, value, sub, to, accent = 'primary' }) {
   );
 }
 
-function ProductList({ title, icon: Icon, items, renderRight, hidden, onToggle, emptyLabel, onItemClick }) {
+function ProductList({ title, items, renderRight, hidden, onToggle, emptyLabel, onItemClick }) {
   return (
     <div className={CARD_CLS}>
-      <div className="flex items-center gap-2.5 border-b border-border px-5 py-4">
-        <Icon className="h-4 w-4 text-primary" strokeWidth={1.75} />
-        <h2 className="font-semibold text-foreground">{title}</h2>
+      <div className="flex items-center gap-2 border-b border-border px-4 py-2.5">
+        <h2 className="text-sm font-semibold text-foreground">{title}</h2>
         <span className="ms-auto">
           <EyeToggle hidden={hidden} onToggle={onToggle} label={title} />
         </span>
       </div>
       {!hidden &&
         (items.length === 0 ? (
-          <p className="px-5 py-8 text-center text-sm text-muted-foreground">{emptyLabel}</p>
+          <p className="px-4 py-6 text-center text-sm text-muted-foreground">{emptyLabel}</p>
         ) : (
           <ul className="divide-y divide-border">
             {items.map((p, i) => (
               <li
                 key={p.id ?? i}
                 onClick={() => onItemClick?.(p)}
-                className="flex cursor-pointer items-center gap-3 px-5 py-3.5 transition-colors hover:bg-muted/50"
+                className="flex cursor-pointer items-center gap-3 px-4 py-2.5 transition-colors hover:bg-muted/50"
               >
-                <span className="num-tabular flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-muted text-xs font-semibold text-muted-foreground">
+                <span className="num-tabular flex h-6 w-6 shrink-0 items-center justify-center rounded-[var(--radius-control)] bg-muted text-xs font-semibold text-muted-foreground">
                   {i + 1}
                 </span>
                 <div className="min-w-0 flex-1">
@@ -203,8 +186,8 @@ export default function Dashboard() {
   const outOfStockCount = stats?.lowStock?.filter((p) => p.stock_quantity === 0).length || 0;
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className={SEGMENT_WRAP_CLS}>
           {[
             { id: 'today', label: t('dashboard.periods.today') },
@@ -222,10 +205,9 @@ export default function Dashboard() {
           ))}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           <EyeToggle hidden={hidden.stats} onToggle={() => toggle('stats')} label="الإحصائيات" />
           <button type="button" onClick={load} className={SECONDARY_BTN_CLS}>
-            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} strokeWidth={1.75} />
             {t('dashboard.refresh')}
           </button>
           <Link to="/pos">
@@ -247,31 +229,28 @@ export default function Dashboard() {
       {stats && (
         <>
           {!hidden.stats && (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
               <StatCard
-                icon={Package}
                 label={t('dashboard.kpis.activeProducts')}
                 value={number(stats.totalProducts)}
                 sub={`${number(stats.totalStock)} ${t('dashboard.kpis.unitsInStock')}`}
                 to="/products"
               />
               <StatCard
-                icon={Coins}
                 label={t('dashboard.kpis.revenue')}
                 value={currency(stats.total_sell)}
                 sub={`${t('dashboard.kpis.cost')} ${currency(stats.total_buy)} · ${number(stats.invoiceCount || 0)} ${t('dashboard.kpis.invoices')}${
-                  stats.sell_delta_pct !== undefined
+                  stats.sell_delta_pct !== null && stats.sell_delta_pct !== undefined
                     ? ` · ${stats.sell_delta_pct >= 0 ? `+${stats.sell_delta_pct}%` : `${stats.sell_delta_pct}%`}`
                     : ''
                 }`}
                 to={period === 'month' ? '/reports?type=monthly' : '/reports?type=daily'}
               />
               <StatCard
-                icon={TrendingUp}
                 label={t('dashboard.kpis.profit')}
                 value={currency(stats.profit)}
                 sub={`${number(stats.total_sell > 0 ? Math.round((stats.profit / stats.total_sell) * 100) : 0)}% ${t('dashboard.kpis.margin')}${
-                  stats.profit_delta_pct !== undefined
+                  stats.profit_delta_pct !== null && stats.profit_delta_pct !== undefined
                     ? ` · ${stats.profit_delta_pct >= 0 ? `+${stats.profit_delta_pct}%` : `${stats.profit_delta_pct}%`}`
                     : ''
                 }`}
@@ -279,7 +258,6 @@ export default function Dashboard() {
                 accent="success"
               />
               <StatCard
-                icon={AlertTriangle}
                 label={t('dashboard.kpis.lowStock')}
                 value={number(stats.lowStock.length)}
                 sub={
@@ -294,48 +272,40 @@ export default function Dashboard() {
           )}
 
           {!hidden.stats && (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <Link to="/reports?section=expenses" className={`${CARD_CLS} flex items-center justify-between px-5 py-3.5 hover:border-primary/40`}>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <Link to="/reports?section=expenses" className={`${CARD_CLS} flex items-center justify-between px-4 py-3 hover:border-primary/40`}>
                 <div>
                   <p className="text-xs font-medium text-muted-foreground">{t('dashboard.kpis.expensesPeriod')}</p>
                   <p className="num-tabular mt-0.5 text-lg font-bold text-foreground">{currency(stats.expenses_total || 0)}</p>
                 </div>
-                <Wallet className="h-5 w-5 text-primary" strokeWidth={1.75} />
               </Link>
-              <Link to="/reports?section=cod" className={`${CARD_CLS} flex items-center justify-between px-5 py-3.5 hover:border-primary/40`}>
+              <Link to="/reports?section=cod" className={`${CARD_CLS} flex items-center justify-between px-4 py-3 hover:border-primary/40`}>
                 <div>
                   <p className="text-xs font-medium text-muted-foreground">{t('dashboard.kpis.codPending')}</p>
                   <p className="num-tabular mt-0.5 text-lg font-bold text-warning">
                     {number(stats.cod_pending_count || 0)} {t('dashboard.kpis.parcels')} · {currency(stats.cod_pending_total || 0)}
                   </p>
                 </div>
-                <Truck className="h-5 w-5 text-warning" strokeWidth={1.75} />
               </Link>
-              <Link to="/products" className={`${CARD_CLS} flex items-center justify-between px-5 py-3.5 hover:border-primary/40`}>
+              <Link to="/products" className={`${CARD_CLS} flex items-center justify-between px-4 py-3 hover:border-primary/40`}>
                 <div>
                   <p className="text-xs font-medium text-muted-foreground">{t('dashboard.kpis.expiryLossAlerts')}</p>
                   <p className="num-tabular mt-0.5 text-lg font-bold text-destructive">
                     {number((stats.expiringCount || 0) + (stats.lossAlerts?.length || 0))} {t('dashboard.kpis.alertCount')}
                   </p>
                 </div>
-                <AlertTriangle className="h-5 w-5 text-destructive" strokeWidth={1.75} />
               </Link>
             </div>
           )}
 
           {/* Primary Sales & Profit Area Curve */}
-          <div className={`${CARD_CLS} p-5 sm:p-6`}>
-            <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-primary/20 bg-accent text-primary">
-                  <LineChart className="h-5 w-5" strokeWidth={1.75} />
-                </div>
-                <div>
-                  <h2 className="font-semibold text-foreground">
-                    {t('dashboard.charts.salesTrendTitle')}
-                  </h2>
-                  <p className="text-xs text-muted-foreground">{trendSubtitle}</p>
-                </div>
+          <div className={`${CARD_CLS} p-4`}>
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-sm font-semibold text-foreground">
+                  {t('dashboard.charts.salesTrendTitle')}
+                </h2>
+                <p className="text-xs text-muted-foreground">{trendSubtitle}</p>
               </div>
               <div className="flex items-center gap-4 text-xs font-medium text-muted-foreground">
                 <span className="flex items-center gap-1.5">
@@ -401,16 +371,11 @@ export default function Dashboard() {
           </div>
 
           {/* Secondary Analytics: Category Breakdown & Inventory Health Donut */}
-          <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
-            <div className={`${CARD_CLS} p-5 sm:p-6 xl:col-span-2`}>
-              <div className="mb-5 flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-primary/20 bg-accent text-primary">
-                  <BarChart3 className="h-5 w-5" strokeWidth={1.75} />
-                </div>
-                <div>
-                  <h2 className="font-semibold text-foreground">{t('dashboard.charts.categoryTitle')}</h2>
-                  <p className="text-xs text-muted-foreground">{t('dashboard.charts.categorySub')}</p>
-                </div>
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+            <div className={`${CARD_CLS} p-4 xl:col-span-2`}>
+              <div className="mb-3">
+                <h2 className="text-sm font-semibold text-foreground">{t('dashboard.charts.categoryTitle')}</h2>
+                <p className="text-xs text-muted-foreground">{t('dashboard.charts.categorySub')}</p>
               </div>
 
               {(stats.categoryBreakdown || []).length === 0 ? (
@@ -465,15 +430,10 @@ export default function Dashboard() {
               )}
             </div>
 
-            <div className={`${CARD_CLS} flex flex-col p-5 sm:p-6`}>
-              <div className="mb-4 flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-primary/20 bg-accent text-primary">
-                  <PieChartIcon className="h-5 w-5" strokeWidth={1.75} />
-                </div>
-                <div>
-                  <h2 className="font-semibold text-foreground">{t('dashboard.charts.inventoryTitle')}</h2>
-                  <p className="text-xs text-muted-foreground">{t('dashboard.charts.inventorySub')}</p>
-                </div>
+            <div className={`${CARD_CLS} flex flex-col p-4`}>
+              <div className="mb-3">
+                <h2 className="text-sm font-semibold text-foreground">{t('dashboard.charts.inventoryTitle')}</h2>
+                <p className="text-xs text-muted-foreground">{t('dashboard.charts.inventorySub')}</p>
               </div>
 
               {inventorySegments.length === 0 ? (
@@ -501,15 +461,15 @@ export default function Dashboard() {
                       <Tooltip content={<ChartTooltip valueFormatter={(val) => `${number(val)}`} />} />
                     </PieChart>
                   </ChartContainer>
-                  <div className="mt-3 grid grid-cols-2 gap-2">
+                  <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1.5 border-t border-border pt-2.5">
                     {inventorySegments.map((seg) => (
                       <Link
                         key={seg.key}
                         to={seg.to}
-                        className="flex items-center justify-between rounded-xl border border-border bg-muted/50 px-3 py-2 text-xs transition-colors hover:bg-muted"
+                        className="flex items-center justify-between py-0.5 text-xs transition-colors hover:text-primary"
                       >
                         <span className="flex items-center gap-2 truncate text-muted-foreground">
-                          <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: seg.color }} />
+                          <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: seg.color }} />
                           <span className="truncate">{seg.name}</span>
                         </span>
                         <span className="num-tabular font-bold text-foreground">{number(seg.value)}</span>
@@ -521,10 +481,9 @@ export default function Dashboard() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
             <ProductList
               title={t('dashboard.lists.hotTitle')}
-              icon={Flame}
               items={stats.hotProducts}
               hidden={hidden.hot}
               onToggle={() => toggle('hot')}
@@ -541,7 +500,6 @@ export default function Dashboard() {
             />
             <ProductList
               title={t('dashboard.lists.stagnantTitle')}
-              icon={Snowflake}
               items={stats.stagnantProducts}
               hidden={hidden.stagnant}
               onToggle={() => toggle('stagnant')}
@@ -559,15 +517,14 @@ export default function Dashboard() {
           </div>
 
           <div className={`overflow-hidden ${CARD_CLS}`}>
-            <div className="flex flex-wrap items-center gap-2.5 border-b border-border px-5 py-4">
-              <AlertTriangle className="h-4 w-4 text-warning" strokeWidth={1.75} />
-              <h2 className="font-semibold text-foreground">{t('dashboard.lists.lowStockTitle')}</h2>
+            <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5">
+              <h2 className="text-sm font-semibold text-foreground">{t('dashboard.lists.lowStockTitle')}</h2>
               <span className="ms-auto flex flex-wrap items-center gap-2">
                 <Link
                   to="/products?filter=low"
-                  className="inline-flex items-center gap-1 rounded-xl border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted"
+                  className="inline-flex items-center gap-1 rounded-[var(--radius-control)] border border-border bg-card px-2.5 py-1 text-xs font-medium text-foreground hover:bg-muted"
                 >
-                  {t('dashboard.lists.manageInventory')} <ArrowUpLeft className="h-4 w-4" strokeWidth={1.75} />
+                  {t('dashboard.lists.manageInventory')} <ArrowUpLeft className="h-3.5 w-3.5" strokeWidth={1.75} />
                 </Link>
                 <span className={BADGE_NEUTRAL_CLS}>
                   {number(stats.lowStock.length)} {t('dashboard.lists.items')}
@@ -577,7 +534,7 @@ export default function Dashboard() {
             </div>
             {!hidden.low &&
               (stats.lowStock.length === 0 ? (
-                <p className="px-5 py-8 text-center text-sm text-muted-foreground">
+                <p className="px-4 py-6 text-center text-sm text-muted-foreground">
                   {t('dashboard.lists.allStockOk')}
                 </p>
               ) : (
@@ -585,11 +542,11 @@ export default function Dashboard() {
                   <table className="w-full text-start text-sm">
                     <thead className="border-b border-border bg-muted/60 text-xs text-muted-foreground">
                       <tr>
-                        <th className="px-5 py-3.5 font-semibold">{t('dashboard.lists.product')}</th>
-                        <th className="px-5 py-3.5 font-semibold">{t('dashboard.lists.sellPrice')}</th>
-                        <th className="px-5 py-3.5 font-semibold">{t('dashboard.lists.buyPrice')}</th>
-                        <th className="px-5 py-3.5 font-semibold">{t('dashboard.lists.qty')}</th>
-                        <th className="px-5 py-3.5 font-semibold">{t('dashboard.lists.status')}</th>
+                        <th className="px-3.5 py-2.5 font-semibold">{t('dashboard.lists.product')}</th>
+                        <th className="px-3.5 py-2.5 font-semibold">{t('dashboard.lists.sellPrice')}</th>
+                        <th className="px-3.5 py-2.5 font-semibold">{t('dashboard.lists.buyPrice')}</th>
+                        <th className="px-3.5 py-2.5 font-semibold">{t('dashboard.lists.qty')}</th>
+                        <th className="px-3.5 py-2.5 font-semibold">{t('dashboard.lists.status')}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-border">
@@ -597,13 +554,13 @@ export default function Dashboard() {
                         <tr
                           key={p.id}
                           onClick={() => navigate(`/products?filter=low&search=${encodeURIComponent(p.name)}`)}
-                          className="cursor-pointer transition-colors hover:bg-muted/40"
+                          className="cursor-pointer transition-colors hover:bg-transparent"
                         >
-                          <td className="px-5 py-3.5 font-semibold text-foreground">{p.name}</td>
-                          <td className="num-tabular px-5 py-3.5 text-muted-foreground">{currency(p.sell_price)}</td>
-                          <td className="num-tabular px-5 py-3.5 text-muted-foreground">{currency(p.buy_price)}</td>
-                          <td className="num-tabular px-5 py-3.5 font-semibold text-foreground">{number(p.stock_quantity)}</td>
-                          <td className="px-5 py-3.5">
+                          <td className="px-3.5 py-2.5 font-semibold text-foreground">{p.name}</td>
+                          <td className="num-tabular px-3.5 py-2.5 text-muted-foreground">{currency(p.sell_price)}</td>
+                          <td className="num-tabular px-3.5 py-2.5 text-muted-foreground">{currency(p.buy_price)}</td>
+                          <td className="num-tabular px-3.5 py-2.5 font-semibold text-foreground">{number(p.stock_quantity)}</td>
+                          <td className="px-3.5 py-2.5">
                             {p.stock_quantity === 0 ? (
                               <span className={BADGE_DANGER_CLS}>
                                 {t('dashboard.lists.outOfStockBadge')}
@@ -626,7 +583,7 @@ export default function Dashboard() {
 
       {loading && !stats && (
         <div className="flex h-64 items-center justify-center text-muted-foreground">
-          <Box className="h-8 w-8 animate-pulse text-primary" strokeWidth={1.75} />
+          <Loader2 className="h-6 w-6 animate-spin text-primary" strokeWidth={1.75} />
         </div>
       )}
     </div>

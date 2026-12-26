@@ -116,7 +116,7 @@ export default function AvatarPicker({
               type="button"
               disabled={disabled || busy}
               onClick={() => onChange?.({ avatar_url: '', avatar_thumb: '' })}
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[var(--destructive-border)] bg-[var(--destructive-soft)] px-3 py-1.5 text-xs font-semibold text-destructive transition-opacity hover:opacity-90 disabled:opacity-50"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-control)] border border-[var(--destructive-border)] bg-[var(--destructive-soft)] px-3 py-1.5 text-xs font-semibold text-destructive transition-opacity hover:opacity-90 disabled:opacity-50"
             >
               <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} /> حذف
             </button>

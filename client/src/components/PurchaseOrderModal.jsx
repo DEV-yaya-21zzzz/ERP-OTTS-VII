@@ -93,7 +93,7 @@ export default function PurchaseOrderModal({ suppliers, initialSupplierId = '', 
         onClick={(e) => e.stopPropagation()}
         className={`flex max-h-[90vh] w-full max-w-2xl flex-col ${MODAL_PANEL_CLS}`}
       >
-        <div className="flex items-center justify-between border-b border-border px-6 py-4">
+        <div className="flex items-center justify-between border-b border-border px-4 py-3">
           <div className="flex items-center gap-2.5">
             <ShoppingBag className="h-4 w-4 text-primary" strokeWidth={1.75} />
             <h2 className="text-base font-semibold text-foreground">تسجيل فاتورة شراء وتوريد مخزون</h2>
@@ -103,7 +103,7 @@ export default function PurchaseOrderModal({ suppliers, initialSupplierId = '', 
           </button>
         </div>
 
-        <div className="flex-1 space-y-4 overflow-y-auto p-6">
+        <div className="flex-1 space-y-4 overflow-y-auto p-4">
           {error && (
             <div className={ALERT_ERROR_CLS}>
               <AlertTriangle className="h-4 w-4 shrink-0" strokeWidth={1.75} />
@@ -143,7 +143,7 @@ export default function PurchaseOrderModal({ suppliers, initialSupplierId = '', 
               <button
                 type="button"
                 onClick={() => setLines([...lines, { product_id: '', quantity: 1, unit_cost: 0 }])}
-                className="inline-flex items-center gap-1 rounded-full bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground"
+                className="inline-flex items-center gap-1 rounded-[var(--radius-control)] bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground"
               >
                 <Plus className="h-3.5 w-3.5" strokeWidth={1.75} /> إضافة صنف
               </button>
@@ -183,7 +183,7 @@ export default function PurchaseOrderModal({ suppliers, initialSupplierId = '', 
                     type="button"
                     disabled={lines.length === 1}
                     onClick={() => setLines(lines.filter((_, i) => i !== idx))}
-                    className="col-span-1 flex h-10 items-center justify-center rounded-xl text-destructive hover:bg-[var(--destructive-soft)] disabled:opacity-40"
+                    className="col-span-1 flex h-10 items-center justify-center rounded-[var(--radius-control)] text-destructive hover:bg-[var(--destructive-soft)] disabled:opacity-40"
                   >
                     <Trash2 className="h-4 w-4" strokeWidth={1.75} />
                   </button>
@@ -215,13 +215,13 @@ export default function PurchaseOrderModal({ suppliers, initialSupplierId = '', 
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-muted/40 px-4 py-3 text-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-control)] border border-border bg-transparent px-4 py-3 text-sm">
             <span className="text-muted-foreground">الإجمالي الكلي لفاتورة الشراء:</span>
             <span className="num-tabular text-lg font-bold text-primary">{currency(total)}</span>
           </div>
         </div>
 
-        <div className="flex justify-end gap-2.5 border-t border-border px-6 py-4">
+        <div className="flex justify-end gap-2.5 border-t border-border px-4 py-3">
           <button type="button" disabled={busy} onClick={onClose} className={SECONDARY_BTN_CLS}>إلغاء</button>
           <GlowButton type="submit" disabled={busy}>
             {busy ? 'جارٍ التوريد…' : 'اعتماد الشراء وزيادة المخزون'}

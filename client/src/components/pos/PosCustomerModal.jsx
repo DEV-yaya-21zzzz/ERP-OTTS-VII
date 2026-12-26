@@ -71,11 +71,11 @@ export default function PosCustomerModal({
         onKeyDown={handleKeyDown}
         className={`flex max-h-[82vh] w-full max-w-lg flex-col ${MODAL_PANEL_CLS}`}
       >
-        <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-3.5">
+        <div className="flex items-center justify-between gap-3 border-b border-border px-3.5 py-2.5">
           <div className="flex items-center gap-2">
             <User className="h-5 w-5 text-primary" strokeWidth={1.75} />
             <h3 className="text-base font-bold text-foreground">لوحة الزبون</h3>
-            <kbd className="rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[11px] font-semibold text-muted-foreground" dir="ltr">
+            <kbd className="rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-xs font-semibold text-muted-foreground" dir="ltr">
               F1
             </kbd>
           </div>
@@ -90,7 +90,7 @@ export default function PosCustomerModal({
             >
               <UserPlus className="h-3.5 w-3.5" strokeWidth={1.75} />
               إضافة زبون
-              <kbd className="rounded bg-white/20 px-1 py-0.5 font-mono text-[10px]" dir="ltr">
+              <kbd className="rounded bg-white/20 px-1 py-0.5 font-mono text-xs" dir="ltr">
                 F4
               </kbd>
             </GlowButton>
@@ -98,7 +98,7 @@ export default function PosCustomerModal({
               type="button"
               onClick={onClose}
               aria-label="إغلاق"
-              className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted"
+              className="rounded-[var(--radius-control)] p-1.5 text-muted-foreground hover:bg-muted"
             >
               <X className="h-4 w-4" strokeWidth={1.75} />
             </button>
@@ -136,7 +136,7 @@ export default function PosCustomerModal({
             className={`mb-2 flex w-full items-center justify-between gap-3 rounded-[var(--radius-control)] border px-3 py-2.5 text-start transition-colors ${
               !selectedCustomer
                 ? 'border-primary/40 bg-accent text-accent-foreground'
-                : 'border-border bg-muted/40 text-foreground hover:bg-muted'
+                : 'border-border bg-transparent text-foreground hover:bg-muted'
             }`}
           >
             <span className="flex items-center gap-2.5 text-sm font-semibold">
@@ -180,11 +180,11 @@ export default function PosCustomerModal({
                           <span className="truncate text-sm font-semibold text-foreground">
                             {c.name}
                           </span>
-                          <span className="shrink-0 rounded-full border border-border bg-card px-1.5 py-0.5 text-[10px] font-bold text-primary">
+                          <span className="shrink-0 rounded-full border border-border bg-card px-1.5 py-0.5 text-xs font-bold text-primary">
                             {tier}
                           </span>
                         </div>
-                        <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
+                        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                           {c.code && (
                             <span className="font-mono" dir="ltr">
                               {c.code}
@@ -208,7 +208,7 @@ export default function PosCustomerModal({
                             تسبيق {currency(c.advance_balance)}
                           </span>
                         ) : (
-                          <span className="text-[11px] text-muted-foreground">مصفّى</span>
+                          <span className="text-xs text-muted-foreground">مصفّى</span>
                         )}
                       </div>
                     </button>
@@ -229,7 +229,7 @@ export default function PosCustomerModal({
           )}
         </div>
 
-        <div className="flex items-center justify-between border-t border-border bg-muted/35 px-4 py-2.5 text-[11px] text-muted-foreground">
+        <div className="flex items-center justify-between border-t border-border bg-transparent px-4 py-2.5 text-xs text-muted-foreground">
           <span>↑/↓ للتنقل · Enter للاختيار · Esc للإغلاق</span>
           <button type="button" onClick={onClose} className={`${SECONDARY_BTN_CLS} min-h-8 px-3 py-1 text-xs`}>
             إغلاق

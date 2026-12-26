@@ -13,7 +13,6 @@ import {
   Printer,
   ShieldCheck,
   SlidersHorizontal,
-  XCircle,
 } from 'lucide-react';
 import { api } from '../../lib/api';
 import { currency, number } from '../../lib/format';
@@ -104,7 +103,7 @@ function AlertsSubView({ onAdjusted }) {
             </thead>
             <tbody className="divide-y divide-border">
               {data.items.map((p) => (
-                <tr key={p.id} className="hover:bg-muted/35">
+                <tr key={p.id} className="hover:bg-transparent">
                   <td className="px-4 py-3">
                     <p className="font-semibold text-foreground">{p.name}</p>
                     <p className="num-tabular font-mono text-xs text-muted-foreground" dir="ltr">{p.barcode || p.sku || '—'}</p>
@@ -306,9 +305,8 @@ function StockCountSubView({ onApplied }) {
 
       {!activeId ? (
         <div className="space-y-5">
-          <form onSubmit={startCount} className={`${CARD_CLS} space-y-4 p-5`}>
+          <form onSubmit={startCount} className={`${CARD_CLS} space-y-4 p-4`}>
             <h3 className="flex items-center gap-2 text-base font-bold text-foreground">
-              <ClipboardCheck className="h-5 w-5 text-primary" strokeWidth={1.75} />
               بدء جلسة جرد جديدة
             </h3>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
@@ -373,7 +371,7 @@ function StockCountSubView({ onApplied }) {
                   </thead>
                   <tbody className="divide-y divide-border">
                     {counts.map((c) => (
-                      <tr key={c.id} className="hover:bg-muted/35">
+                      <tr key={c.id} className="hover:bg-transparent">
                         <td className="px-4 py-3 font-semibold text-foreground">{c.title}</td>
                         <td className="px-4 py-3 text-xs text-muted-foreground">
                           {c.scope_type === 'all' ? 'شامل' : `${c.scope_type === 'category' ? 'فئة' : 'موقع'}: ${c.scope_value}`}
@@ -415,7 +413,7 @@ function StockCountSubView({ onApplied }) {
                   {detail.count.status === 'paused' ? 'استئناف الجرد' : 'إيقاف مؤقت'}
                 </button>
                 <button type="button" onClick={cancelCount} className={`${SECONDARY_BTN_CLS} text-destructive`}>
-                  <XCircle className="h-4 w-4" /> إلغاء
+                  إلغاء
                 </button>
                 <GlowButton onClick={() => setConfirmApplyOpen(true)} disabled={!detail?.stats?.countedItems}>
                   <ShieldCheck className="h-4 w-4" /> اعتماد وتطبيق الفروقات
@@ -653,7 +651,7 @@ function StockReportSubView() {
               </thead>
               <tbody className="divide-y divide-border">
                 {data.items.slice(0, 200).map((it) => (
-                  <tr key={it.id} className="hover:bg-muted/35">
+                  <tr key={it.id} className="hover:bg-transparent">
                     <td className="px-4 py-2.5 font-semibold text-foreground">{it.name}</td>
                     <td className="px-4 py-2.5 text-muted-foreground">{[it.category, it.location].filter(Boolean).join(' · ') || '—'}</td>
                     <td className="num-tabular px-4 py-2.5 font-bold">{number(it.stock_quantity)} {it.unit}</td>
@@ -668,7 +666,7 @@ function StockReportSubView() {
               </tbody>
             </table>
             {data.items.length > 200 && (
-              <p className="border-t border-border bg-muted/40 px-4 py-2.5 text-center text-xs text-muted-foreground">
+              <p className="border-t border-border bg-transparent px-4 py-2.5 text-center text-xs text-muted-foreground">
                 يعرض أول 200 صنف للمعاينة — صدّر PDF أو CSV لتحميل القائمة الكاملة ({number(data.items.length)} صنف).
               </p>
             )}

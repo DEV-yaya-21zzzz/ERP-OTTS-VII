@@ -52,7 +52,7 @@ export function ChartTooltip({
   return (
     <div
       dir="rtl"
-      className="min-w-[160px] rounded-xl border border-border bg-popover px-3.5 py-2.5 text-xs text-popover-foreground shadow-lg"
+      className="min-w-[160px] rounded-[var(--radius-control)] border border-border bg-popover px-3.5 py-2.5 text-xs text-popover-foreground shadow-md"
     >
       {label ? (
         <p className="mb-1.5 border-b border-border pb-1 font-semibold text-foreground">

@@ -221,7 +221,7 @@ exports.stats = (req, res) => {
   const prevSell = roundMoney(prevSales?.sell);
   const prevProfit = roundMoney((prevSales?.sell || 0) - (prevSales?.buy || 0));
   const calcDeltaPct = (cur, prev) => {
-    if (!prev || Math.abs(prev) < 0.01) return cur > 0 ? 100 : 0;
+    if (!prev || Math.abs(prev) < 0.01) return null;
     return Math.round(((cur - prev) / Math.abs(prev)) * 1000) / 10;
   };
 

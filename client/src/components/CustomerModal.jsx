@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Building2, FileDigit, Loader2, MapPin, Phone, User, Wallet, X } from 'lucide-react';
+import { Building2, Loader2, User, Wallet, X } from 'lucide-react';
 import { api } from '../lib/api';
 import {
   ALERT_ERROR_CLS,
@@ -81,7 +81,7 @@ export default function CustomerModal({ customer, onClose, onSaved }) {
         onClick={(e) => e.stopPropagation()}
         className={`flex max-h-[92vh] w-full max-w-2xl flex-col ${MODAL_PANEL_CLS}`}
       >
-        <div className="flex items-center justify-between border-b border-border px-6 py-4">
+        <div className="flex items-center justify-between border-b border-border px-4 py-3">
           <div className="flex items-center gap-2.5">
             <User className="h-5 w-5 text-primary" strokeWidth={1.75} />
             <h2 className="text-lg font-bold text-foreground">
@@ -92,7 +92,7 @@ export default function CustomerModal({ customer, onClose, onSaved }) {
             type="button"
             onClick={onClose}
             aria-label="إغلاق"
-            className="rounded-xl p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+            className="rounded-[var(--radius-control)] p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
           >
             <X className="h-5 w-5" strokeWidth={1.75} />
           </button>
@@ -124,7 +124,7 @@ export default function CustomerModal({ customer, onClose, onSaved }) {
             <div>
               <label className={LABEL_CLS}>
                 <span className="flex items-center gap-1.5">
-                  <Phone className="h-4 w-4 text-muted-foreground" strokeWidth={1.75} /> رقم الهاتف
+                  رقم الهاتف
                 </span>
               </label>
               <input
@@ -149,7 +149,7 @@ export default function CustomerModal({ customer, onClose, onSaved }) {
             <div>
               <label className={LABEL_CLS}>
                 <span className="flex items-center gap-1.5">
-                  <MapPin className="h-4 w-4 text-muted-foreground" strokeWidth={1.75} /> الولاية
+                  الولاية
                 </span>
               </label>
               <input value={form.wilaya} onChange={set('wilaya')} placeholder="الجزائر" className={INPUT_CLS} />
@@ -176,7 +176,7 @@ export default function CustomerModal({ customer, onClose, onSaved }) {
           </div>
 
           {/* Pricing & Credit */}
-          <div className="space-y-4 rounded-[var(--radius-card)] border border-border bg-muted/35 p-4">
+          <div className="space-y-4 rounded-[var(--radius-card)] border border-border bg-transparent p-4">
             <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
               <Wallet className="h-4 w-4 text-primary" strokeWidth={1.75} /> التسعير والبيع بالآجل (الكارني)
             </p>
@@ -227,14 +227,14 @@ export default function CustomerModal({ customer, onClose, onSaved }) {
           </div>
 
           {/* Algerian B2B Fiscal Info */}
-          <div className="space-y-4 rounded-[var(--radius-card)] border border-border bg-muted/35 p-4">
+          <div className="space-y-4 rounded-[var(--radius-card)] border border-border bg-transparent p-4">
             <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
               <Building2 className="h-4 w-4 text-primary" strokeWidth={1.75} /> البيانات الجبائية B2B (الجزائر - اختياري)
             </p>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className={LABEL_CLS}>
-                  <span className="flex items-center gap-1.5"><FileDigit className="h-3.5 w-3.5" strokeWidth={1.75} /> السجل التجاري (RC)</span>
+                  <span className="flex items-center gap-1.5">السجل التجاري (RC)</span>
                 </label>
                 <input dir="ltr" value={form.rc} onChange={set('rc')} placeholder="21/00-0000000B00" className={`${INPUT_CLS} num-tabular font-mono`} />
               </div>
@@ -265,7 +265,7 @@ export default function CustomerModal({ customer, onClose, onSaved }) {
           </div>
         </div>
 
-        <div className="flex items-center justify-end gap-2.5 border-t border-border px-6 py-4">
+        <div className="flex items-center justify-end gap-2.5 border-t border-border px-4 py-3">
           <button type="button" disabled={saving} onClick={onClose} className={SECONDARY_BTN_CLS}>
             إلغاء
           </button>

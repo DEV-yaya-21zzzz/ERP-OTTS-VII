@@ -146,7 +146,7 @@ export default function Sidebar() {
             <span className="block truncate text-sm font-bold text-foreground">
               {storeTitle}
             </span>
-            <span className="block truncate text-[11px] text-muted-foreground">
+            <span className="block truncate text-xs text-muted-foreground">
               {t('sidebar.tagline')}
             </span>
           </div>
@@ -256,13 +256,13 @@ export default function Sidebar() {
 
       <AnimatedSidebarFooter className="p-3">
         {user && (
-          <div className="mb-1 flex items-center gap-2.5 rounded-xl bg-muted/60 px-3 py-2 text-xs">
+          <div className="mb-1 flex items-center gap-2.5 rounded-[var(--radius-control)] bg-muted/60 px-3 py-2 text-xs">
             <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/15 font-bold text-primary">
               {(user.full_name || user.username || 'م').charAt(0)}
             </div>
             <div className="min-w-0 flex-1">
               <p className="truncate font-semibold text-foreground">{user.full_name || user.username}</p>
-              <p className="truncate text-[11px] text-muted-foreground">
+              <p className="truncate text-xs text-muted-foreground">
                 {user.role === 'admin' ? 'مدير النظام' : 'أمين الصندوق'}
               </p>
             </div>
@@ -271,7 +271,7 @@ export default function Sidebar() {
         <button
           type="button"
           onClick={logout}
-          className="flex min-h-10 w-full items-center gap-2.5 rounded-xl px-3 text-start text-sm font-medium text-muted-foreground outline-none transition-colors hover:bg-[var(--destructive-soft)] hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex min-h-9 w-full items-center gap-2.5 rounded-[var(--radius-control)] px-3 text-start text-sm font-medium text-muted-foreground outline-none transition-colors hover:bg-[var(--destructive-soft)] hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring"
         >
           <LogOut aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.75} />
           <span className="truncate">{t('sidebar.logout')}</span>

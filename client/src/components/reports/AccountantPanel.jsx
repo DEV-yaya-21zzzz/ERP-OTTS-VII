@@ -28,7 +28,7 @@ export default function AccountantPanel() {
   }, [load]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <Calculator className="h-5 w-5 text-primary" strokeWidth={1.75} />
@@ -52,28 +52,28 @@ export default function AccountantPanel() {
       {summary && (
         <>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div className={`${CARD_CLS} p-5`}>
+            <div className={`${CARD_CLS} p-4`}>
               <p className="text-xs text-muted-foreground">صافي رقم الأعمال (CA HT)</p>
               <p className="num-tabular mt-1.5 text-2xl font-bold text-primary">{currency(summary.netSalesHt)}</p>
               <p className="num-tabular mt-1 text-xs text-muted-foreground">
                 {number(summary.invoiceCount)} فاتورة بيع · {number(summary.returnCount)} مرتجع (-{currency(summary.returnsHt)})
               </p>
             </div>
-            <div className={`${CARD_CLS} p-5`}>
+            <div className={`${CARD_CLS} p-4`}>
               <p className="text-xs text-muted-foreground">TVA المحصّلة والطابع (Timbre)</p>
               <p className="num-tabular mt-1.5 text-2xl font-bold text-foreground">{currency(summary.tvaCollected)}</p>
               <p className="num-tabular mt-1 text-xs text-muted-foreground">
                 الطابع الجبائي: {currency(summary.timbreTotal)} · TTC: {currency(summary.ttcTotal)}
               </p>
             </div>
-            <div className={`${CARD_CLS} p-5`}>
+            <div className={`${CARD_CLS} p-4`}>
               <p className="text-xs text-muted-foreground">تكلفة المبيعات والمشتريات</p>
               <p className="num-tabular mt-1.5 text-2xl font-bold text-foreground">{currency(summary.cogs)}</p>
               <p className="num-tabular mt-1 text-xs text-muted-foreground">
                 مشتريات الشهر: {currency(summary.purchasesTotal)} (TVA: {currency(summary.purchasesTva)})
               </p>
             </div>
-            <div className={`${CARD_CLS} p-5`}>
+            <div className={`${CARD_CLS} p-4`}>
               <p className="text-xs text-muted-foreground">صافي النتيجة بعد المصاريف</p>
               <p
                 className={`num-tabular mt-1.5 text-2xl font-bold ${
@@ -88,12 +88,12 @@ export default function AccountantPanel() {
             </div>
           </div>
 
-          <div className="grid gap-6 lg:grid-cols-2">
-            <div className={`${CARD_CLS} p-5`}>
+          <div className="grid gap-4 lg:grid-cols-2">
+            <div className={`${CARD_CLS} p-4`}>
               <h3 className="mb-4 text-sm font-semibold text-foreground">توزيع المداخيل حسب وسيلة الدفع</h3>
               <div className="space-y-2.5 text-sm">
                 {Object.entries(summary.byMethod || {}).map(([m, val]) => (
-                  <div key={m} className="flex items-center justify-between rounded-xl border border-border bg-muted/35 px-4 py-2.5">
+                  <div key={m} className="flex items-center justify-between rounded-[var(--radius-control)] border border-border bg-transparent px-4 py-2.5">
                     <span className="font-medium text-foreground">{PAYMENT_LABELS[m] || m}</span>
                     <span className="num-tabular font-semibold text-primary">{currency(val)}</span>
                   </div>
@@ -101,14 +101,14 @@ export default function AccountantPanel() {
               </div>
             </div>
 
-            <div className={`${CARD_CLS} p-5`}>
+            <div className={`${CARD_CLS} p-4`}>
               <h3 className="mb-4 text-sm font-semibold text-foreground">تفصيل المصاريف التشغيلية للشهر</h3>
               {Object.keys(summary.expensesByCategory || {}).length === 0 ? (
                 <p className="py-6 text-center text-sm text-muted-foreground">لا توجد مصاريف مسجلة في هذا الشهر</p>
               ) : (
                 <div className="space-y-2.5 text-sm">
                   {Object.entries(summary.expensesByCategory).map(([cat, val]) => (
-                    <div key={cat} className="flex items-center justify-between rounded-xl border border-border bg-muted/35 px-4 py-2.5">
+                    <div key={cat} className="flex items-center justify-between rounded-[var(--radius-control)] border border-border bg-transparent px-4 py-2.5">
                       <span className="font-medium text-foreground">{cat}</span>
                       <span className="num-tabular font-semibold text-destructive">{currency(val)}</span>
                     </div>

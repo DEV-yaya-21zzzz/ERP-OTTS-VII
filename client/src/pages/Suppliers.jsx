@@ -106,22 +106,22 @@ export default function Suppliers() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* KPI Cards */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <div className={`${CARD_CLS} p-5`}>
+        <div className={`${CARD_CLS} p-4`}>
           <span className="text-xs font-medium text-muted-foreground">إجمالي الموردين</span>
           <p className="num-tabular mt-2 text-2xl font-bold text-foreground">{number(summary.totalCount)}</p>
         </div>
-        <div className={`${CARD_CLS} p-5`}>
+        <div className={`${CARD_CLS} p-4`}>
           <span className="text-xs font-medium text-muted-foreground">إجمالي التوريدات</span>
           <p className="num-tabular mt-2 text-2xl font-bold text-primary">{currency(summary.totalPurchased)}</p>
         </div>
-        <div className={`${CARD_CLS} p-5`}>
+        <div className={`${CARD_CLS} p-4`}>
           <span className="text-xs font-medium text-muted-foreground">ديون مستحقة للموردين</span>
           <p className="num-tabular mt-2 text-2xl font-bold text-destructive">{currency(summary.totalDebt)}</p>
         </div>
-        <div className={`${CARD_CLS} p-5`}>
+        <div className={`${CARD_CLS} p-4`}>
           <span className="text-xs font-medium text-muted-foreground">تسبيقات لنا لدى الموردين</span>
           <p className="num-tabular mt-2 text-2xl font-bold text-success">{currency(summary.totalAdvance)}</p>
         </div>
@@ -200,7 +200,7 @@ export default function Suppliers() {
                 <div
                   key={s.id}
                   onClick={() => navigate(`/suppliers/${s.id}`)}
-                  className={`${CARD_CLS} flex h-full cursor-pointer flex-col justify-between p-5 transition-shadow hover:shadow-md`}
+                  className={`${CARD_CLS} flex h-full cursor-pointer flex-col justify-between p-4 transition-shadow hover:shadow-md`}
                 >
                   <div className="space-y-3">
                     <div className="flex items-center gap-3">
@@ -227,7 +227,7 @@ export default function Suppliers() {
                     </div>
 
                     {(s.rc || s.nif) && (
-                      <p dir="ltr" className="truncate text-start font-mono text-[11px] text-muted-foreground">
+                      <p dir="ltr" className="truncate text-start font-mono text-xs text-muted-foreground">
                         {[s.rc ? `RC: ${s.rc}` : '', s.nif ? `NIF: ${s.nif}` : ''].filter(Boolean).join(' · ')}
                       </p>
                     )}
@@ -253,7 +253,7 @@ export default function Suppliers() {
                       <button
                         type="button"
                         onClick={() => navigate(`/suppliers/${s.id}`)}
-                        className="rounded-lg border border-border p-1.5 text-muted-foreground hover:bg-muted hover:text-primary"
+                        className="rounded-[var(--radius-control)] border border-border p-1.5 text-muted-foreground hover:bg-muted hover:text-primary"
                         title="فتح البروفايل والدفتر"
                       >
                         <ExternalLink className="h-4 w-4" strokeWidth={1.75} />
@@ -261,7 +261,7 @@ export default function Suppliers() {
                       <button
                         type="button"
                         onClick={() => navigate(`/suppliers/${s.id}?tab=profile`)}
-                        className="rounded-lg border border-border p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+                        className="rounded-[var(--radius-control)] border border-border p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
                         title="تعديل"
                       >
                         <Pencil className="h-4 w-4" strokeWidth={1.75} />
@@ -269,7 +269,7 @@ export default function Suppliers() {
                       <button
                         type="button"
                         onClick={() => setConfirmDelete(s)}
-                        className="rounded-lg border border-[var(--destructive-border)] bg-[var(--destructive-soft)] p-1.5 text-destructive"
+                        className="rounded-[var(--radius-control)] border border-[var(--destructive-border)] bg-[var(--destructive-soft)] p-1.5 text-destructive"
                         title="حذف"
                       >
                         <Trash2 className="h-4 w-4" strokeWidth={1.75} />
@@ -325,7 +325,7 @@ export default function Suppliers() {
               {purchases.map((p) => {
                 const debt = Math.max(0, (Number(p.total_amount) || 0) - (Number(p.paid_amount) || 0));
                 return (
-                  <tr key={p.id} className="hover:bg-muted/35">
+                  <tr key={p.id} className="hover:bg-transparent">
                     <td className="num-tabular px-4 py-3 font-mono text-xs font-semibold text-foreground">{p.purchase_number}</td>
                     <td className="px-4 py-3 font-medium text-foreground">
                       {p.supplier_id ? (

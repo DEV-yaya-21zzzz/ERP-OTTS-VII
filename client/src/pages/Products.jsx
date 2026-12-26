@@ -330,7 +330,7 @@ export default function Products() {
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* 5-Branch Section Bar (synced with Sidebar) */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className={SEGMENT_WRAP_CLS}>
@@ -344,7 +344,7 @@ export default function Products() {
               <b.icon className="h-4 w-4" strokeWidth={1.75} />
               <span>{b.label}</span>
               {b.badge > 0 && (
-                <span className="num-tabular ms-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1.5 text-[10px] font-bold text-destructive-foreground">
+                <span className="num-tabular ms-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1.5 text-xs font-bold text-destructive-foreground">
                   {number(b.badge)}
                 </span>
               )}
@@ -538,7 +538,7 @@ export default function Products() {
                   <button
                     type="button"
                     onClick={() => setBulkDeleteConfirm(true)}
-                    className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-[var(--destructive-border)] bg-[var(--destructive-soft)] px-3 py-1 text-xs font-semibold text-destructive"
+                    className="inline-flex min-h-8 items-center gap-1.5 rounded-[var(--radius-control)] border border-[var(--destructive-border)] bg-[var(--destructive-soft)] px-3 py-1 text-xs font-semibold text-destructive"
                   >
                     <Trash2 className="h-3.5 w-3.5" /> حذف ({number(selectedIds.length)})
                   </button>
@@ -622,7 +622,7 @@ export default function Products() {
 
                     <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
                       {p.is_service ? <Tag>خدمة</Tag> : <StockBadge qty={p.stock_quantity} minStock={p.min_stock > 0 ? p.min_stock : thresholdFallback} />}
-                      {p.barcode && <Tag className="font-mono text-[11px]">{p.barcode}</Tag>}
+                      {p.barcode && <Tag className="font-mono text-xs">{p.barcode}</Tag>}
                     </div>
 
                     {expiryMeta(p.expiry_date, warnDays) && (
@@ -665,7 +665,7 @@ export default function Products() {
                 </thead>
                 <tbody className="divide-y divide-border">
                   {products.map((p) => (
-                    <tr key={p.id} className={`transition-colors hover:bg-muted/40 ${p.is_frozen ? 'opacity-55' : ''}`}>
+                    <tr key={p.id} className={`transition-colors hover:bg-transparent ${p.is_frozen ? 'opacity-55' : ''}`}>
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-3">
                           <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-[var(--radius-control)] border border-border bg-muted/50">
