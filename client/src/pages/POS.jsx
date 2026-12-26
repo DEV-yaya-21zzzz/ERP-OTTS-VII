@@ -33,6 +33,7 @@ import {
   AlertTriangle,
   PauseCircle,
   Wallet,
+  ExternalLink,
 } from 'lucide-react';
 import { api } from '../lib/api';
 import { currency, number } from '../lib/format';
@@ -56,6 +57,7 @@ import QuickProductModal from '../components/QuickProductModal';
 import ConfirmDialog from '../components/ConfirmDialog';
 import GlowButton from '../components/GlowButton';
 import GlowSearchInput from '../components/GlowSearchInput';
+import EntityAvatar from '../components/EntityAvatar';
 import { useSettings } from '../context/SettingsContext';
 import { useAuth } from '../context/AuthContext';
 
@@ -200,10 +202,18 @@ export default function POS() {
 
   const refreshCustomers = useCallback(() => {
     api.customers
-      .list()
-      .then(setCustomers)
+      .list({ limit: 1000 })
+      .then((list) => {
+        const arr = Array.isArray(list) ? list : list?.items || [];
+        setCustomers(arr);
+        const paramId = searchParams.get('customer');
+        if (paramId) {
+          const hit = arr.find((c) => c.id === paramId);
+          if (hit) setCustomer(hit);
+        }
+      })
       .catch(() => {});
-  }, []);
+  }, [searchParams]);
 
   useEffect(() => {
     refreshCustomers();
@@ -761,7 +771,7 @@ export default function POS() {
   });
 
   const filteredCustomers = customers.filter((c) =>
-    `${c.name} ${c.phone}`.toLowerCase().includes(custQuery.toLowerCase())
+    `${c.name} ${c.code || ''} ${c.phone || ''} ${c.phone2 || ''}`.toLowerCase().includes(custQuery.toLowerCase())
   );
 
   return (
@@ -1074,17 +1084,44 @@ export default function POS() {
         <div className="space-y-2.5 border-b border-border px-5 py-3">
           {/* Customer Select */}
           <div className="relative">
-            <label className="mb-1 flex items-center justify-between text-xs font-semibold text-muted-foreground">
-              <span className="flex items-center gap-1.5"><User className="h-3.5 w-3.5" /> الزبون</span>
+            <label className="mb-1 flex flex-wrap items-center justify-between gap-1 text-xs font-semibold text-muted-foreground">
+              <span className="flex items-center gap-1.5">
+                {customer ? (
+                  <EntityAvatar src={customer.avatar_thumb} name={customer.name} size="xs" />
+                ) : (
+                  <User className="h-3.5 w-3.5" strokeWidth={1.75} />
+                )}
+                الزبون
+                {customer && (
+                  <Link
+                    to={`/customers/${customer.id}`}
+                    title="فتح بروفايل الزبون والدفتر"
+                    className="inline-flex items-center gap-0.5 text-[11px] font-medium text-primary hover:underline"
+                  >
+                    <ExternalLink className="h-3 w-3" strokeWidth={1.75} /> ملفه
+                  </Link>
+                )}
+              </span>
               {customer && (customer.balance_due || 0) > 0 && (
                 <span className="num-tabular text-[11px] font-bold text-destructive">
                   عليه دين: {currency(customer.balance_due)}
                 </span>
               )}
+              {customer && (customer.advance_balance || 0) > 0 && (
+                <span className="num-tabular text-[11px] font-bold text-success">
+                  تسبيق متاح: {currency(customer.advance_balance)}
+                </span>
+              )}
             </label>
+            {customer && Number(customer.credit_limit) > 0 && Number(customer.balance_due) >= Number(customer.credit_limit) && (
+              <div className="mb-1.5 flex items-center gap-1.5 rounded-[var(--radius-control)] border border-[var(--destructive-border)] bg-[var(--destructive-soft)] px-2.5 py-1 text-[11px] font-semibold text-destructive">
+                <AlertTriangle className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
+                بلغ سقف الدين المسموح ({currency(customer.credit_limit)})
+              </div>
+            )}
             <div className="relative">
               <input
-                value={customer ? customer.name : custQuery}
+                value={customer ? `${customer.name}${customer.code ? ` (${customer.code})` : ''}` : custQuery}
                 onChange={(e) => {
                   setCustQuery(e.target.value);
                   setCustomer(null);
@@ -1092,7 +1129,7 @@ export default function POS() {
                 }}
                 onFocus={() => setCustOpen(true)}
                 onBlur={() => setTimeout(() => setCustOpen(false), 150)}
-                placeholder="زبون عابر"
+                placeholder="زبون عابر (ابحث بالاسم أو الهاتف أو الكود)"
                 className={`${INPUT_CLS} min-h-9 pe-9 text-xs`}
               />
               {customer && (
@@ -1111,7 +1148,7 @@ export default function POS() {
               )}
             </div>
             {custOpen && (
-              <div className="absolute z-20 mt-1 max-h-48 w-full overflow-y-auto rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-lg">
+              <div className="absolute z-20 mt-1 max-h-56 w-full overflow-y-auto rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-lg">
                 {filteredCustomers.map((c) => (
                   <button
                     type="button"
@@ -1120,11 +1157,24 @@ export default function POS() {
                       e.preventDefault();
                       pickCustomer(c);
                     }}
-                    className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-start hover:bg-muted"
+                    className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-start hover:bg-muted"
                   >
-                    <User className="h-4 w-4 shrink-0 text-muted-foreground" strokeWidth={1.75} />
-                    <span className="truncate text-sm text-foreground">{c.name}</span>
-                    {c.phone && <span className="num-tabular ms-auto shrink-0 text-xs text-muted-foreground">{c.phone}</span>}
+                    <EntityAvatar src={c.avatar_thumb} name={c.name} size="xs" />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-xs font-semibold text-foreground">{c.name}</p>
+                      <p className="num-tabular truncate text-[10px] text-muted-foreground">
+                        {c.code ? `${c.code}` : ''}{c.phone ? ` · ${c.phone}` : ''}
+                      </p>
+                    </div>
+                    {(c.balance_due || 0) > 0 ? (
+                      <span className="num-tabular shrink-0 text-[10px] font-bold text-destructive">
+                        {currency(c.balance_due)}
+                      </span>
+                    ) : (c.advance_balance || 0) > 0 ? (
+                      <span className="num-tabular shrink-0 text-[10px] font-bold text-success">
+                        +{currency(c.advance_balance)}
+                      </span>
+                    ) : null}
                   </button>
                 ))}
                 {custQuery.trim() &&

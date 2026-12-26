@@ -1,8 +1,12 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
   Building2,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  ExternalLink,
   Pencil,
   Plus,
   ShoppingBag,
@@ -14,7 +18,7 @@ import { PAYMENT_LABELS } from '../lib/fiscal';
 import {
   ALERT_ERROR_CLS,
   BADGE_DANGER_CLS,
-  BADGE_NEUTRAL_CLS,
+  BADGE_PRIMARY_CLS,
   BADGE_SUCCESS_CLS,
   CARD_CLS,
   SECONDARY_BTN_CLS,
@@ -23,15 +27,30 @@ import {
 } from '../lib/ui';
 import GlowButton from '../components/GlowButton';
 import GlowSearchInput from '../components/GlowSearchInput';
+import EntityAvatar from '../components/EntityAvatar';
 import SupplierModal from '../components/SupplierModal';
 import PurchaseOrderModal from '../components/PurchaseOrderModal';
 import ConfirmDialog from '../components/ConfirmDialog';
 
 export default function Suppliers() {
+  const navigate = useNavigate();
   const [tab, setTab] = useState('suppliers');
   const [suppliers, setSuppliers] = useState([]);
+  const [allSuppliers, setAllSuppliers] = useState([]);
   const [purchases, setPurchases] = useState([]);
+  const [summary, setSummary] = useState({
+    totalCount: 0,
+    debtCount: 0,
+    advanceCount: 0,
+    totalPurchased: 0,
+    totalDebt: 0,
+    totalAdvance: 0,
+  });
   const [search, setSearch] = useState('');
+  const [filterMode, setFilterMode] = useState('all');
+  const [page, setPage] = useState(1);
+  const [pages, setPages] = useState(1);
+  const [total, setTotal] = useState(0);
   const [modalSupplier, setModalSupplier] = useState(null);
   const [poModal, setPoModal] = useState(false);
   const [poSupplierId, setPoSupplierId] = useState('');
@@ -41,38 +60,45 @@ export default function Suppliers() {
   const loadAll = useCallback(async () => {
     setError('');
     try {
-      const [supList, purList] = await Promise.all([
-        api.suppliers.list({ search }),
+      const [supRes, purList, fullSupList] = await Promise.all([
+        api.suppliers.list({
+          search,
+          paginated: '1',
+          page,
+          limit: 36,
+          ...(filterMode === 'debt' ? { hasDebt: '1' } : {}),
+          ...(filterMode === 'advance' ? { hasAdvance: '1' } : {}),
+        }),
         api.suppliers.purchases(),
+        api.suppliers.list({ limit: 500 }),
       ]);
-      setSuppliers(Array.isArray(supList) ? supList : []);
+      if (Array.isArray(supRes)) {
+        setSuppliers(supRes);
+        setTotal(supRes.length);
+        setPages(1);
+      } else {
+        setSuppliers(supRes.items || []);
+        setTotal(supRes.total || 0);
+        setPages(supRes.pages || 1);
+        if (supRes.summary) setSummary(supRes.summary);
+      }
+      setAllSuppliers(Array.isArray(fullSupList) ? fullSupList : fullSupList?.items || []);
       setPurchases(Array.isArray(purList) ? purList : []);
     } catch (err) {
       setError(err.message || 'تعذر تحميل بيانات الموردين');
     }
-  }, [search]);
+  }, [search, filterMode, page]);
 
   useEffect(() => {
     const tmr = setTimeout(loadAll, 200);
     return () => clearTimeout(tmr);
   }, [loadAll]);
 
-  const stats = useMemo(() => {
-    const totalPurchased = suppliers.reduce((s, x) => s + (Number(x.total_purchased) || 0), 0);
-    const totalDebt = suppliers.reduce((s, x) => s + (Number(x.debt_balance) || 0), 0);
-    return {
-      count: suppliers.length,
-      purchasesCount: purchases.length,
-      totalPurchased,
-      totalDebt,
-    };
-  }, [suppliers, purchases]);
-
   const settleFull = async (pur) => {
     const remaining = Math.max(0, (Number(pur.total_amount) || 0) - (Number(pur.paid_amount) || 0));
     if (remaining <= 0) return;
     try {
-      await api.suppliers.settlePurchase(pur.id, remaining);
+      await api.suppliers.settlePurchase(pur.id, remaining, { payment_method: 'cash' });
       loadAll();
     } catch (err) {
       setError(err.message || 'تعذر تسديد المبلغ');
@@ -83,21 +109,21 @@ export default function Suppliers() {
     <div className="space-y-6">
       {/* KPI Cards */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <div className={`${CARD_CLS} p-4`}>
+        <div className={`${CARD_CLS} p-5`}>
           <span className="text-xs font-medium text-muted-foreground">إجمالي الموردين</span>
-          <p className="num-tabular mt-2 text-2xl font-bold text-foreground">{number(stats.count)}</p>
+          <p className="num-tabular mt-2 text-2xl font-bold text-foreground">{number(summary.totalCount)}</p>
         </div>
-        <div className={`${CARD_CLS} p-4`}>
-          <span className="text-xs font-medium text-muted-foreground">فواتير الشراء</span>
-          <p className="num-tabular mt-2 text-2xl font-bold text-foreground">{number(stats.purchasesCount)}</p>
+        <div className={`${CARD_CLS} p-5`}>
+          <span className="text-xs font-medium text-muted-foreground">إجمالي التوريدات</span>
+          <p className="num-tabular mt-2 text-2xl font-bold text-primary">{currency(summary.totalPurchased)}</p>
         </div>
-        <div className={`${CARD_CLS} p-4`}>
-          <span className="text-xs font-medium text-muted-foreground">إجمالي المشتريات</span>
-          <p className="num-tabular mt-2 text-2xl font-bold text-primary">{currency(stats.totalPurchased)}</p>
-        </div>
-        <div className={`${CARD_CLS} p-4`}>
+        <div className={`${CARD_CLS} p-5`}>
           <span className="text-xs font-medium text-muted-foreground">ديون مستحقة للموردين</span>
-          <p className="num-tabular mt-2 text-2xl font-bold text-destructive">{currency(stats.totalDebt)}</p>
+          <p className="num-tabular mt-2 text-2xl font-bold text-destructive">{currency(summary.totalDebt)}</p>
+        </div>
+        <div className={`${CARD_CLS} p-5`}>
+          <span className="text-xs font-medium text-muted-foreground">تسبيقات لنا لدى الموردين</span>
+          <p className="num-tabular mt-2 text-2xl font-bold text-success">{currency(summary.totalAdvance)}</p>
         </div>
       </div>
 
@@ -106,8 +132,11 @@ export default function Suppliers() {
         <div className="min-w-[220px] flex-1">
           <GlowSearchInput
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="ابحث باسم المورد أو الهاتف أو NIF/RC…"
+            onChange={(e) => {
+              setPage(1);
+              setSearch(e.target.value);
+            }}
+            placeholder="ابحث باسم المورد أو الكود FR أو الهاتف أو NIF/RC…"
           />
         </div>
 
@@ -136,6 +165,20 @@ export default function Suppliers() {
         </GlowButton>
       </div>
 
+      {tab === 'suppliers' && (
+        <div className={SEGMENT_WRAP_CLS}>
+          <button type="button" onClick={() => { setPage(1); setFilterMode('all'); }} className={segmentBtnCls(filterMode === 'all')}>
+            الكل ({number(summary.totalCount)})
+          </button>
+          <button type="button" onClick={() => { setPage(1); setFilterMode('debt'); }} className={segmentBtnCls(filterMode === 'debt')}>
+            لهم ديون ({number(summary.debtCount)})
+          </button>
+          <button type="button" onClick={() => { setPage(1); setFilterMode('advance'); }} className={segmentBtnCls(filterMode === 'advance')}>
+            لنا تسبيق ({number(summary.advanceCount)})
+          </button>
+        </div>
+      )}
+
       {error && (
         <div className={ALERT_ERROR_CLS}>
           <AlertTriangle className="h-4 w-4 shrink-0" strokeWidth={1.75} />
@@ -145,69 +188,124 @@ export default function Suppliers() {
 
       {tab === 'suppliers' ? (
         suppliers.length === 0 ? (
-          <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-card py-16 text-center text-muted-foreground">
+          <div className="flex flex-col items-center justify-center rounded-[var(--radius-card)] border border-dashed border-border bg-card py-16 text-center text-muted-foreground">
             <Building2 className="mb-2 h-8 w-8" strokeWidth={1.75} />
-            <p className="font-semibold text-foreground">لا يوجد موردون مسجلون بعد</p>
-            <p className="mt-1 text-xs">أضف الموردين لتتبع التوريدات وأسعار الشراء ومستحقاتهم</p>
+            <p className="font-semibold text-foreground">لا يوجد موردون مطابقون</p>
+            <p className="mt-1 text-xs">أضف الموردين مع شعاراتهم ودفتر الديون والتسبيق وسجل التوريدات</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {suppliers.map((s) => (
-              <div key={s.id} className={`${CARD_CLS} flex flex-col justify-between p-5`}>
-                <div>
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <h3 className="truncate text-base font-semibold text-foreground">{s.name}</h3>
-                      <p className="num-tabular text-xs text-muted-foreground">{s.phone || 'بدون هاتف'}{s.wilaya ? ` · ${s.wilaya}` : ''}</p>
+          <>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {suppliers.map((s) => (
+                <div
+                  key={s.id}
+                  onClick={() => navigate(`/suppliers/${s.id}`)}
+                  className={`${CARD_CLS} flex h-full cursor-pointer flex-col justify-between p-5 transition-shadow hover:shadow-md`}
+                >
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-3">
+                      <EntityAvatar src={s.avatar_thumb} name={s.name} size="md" shape="rounded" />
+                      <div className="min-w-0 flex-1">
+                        <h3 className="truncate text-base font-semibold text-foreground">{s.name}</h3>
+                        <p className="num-tabular flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                          {s.code && <span className="shrink-0 whitespace-nowrap font-mono">{s.code}</span>}
+                          {s.code && <span>·</span>}
+                          <span dir="ltr" className="inline-block whitespace-nowrap">{s.phone || 'بدون هاتف'}</span>
+                        </p>
+                      </div>
                     </div>
-                    <span className={s.debt_balance > 0 ? BADGE_DANGER_CLS : BADGE_NEUTRAL_CLS}>
-                      {s.debt_balance > 0 ? `دين: ${currency(s.debt_balance)}` : 'مسدّد'}
-                    </span>
+
+                    <div className="flex items-center justify-between gap-2">
+                      {s.debt_balance > 0 ? (
+                        <span className={`${BADGE_DANGER_CLS} whitespace-nowrap`}>دين: {currency(s.debt_balance)}</span>
+                      ) : s.advance_balance > 0 ? (
+                        <span className={`${BADGE_PRIMARY_CLS} whitespace-nowrap`}>تسبيق: {currency(s.advance_balance)}</span>
+                      ) : (
+                        <span className={`${BADGE_SUCCESS_CLS} whitespace-nowrap`}>مصفّى</span>
+                      )}
+                      {s.wilaya && <span className="truncate text-xs text-muted-foreground">{s.wilaya}</span>}
+                    </div>
+
+                    {(s.rc || s.nif) && (
+                      <p dir="ltr" className="truncate text-start font-mono text-[11px] text-muted-foreground">
+                        {[s.rc ? `RC: ${s.rc}` : '', s.nif ? `NIF: ${s.nif}` : ''].filter(Boolean).join(' · ')}
+                      </p>
+                    )}
+
+                    <div className="flex items-center justify-between text-xs text-muted-foreground">
+                      <span className="whitespace-nowrap">فواتير الشراء: {number(s.purchases_count)}</span>
+                      <span className="num-tabular whitespace-nowrap font-semibold text-foreground">الإجمالي: {currency(s.total_purchased)}</span>
+                    </div>
                   </div>
-                  {(s.rc || s.nif) && (
-                    <p className="mt-2 truncate font-mono text-[11px] text-muted-foreground">
-                      {s.rc ? `RC: ${s.rc}` : ''} {s.nif ? `· NIF: ${s.nif}` : ''}
-                    </p>
-                  )}
-                  <div className="mt-3 flex items-center justify-between text-xs text-muted-foreground">
-                    <span>فواتير الشراء: {number(s.purchases_count)}</span>
-                    <span className="num-tabular font-semibold text-foreground">الإجمالي: {currency(s.total_purchased)}</span>
+
+                  <div className="mt-4 flex items-center justify-between gap-2 border-t border-border pt-3" onClick={(e) => e.stopPropagation()}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPoSupplierId(s.id);
+                        setPoModal(true);
+                      }}
+                      className={`${SECONDARY_BTN_CLS} min-h-8 px-3 py-1 text-xs`}
+                    >
+                      <ShoppingBag className="h-3.5 w-3.5" strokeWidth={1.75} /> توريد بضاعة
+                    </button>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/suppliers/${s.id}`)}
+                        className="rounded-lg border border-border p-1.5 text-muted-foreground hover:bg-muted hover:text-primary"
+                        title="فتح البروفايل والدفتر"
+                      >
+                        <ExternalLink className="h-4 w-4" strokeWidth={1.75} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/suppliers/${s.id}?tab=profile`)}
+                        className="rounded-lg border border-border p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+                        title="تعديل"
+                      >
+                        <Pencil className="h-4 w-4" strokeWidth={1.75} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDelete(s)}
+                        className="rounded-lg border border-[var(--destructive-border)] bg-[var(--destructive-soft)] p-1.5 text-destructive"
+                        title="حذف"
+                      >
+                        <Trash2 className="h-4 w-4" strokeWidth={1.75} />
+                      </button>
+                    </div>
                   </div>
                 </div>
+              ))}
+            </div>
 
-                <div className="mt-4 flex items-center justify-between gap-2 border-t border-border pt-3">
+            {pages > 1 && (
+              <div className="flex items-center justify-between text-xs text-muted-foreground">
+                <span className="num-tabular">
+                  صفحة {page} من {pages} ({number(total)} مورد)
+                </span>
+                <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => {
-                      setPoSupplierId(s.id);
-                      setPoModal(true);
-                    }}
+                    disabled={page <= 1}
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
                     className={`${SECONDARY_BTN_CLS} min-h-8 px-3 py-1 text-xs`}
                   >
-                    <ShoppingBag className="h-3.5 w-3.5" strokeWidth={1.75} /> توريد بضاعة
+                    <ChevronRight className="h-4 w-4" strokeWidth={1.75} /> السابق
                   </button>
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => setModalSupplier(s)}
-                      className="rounded-lg border border-border p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
-                      title="تعديل"
-                    >
-                      <Pencil className="h-4 w-4" strokeWidth={1.75} />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setConfirmDelete(s)}
-                      className="rounded-lg border border-[var(--destructive-border)] bg-[var(--destructive-soft)] p-1.5 text-destructive"
-                      title="حذف"
-                    >
-                      <Trash2 className="h-4 w-4" strokeWidth={1.75} />
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    disabled={page >= pages}
+                    onClick={() => setPage((p) => Math.min(pages, p + 1))}
+                    className={`${SECONDARY_BTN_CLS} min-h-8 px-3 py-1 text-xs`}
+                  >
+                    التالي <ChevronLeft className="h-4 w-4" strokeWidth={1.75} />
+                  </button>
                 </div>
               </div>
-            ))}
-          </div>
+            )}
+          </>
         )
       ) : (
         <div className={`overflow-x-auto ${CARD_CLS}`}>
@@ -229,7 +327,15 @@ export default function Suppliers() {
                 return (
                   <tr key={p.id} className="hover:bg-muted/35">
                     <td className="num-tabular px-4 py-3 font-mono text-xs font-semibold text-foreground">{p.purchase_number}</td>
-                    <td className="px-4 py-3 font-medium text-foreground">{p.supplier_name || 'مورد عابر'}</td>
+                    <td className="px-4 py-3 font-medium text-foreground">
+                      {p.supplier_id ? (
+                        <button type="button" onClick={() => navigate(`/suppliers/${p.supplier_id}`)} className="hover:text-primary hover:underline">
+                          {p.supplier_name || 'مورد'}
+                        </button>
+                      ) : (
+                        p.supplier_name || 'مورد عابر'
+                      )}
+                    </td>
                     <td className="num-tabular px-4 py-3 text-xs text-muted-foreground">{p.created_at}</td>
                     <td className="num-tabular px-4 py-3 font-semibold text-foreground">{currency(p.total_amount)}</td>
                     <td className="num-tabular px-4 py-3 text-success">{currency(p.paid_amount)}</td>
@@ -270,16 +376,17 @@ export default function Suppliers() {
         <SupplierModal
           supplier={modalSupplier.id ? modalSupplier : null}
           onClose={() => setModalSupplier(null)}
-          onSaved={() => {
+          onSaved={(saved) => {
             setModalSupplier(null);
-            loadAll();
+            if (saved?.id && !modalSupplier.id) navigate(`/suppliers/${saved.id}`);
+            else loadAll();
           }}
         />
       )}
 
       {poModal && (
         <PurchaseOrderModal
-          suppliers={suppliers}
+          suppliers={allSuppliers}
           initialSupplierId={poSupplierId}
           onClose={() => setPoModal(false)}
           onSaved={() => {
@@ -293,7 +400,7 @@ export default function Suppliers() {
         open={!!confirmDelete}
         danger
         title="حذف المورد"
-        message={confirmDelete ? `هل تريد حذف المورد "${confirmDelete.name}"؟` : ''}
+        message={confirmDelete ? `هل تريد حذف المورد "${confirmDelete.name}"؟ يشترط تصفية الرصيد (0 دج).` : ''}
         confirmLabel="حذف"
         onCancel={() => setConfirmDelete(null)}
         onConfirm={async () => {

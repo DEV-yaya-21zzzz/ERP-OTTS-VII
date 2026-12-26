@@ -268,13 +268,26 @@ export default function CheckoutModal({
                     </p>
                   ) : (
                     <>
-                      <div className="flex items-center justify-between text-xs">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                         <span className="text-muted-foreground">الزبون المحدّد:</span>
                         <span className="font-bold text-foreground">
-                          {selectedCustomer.name} (الرصيد الحالي: {currency(selectedCustomer.balance_due || 0)})
+                          {selectedCustomer.name}
+                          {selectedCustomer.code ? ` (${selectedCustomer.code})` : ''}
                         </span>
                       </div>
-                      <Field label="تسبيق / مبلغ مدفوع الآن (دج - اتركه 0 للدين الكامل)">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <span className="text-muted-foreground">الرصيد الحالي:</span>
+                        {(selectedCustomer.advance_balance || 0) > 0 ? (
+                          <span className="num-tabular font-bold text-success">
+                            تسبيق متاح: {currency(selectedCustomer.advance_balance)}
+                          </span>
+                        ) : (
+                          <span className="num-tabular font-bold text-destructive">
+                            دين: {currency(selectedCustomer.balance_due || 0)}
+                          </span>
+                        )}
+                      </div>
+                      <Field label="مبلغ مدفوع الآن (دج - اتركه 0 للدين الكامل)">
                         <input
                           type="number"
                           min="0"
@@ -286,9 +299,20 @@ export default function CheckoutModal({
                         />
                       </Field>
                       <div className="flex justify-between text-xs font-semibold">
-                        <span className="text-muted-foreground">المبلغ المضاف لدين الزبون (الكارني):</span>
+                        <span className="text-muted-foreground">المبلغ المضاف لحساب الزبون:</span>
                         <span className="num-tabular text-destructive">{currency(creditPart)}</span>
                       </div>
+                      {(() => {
+                        const projected = roundMoney((Number(selectedCustomer.net_balance) || 0) + creditPart);
+                        return (
+                          <div className="flex justify-between border-t border-border pt-2 text-xs font-bold">
+                            <span className="text-muted-foreground">صافي الرصيد بعد البيع:</span>
+                            <span className={`num-tabular ${projected > 0 ? 'text-destructive' : 'text-success'}`}>
+                              {projected < 0 ? `تسبيق: ${currency(Math.abs(projected))}` : currency(projected)}
+                            </span>
+                          </div>
+                        );
+                      })()}
                     </>
                   )}
                 </div>

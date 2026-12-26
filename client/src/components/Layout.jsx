@@ -122,7 +122,7 @@ export default function Layout() {
         });
 
         const overCredit = (customers || []).filter(
-          (c) => Number(c.credit_limit) > 0 && Number(c.debt_balance) >= Number(c.credit_limit)
+          (c) => Number(c.credit_limit) > 0 && Number(c.balance_due) >= Number(c.credit_limit)
         );
 
         setAlerts({ lowStock, expiring, overCredit });
@@ -152,7 +152,11 @@ export default function Layout() {
 
   const totalAlerts = alerts.lowStock.length + alerts.expiring.length + alerts.overCredit.length;
 
-  const title = t(PAGE_TITLE_KEYS[location.pathname] || 'app.name');
+  const title = location.pathname.startsWith('/customers/')
+    ? 'ملف الزبون والدفتر'
+    : location.pathname.startsWith('/suppliers/')
+      ? 'ملف المورد والدفتر'
+      : t(PAGE_TITLE_KEYS[location.pathname] || 'app.name');
   const isDark = settings.theme === 'dark';
 
   const handleOpenChange = (nextOpen) => {
