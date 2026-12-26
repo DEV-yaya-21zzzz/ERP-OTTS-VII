@@ -9,7 +9,9 @@ const Dashboard = lazy(() => import('./pages/Dashboard'));
 const Products = lazy(() => import('./pages/Products'));
 const POS = lazy(() => import('./pages/POS'));
 const Customers = lazy(() => import('./pages/Customers'));
+const CustomerProfile = lazy(() => import('./pages/CustomerProfile'));
 const Suppliers = lazy(() => import('./pages/Suppliers'));
+const SupplierProfile = lazy(() => import('./pages/SupplierProfile'));
 const Reports = lazy(() => import('./pages/Reports'));
 const Settings = lazy(() => import('./pages/Settings'));
 const CustomerDisplay = lazy(() => import('./pages/CustomerDisplay'));
@@ -49,7 +51,9 @@ function AppRoutes() {
           <Route path="/products" element={<Products />} />
           <Route path="/pos" element={<POS />} />
           <Route path="/customers" element={<Customers />} />
+          <Route path="/customers/:id" element={<CustomerProfile />} />
           <Route path="/suppliers" element={<Suppliers />} />
+          <Route path="/suppliers/:id" element={<SupplierProfile />} />
           <Route path="/reports" element={<Reports />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="*" element={<Navigate to="/" replace />} />
