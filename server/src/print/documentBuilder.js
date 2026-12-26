@@ -545,7 +545,9 @@ function buildZReportDocument(date, options = {}) {
     .prepare(
       `SELECT payment_method, COALESCE(SUM(amount), 0) AS total
        FROM customer_payments
-       WHERE created_at >= ? AND created_at <= ?
+       WHERE status = 'active'
+         AND affects_shift = 1
+         AND created_at >= ? AND created_at <= ?
        GROUP BY payment_method`
     )
     .all(`${targetDate} 00:00:00`, `${targetDate} 23:59:59`);
@@ -599,68 +601,194 @@ function buildZReportDocument(date, options = {}) {
   };
 }
 
-function buildCustomerStatementDocument(customerId, options = {}) {
-  const customer = db.prepare('SELECT * FROM customers WHERE id = ?').get(customerId);
-  if (!customer) throw new Error('Customer not found');
+const EVENT_TYPE_LABELS_AR = {
+  sale_cash: 'بيع نقداً',
+  sale_card: 'بيع بطاقة',
+  sale_baridimob: 'بيع بريدي موب',
+  sale_cheque: 'بيع شيك',
+  sale_credit: 'بيع بالآجل',
+  return: 'مرتجع',
+  purchase_cash: 'توريد نقداً',
+  purchase_credit: 'توريد بالآجل',
+  payment: 'دفعة تسديد',
+  payment_void: 'إلغاء دفعة',
+  payment_edit: 'تعديل دفعة',
+  adjustment_debit: 'تسوية مدينة (+)',
+  adjustment_credit: 'تسوية دائنة (-)',
+  profile_updated: 'تعديل الملف',
+  loyalty_redeem: 'استبدال نقاط',
+};
+
+const PAY_METHOD_LABELS_AR = {
+  cash: 'نقداً',
+  card: 'بطاقة بنكية',
+  baridimob: 'بريدي موب',
+  cheque: 'شيك',
+  credit: 'آجل',
+};
+
+function buildEntityLedgerStatement(entityType, entityId, options = {}) {
+  const isCust = entityType === 'customer';
+  const table = isCust ? 'customers' : 'suppliers';
+  const histTable = isCust ? 'client_history' : 'supplier_history';
+  const fkCol = isCust ? 'customer_id' : 'supplier_id';
+  const { getCustomerBalanceSummary, getSupplierBalanceSummary } = require('../utils/ledger');
+
+  const entity = db.prepare(`SELECT * FROM ${table} WHERE id = ?`).get(entityId);
+  if (!entity) throw new Error(isCust ? 'Customer not found' : 'Supplier not found');
   const store = { ...getStoreProfile(), ...(options.storeOverride || {}) };
+  const bal = isCust ? getCustomerBalanceSummary(db, entity.id) : getSupplierBalanceSummary(db, entity.id);
 
-  const invoices = db
+  const where = [`${fkCol} = ?`];
+  const params = [entity.id];
+  if (options.from) {
+    where.push('created_at >= ?');
+    params.push(`${options.from} 00:00:00`);
+  }
+  if (options.to) {
+    where.push('created_at <= ?');
+    params.push(`${options.to} 23:59:59`);
+  }
+
+  const ledgerRows = db
     .prepare(
-      `SELECT id, invoice_number, doc_type, total_sell_amount, tax_amount, timbre_amount, delivery_fee, credit_amount, paid_amount, payment_method, created_at
-       FROM invoices WHERE customer_id = ? ORDER BY created_at DESC LIMIT 100`
+      `SELECT * FROM ${histTable}
+       WHERE ${where.join(' AND ')}
+       ORDER BY created_at ASC, rowid ASC
+       LIMIT 300`
     )
-    .all(customerId);
+    .all(...params);
 
-  const payments = db
-    .prepare(
-      `SELECT id, amount, payment_method, note, created_at
-       FROM customer_payments WHERE customer_id = ? ORDER BY created_at DESC LIMIT 100`
-    )
-    .all(customerId);
+  const ledger = ledgerRows.map((h) => ({
+    date: String(h.created_at || '').slice(0, 16),
+    typeLabel: EVENT_TYPE_LABELS_AR[h.event_type] || h.event_type,
+    refNumber: h.ref_number || '—',
+    debit: Number(h.debit) || 0,
+    credit: Number(h.credit) || 0,
+    debitFormatted: Number(h.debit) > 0 ? formatCurrency(h.debit, store.currency) : '—',
+    creditFormatted: Number(h.credit) > 0 ? formatCurrency(h.credit, store.currency) : '—',
+    balanceBeforeFormatted: formatCurrency(h.balance_before || 0, store.currency),
+    balanceAfterFormatted: formatCurrency(h.balance_after || 0, store.currency),
+    note: h.note || '',
+  }));
 
-  const creditTotal = roundMoney(invoices.reduce((s, i) => s + (Number(i.credit_amount) || 0), 0));
-  const paidTotal = roundMoney(payments.reduce((s, p) => s + (Number(p.amount) || 0), 0));
-  const balanceDue = roundMoney(Math.max(0, creditTotal - paidTotal));
+  const due = isCust ? bal.balance_due : bal.debt_balance;
+  const totalVolume = isCust ? bal.total_spent : bal.total_purchased;
+  const totalCredit = isCust ? bal.credit_total : bal.credit_purchased;
+  const totalPaid = isCust ? bal.paid_total : bal.total_settlements;
 
   return {
-    kind: 'customer_statement',
-    title: `Account Statement — ${customer.name}`,
+    kind: isCust ? 'customer_statement' : 'supplier_statement',
+    title: `${isCust ? 'كشف حساب زبون' : 'كشف حساب مورد'} — ${entity.name}`,
     paperSize: options.paperSize || 'a4',
     store,
     statement: {
+      entityType,
       generatedAt: toLocalIsoDate(),
-      customer: {
-        name: customer.name,
-        phone: customer.phone || '',
-        address: [customer.address, customer.commune, customer.wilaya].filter(Boolean).join(', '),
-        rc: customer.rc || '',
-        nif: customer.nif || '',
-        nis: customer.nis || '',
-        loyaltyPoints: Number(customer.loyalty_points) || 0,
+      dateRange: options.from || options.to ? `${options.from || '…'} ← ${options.to || '…'}` : 'كل الحركات',
+      entity: {
+        code: entity.code || '',
+        name: entity.name,
+        phone: [entity.phone, entity.phone2].filter(Boolean).join(' / '),
+        contactPerson: entity.contact_person || '',
+        bankAccount: entity.bank_account || '',
+        address: [entity.address, entity.commune, entity.wilaya].filter(Boolean).join(', '),
+        rc: entity.rc || '',
+        nif: entity.nif || '',
+        nis: entity.nis || '',
+        ai: entity.ai || '',
+        loyaltyPoints: Number(entity.loyalty_points) || 0,
       },
-      creditTotalFormatted: formatCurrency(creditTotal, store.currency),
-      paidTotalFormatted: formatCurrency(paidTotal, store.currency),
-      balanceDueFormatted: formatCurrency(balanceDue, store.currency),
-      invoices: invoices.map((i) => {
-        const gTotal = roundMoney(
-          (Number(i.total_sell_amount) || 0) +
-            (Number(i.tax_amount) || 0) +
-            (Number(i.timbre_amount) || 0) +
-            (Number(i.delivery_fee) || 0)
-        );
-        return {
-          invoiceNumber: i.invoice_number,
-          date: i.created_at,
-          docType: i.doc_type,
-          totalFormatted: formatCurrency(gTotal, store.currency),
-          creditFormatted: formatCurrency(i.credit_amount || 0, store.currency),
-        };
-      }),
-      payments: payments.map((p) => ({
-        date: p.created_at,
-        method: p.payment_method,
-        note: p.note || '',
-        amountFormatted: formatCurrency(p.amount, store.currency),
+      // Legacy alias preserved for any existing code paths
+      customer: {
+        name: entity.name,
+        phone: entity.phone || '',
+        address: [entity.address, entity.commune, entity.wilaya].filter(Boolean).join(', '),
+        rc: entity.rc || '',
+        nif: entity.nif || '',
+        nis: entity.nis || '',
+        loyaltyPoints: Number(entity.loyalty_points) || 0,
+      },
+      totalVolumeFormatted: formatCurrency(totalVolume, store.currency),
+      creditTotalFormatted: formatCurrency(totalCredit, store.currency),
+      paidTotalFormatted: formatCurrency(totalPaid, store.currency),
+      balanceDueFormatted: formatCurrency(due, store.currency),
+      advanceBalanceFormatted: formatCurrency(bal.advance_balance, store.currency),
+      netBalance: bal.net_balance,
+      netBalanceLabel:
+        bal.net_balance > 0
+          ? isCust
+            ? 'دين مستحق على الزبون'
+            : 'دين مستحق للمورد'
+          : bal.net_balance < 0
+            ? isCust
+              ? 'رصيد دائن / تسبيق للزبون'
+              : 'رصيد تسبيق لنا لدى المورد'
+            : 'الحساب مصفّى (0 دج)',
+      netBalanceAbsFormatted: formatCurrency(Math.abs(bal.net_balance), store.currency),
+      ledger,
+    },
+  };
+}
+
+function buildCustomerStatementDocument(customerId, options = {}) {
+  return buildEntityLedgerStatement('customer', customerId, options);
+}
+
+function buildSupplierStatementDocument(supplierId, options = {}) {
+  return buildEntityLedgerStatement('supplier', supplierId, options);
+}
+
+function buildPaymentReceiptDocument(entityType, paymentId, options = {}) {
+  const isCust = entityType === 'customer';
+  const payTable = isCust ? 'customer_payments' : 'supplier_payments';
+  const entTable = isCust ? 'customers' : 'suppliers';
+  const fkCol = isCust ? 'customer_id' : 'supplier_id';
+  const store = { ...getStoreProfile(), ...(options.storeOverride || {}) };
+
+  const pay = db.prepare(`SELECT * FROM ${payTable} WHERE id = ?`).get(paymentId);
+  if (!pay) throw new Error('Payment receipt not found');
+  const entity = db.prepare(`SELECT * FROM ${entTable} WHERE id = ?`).get(pay[fkCol]);
+  if (!entity) throw new Error(isCust ? 'Customer not found' : 'Supplier not found');
+
+  let allocations = [];
+  try {
+    allocations = JSON.parse(pay.allocations_json || '[]');
+  } catch {
+    allocations = [];
+  }
+
+  const balBefore = Number(pay.balance_before) || 0;
+  const balAfter = Number(pay.balance_after) || 0;
+
+  return {
+    kind: 'payment_receipt',
+    title: `${isCust ? 'وصل استلام دفعة' : 'وصل تسديد مورد'} — ${pay.receipt_number || pay.id.slice(0, 8)}`,
+    paperSize: options.paperSize || 'thermal_80',
+    store,
+    receipt: {
+      entityType,
+      titleAr: isCust ? 'وصل استلام دفعة (تسوية حساب)' : 'وصل تسديد لمورد',
+      receiptNumber: pay.receipt_number || pay.id.slice(0, 8).toUpperCase(),
+      status: pay.status || 'active',
+      voidReason: pay.void_reason || '',
+      date: pay.created_at || toLocalIsoDate(),
+      entityCode: entity.code || '',
+      entityName: entity.name,
+      entityPhone: entity.phone || '',
+      amountFormatted: formatCurrency(pay.amount || 0, store.currency),
+      methodLabel: PAY_METHOD_LABELS_AR[pay.payment_method] || pay.payment_method,
+      balanceBeforeFormatted: formatCurrency(balBefore, store.currency),
+      balanceAfterFormatted:
+        balAfter < 0
+          ? `${formatCurrency(Math.abs(balAfter), store.currency)} (تسبيق)`
+          : formatCurrency(balAfter, store.currency),
+      note: pay.note || '',
+      createdBy: pay.created_by || '',
+      allocations: allocations.map((a) => ({
+        docNumber: a.invoice_number || a.purchase_number || '—',
+        amountFormatted: formatCurrency(a.amount || 0, store.currency),
+        modeLabel: a.mode === 'manual' ? 'محدد' : 'FIFO',
       })),
     },
   };
@@ -691,6 +819,8 @@ function buildTestDocument(options = {}) {
 module.exports = {
   buildCustomDocumentModel,
   buildCustomerStatementDocument,
+  buildSupplierStatementDocument,
+  buildPaymentReceiptDocument,
   buildInvoicesDocument,
   buildLabelsDocument,
   buildPromoPosterDocument,

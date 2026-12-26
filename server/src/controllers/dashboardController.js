@@ -349,7 +349,10 @@ exports.zreport = (req, res) => {
     .prepare(
       `SELECT COALESCE(SUM(amount), 0) AS total
        FROM customer_payments
-       WHERE payment_method = 'cash' AND created_at >= ? AND created_at <= ?`
+       WHERE payment_method = 'cash'
+         AND status = 'active'
+         AND affects_shift = 1
+         AND created_at >= ? AND created_at <= ?`
     )
     .get(`${date} 00:00:00`, `${date} 23:59:59`).total;
   totals.debtCash = roundMoney(debtCash || 0);

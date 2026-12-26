@@ -249,6 +249,10 @@ exports.exportBackup = (req, res) => {
     const suppliers = db.prepare('SELECT * FROM suppliers').all();
     const purchases = db.prepare('SELECT * FROM purchases').all();
     const purchaseItems = db.prepare('SELECT * FROM purchase_items').all();
+    const supplierPayments = db.prepare('SELECT * FROM supplier_payments').all();
+    const clientHistory = db.prepare('SELECT * FROM client_history').all();
+    const supplierHistory = db.prepare('SELECT * FROM supplier_history').all();
+    const ledgerAdjustments = db.prepare('SELECT * FROM ledger_adjustments').all();
     const expenses = db.prepare('SELECT * FROM expenses').all();
     const invoiceDesignTemplates = db.prepare('SELECT * FROM invoice_design_templates').all();
     const customDocuments = db.prepare('SELECT * FROM custom_documents').all();
@@ -256,7 +260,7 @@ exports.exportBackup = (req, res) => {
     const printSettings = db.prepare("SELECT * FROM print_settings WHERE id = 'default'").get();
 
     res.json({
-      schemaVersion: 4,
+      schemaVersion: 5,
       exportedAt: new Date().toISOString(),
       settings: readAppSettings(),
       store: readStoreProfile(),
@@ -265,9 +269,13 @@ exports.exportBackup = (req, res) => {
       productRelations,
       customers,
       customerPayments,
+      clientHistory,
       suppliers,
       purchases,
       purchaseItems,
+      supplierPayments,
+      supplierHistory,
+      ledgerAdjustments,
       expenses,
       templates,
       invoiceDesignTemplates,
@@ -322,6 +330,7 @@ exports.restoreBackup = (req, res) => {
   const productRelations = Array.isArray(payload.productRelations) ? payload.productRelations : [];
   const customers = Array.isArray(payload.customers) ? payload.customers : [];
   const customerPayments = Array.isArray(payload.customerPayments) ? payload.customerPayments : [];
+  const clientHistory = Array.isArray(payload.clientHistory) ? payload.clientHistory : [];
   const templates = Array.isArray(payload.templates) ? payload.templates : [];
   const invoices = Array.isArray(payload.invoices) ? payload.invoices : [];
   const posShifts = Array.isArray(payload.posShifts) ? payload.posShifts : [];
@@ -330,6 +339,9 @@ exports.restoreBackup = (req, res) => {
   const suppliers = Array.isArray(payload.suppliers) ? payload.suppliers : [];
   const purchases = Array.isArray(payload.purchases) ? payload.purchases : [];
   const purchaseItems = Array.isArray(payload.purchaseItems) ? payload.purchaseItems : [];
+  const supplierPayments = Array.isArray(payload.supplierPayments) ? payload.supplierPayments : [];
+  const supplierHistory = Array.isArray(payload.supplierHistory) ? payload.supplierHistory : [];
+  const ledgerAdjustments = Array.isArray(payload.ledgerAdjustments) ? payload.ledgerAdjustments : [];
   const expenses = Array.isArray(payload.expenses) ? payload.expenses : [];
   const invoiceDesignTemplates = Array.isArray(payload.invoiceDesignTemplates) ? payload.invoiceDesignTemplates : [];
   const customDocuments = Array.isArray(payload.customDocuments) ? payload.customDocuments : [];
@@ -432,17 +444,22 @@ exports.restoreBackup = (req, res) => {
 
       const upsertCust = db.prepare(`
         INSERT INTO customers (
-          id, name, phone, email, wilaya, commune, address, rc, nif, nis, ai,
-          price_tier, discount_percent, credit_limit, loyalty_points, notes, created_at
+          id, code, name, phone, phone2, email, contact_person, wilaya, commune, address,
+          bank_account, rc, nif, nis, ai, price_tier, discount_percent, credit_limit,
+          payment_terms_days, loyalty_points, avatar_url, avatar_thumb, client_history, notes, created_at
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(id) DO UPDATE SET
+          code = COALESCE(NULLIF(excluded.code, ''), customers.code),
           name = excluded.name,
           phone = excluded.phone,
+          phone2 = excluded.phone2,
           email = excluded.email,
+          contact_person = excluded.contact_person,
           wilaya = excluded.wilaya,
           commune = excluded.commune,
           address = excluded.address,
+          bank_account = excluded.bank_account,
           rc = excluded.rc,
           nif = excluded.nif,
           nis = excluded.nis,
@@ -450,19 +467,27 @@ exports.restoreBackup = (req, res) => {
           price_tier = excluded.price_tier,
           discount_percent = excluded.discount_percent,
           credit_limit = excluded.credit_limit,
+          payment_terms_days = excluded.payment_terms_days,
           loyalty_points = excluded.loyalty_points,
+          avatar_url = excluded.avatar_url,
+          avatar_thumb = excluded.avatar_thumb,
+          client_history = excluded.client_history,
           notes = excluded.notes
       `);
       for (const c of customers) {
         if (!c?.id || !String(c.name || '').trim()) continue;
         upsertCust.run(
           String(c.id),
+          String(c.code || ''),
           String(c.name).trim(),
           String(c.phone || ''),
+          String(c.phone2 || ''),
           String(c.email || ''),
+          String(c.contact_person || ''),
           String(c.wilaya || ''),
           String(c.commune || ''),
           String(c.address || ''),
+          String(c.bank_account || ''),
           String(c.rc || ''),
           String(c.nif || ''),
           String(c.nis || ''),
@@ -470,15 +495,23 @@ exports.restoreBackup = (req, res) => {
           String(c.price_tier || 'retail'),
           Number(c.discount_percent) || 0,
           Number(c.credit_limit) || 0,
+          Math.max(0, Math.round(Number(c.payment_terms_days) || 0)),
           Math.max(0, Math.round(Number(c.loyalty_points) || 0)),
+          String(c.avatar_url || ''),
+          String(c.avatar_thumb || ''),
+          typeof c.client_history === 'string' ? c.client_history : JSON.stringify(c.client_history || []),
           String(c.notes || ''),
           c.created_at || new Date().toISOString().replace('T', ' ').slice(0, 19)
         );
       }
 
       const insertPay = db.prepare(`
-        INSERT OR IGNORE INTO customer_payments (id, customer_id, invoice_id, shift_id, amount, payment_method, note, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT OR IGNORE INTO customer_payments (
+          id, customer_id, invoice_id, shift_id, receipt_number, amount, payment_method,
+          balance_before, balance_after, allocations_json, status, void_reason, voided_at,
+          voided_by, created_by, affects_shift, note, created_at
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `);
       for (const cp of customerPayments) {
         if (!cp?.id || !cp.customer_id) continue;
@@ -487,8 +520,18 @@ exports.restoreBackup = (req, res) => {
           String(cp.customer_id),
           cp.invoice_id || null,
           cp.shift_id || null,
+          String(cp.receipt_number || ''),
           Number(cp.amount) || 0,
           String(cp.payment_method || 'cash'),
+          Number(cp.balance_before) || 0,
+          Number(cp.balance_after) || 0,
+          typeof cp.allocations_json === 'string' ? cp.allocations_json : JSON.stringify(cp.allocations || []),
+          cp.status === 'voided' ? 'voided' : 'active',
+          String(cp.void_reason || ''),
+          cp.voided_at || null,
+          String(cp.voided_by || ''),
+          String(cp.created_by || ''),
+          cp.affects_shift ? 1 : 0,
           String(cp.note || ''),
           cp.created_at || new Date().toISOString().replace('T', ' ').slice(0, 19)
         );
@@ -649,33 +692,73 @@ exports.restoreBackup = (req, res) => {
       }
 
       const upsertSup = db.prepare(`
-        INSERT OR IGNORE INTO suppliers (id, name, phone, email, address, wilaya, rc, nif, nis, ai, notes, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO suppliers (
+          id, code, name, phone, phone2, email, contact_person, address, wilaya, commune,
+          bank_account, rc, nif, nis, ai, credit_limit, payment_terms_days,
+          avatar_url, avatar_thumb, supplier_history, notes, created_at
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(id) DO UPDATE SET
+          code = COALESCE(NULLIF(excluded.code, ''), suppliers.code),
+          name = excluded.name,
+          phone = excluded.phone,
+          phone2 = excluded.phone2,
+          email = excluded.email,
+          contact_person = excluded.contact_person,
+          address = excluded.address,
+          wilaya = excluded.wilaya,
+          commune = excluded.commune,
+          bank_account = excluded.bank_account,
+          rc = excluded.rc,
+          nif = excluded.nif,
+          nis = excluded.nis,
+          ai = excluded.ai,
+          credit_limit = excluded.credit_limit,
+          payment_terms_days = excluded.payment_terms_days,
+          avatar_url = excluded.avatar_url,
+          avatar_thumb = excluded.avatar_thumb,
+          supplier_history = excluded.supplier_history,
+          notes = excluded.notes
       `);
       for (const sup of suppliers) {
         if (!sup?.id || !sup.name) continue;
         upsertSup.run(
           String(sup.id),
+          String(sup.code || ''),
           String(sup.name),
           String(sup.phone || ''),
+          String(sup.phone2 || ''),
           String(sup.email || ''),
+          String(sup.contact_person || ''),
           String(sup.address || ''),
           String(sup.wilaya || ''),
+          String(sup.commune || ''),
+          String(sup.bank_account || ''),
           String(sup.rc || ''),
           String(sup.nif || ''),
           String(sup.nis || ''),
           String(sup.ai || ''),
+          Number(sup.credit_limit) || 0,
+          Math.max(0, Math.round(Number(sup.payment_terms_days) || 0)),
+          String(sup.avatar_url || ''),
+          String(sup.avatar_thumb || ''),
+          typeof sup.supplier_history === 'string' ? sup.supplier_history : JSON.stringify(sup.supplier_history || []),
           String(sup.notes || ''),
           sup.created_at || new Date().toISOString().replace('T', ' ').slice(0, 19)
         );
       }
 
       const insPur = db.prepare(`
-        INSERT OR IGNORE INTO purchases (id, purchase_number, supplier_id, supplier_name, subtotal, tax_amount, total_amount, paid_amount, payment_method, notes, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT OR IGNORE INTO purchases (
+          id, purchase_number, supplier_id, supplier_name, subtotal, tax_amount,
+          total_amount, initial_paid_amount, paid_amount, payment_method, notes, created_at
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `);
       for (const pu of purchases) {
         if (!pu?.id || !pu.purchase_number) continue;
+        const paid = Number(pu.paid_amount) || 0;
+        const initPaid = pu.initial_paid_amount != null ? Number(pu.initial_paid_amount) : paid;
         insPur.run(
           String(pu.id),
           String(pu.purchase_number),
@@ -684,10 +767,125 @@ exports.restoreBackup = (req, res) => {
           Number(pu.subtotal) || 0,
           Number(pu.tax_amount) || 0,
           Number(pu.total_amount) || 0,
-          Number(pu.paid_amount) || 0,
+          Number.isFinite(initPaid) ? initPaid : paid,
+          paid,
           String(pu.payment_method || 'cash'),
           String(pu.notes || ''),
           pu.created_at || new Date().toISOString().replace('T', ' ').slice(0, 19)
+        );
+      }
+
+      const insSupPay = db.prepare(`
+        INSERT OR IGNORE INTO supplier_payments (
+          id, supplier_id, purchase_id, receipt_number, amount, payment_method,
+          balance_before, balance_after, allocations_json, status, void_reason,
+          voided_at, voided_by, created_by, affects_shift, note, created_at
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `);
+      for (const sp of supplierPayments) {
+        if (!sp?.id || !sp.supplier_id) continue;
+        insSupPay.run(
+          String(sp.id),
+          String(sp.supplier_id),
+          sp.purchase_id || null,
+          String(sp.receipt_number || ''),
+          Number(sp.amount) || 0,
+          String(sp.payment_method || 'cash'),
+          Number(sp.balance_before) || 0,
+          Number(sp.balance_after) || 0,
+          typeof sp.allocations_json === 'string' ? sp.allocations_json : JSON.stringify(sp.allocations || []),
+          sp.status === 'voided' ? 'voided' : 'active',
+          String(sp.void_reason || ''),
+          sp.voided_at || null,
+          String(sp.voided_by || ''),
+          String(sp.created_by || ''),
+          sp.affects_shift ? 1 : 0,
+          String(sp.note || ''),
+          sp.created_at || new Date().toISOString().replace('T', ' ').slice(0, 19)
+        );
+      }
+
+      const insClientHist = db.prepare(`
+        INSERT OR IGNORE INTO client_history (
+          id, customer_id, event_type, ref_type, ref_id, ref_number, amount, debit, credit,
+          balance_before, balance_after, payment_method, note, meta_json, created_by, created_at
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `);
+      for (const ch of clientHistory) {
+        if (!ch?.id || !ch.customer_id || !ch.event_type) continue;
+        insClientHist.run(
+          String(ch.id),
+          String(ch.customer_id),
+          String(ch.event_type),
+          String(ch.ref_type || ''),
+          String(ch.ref_id || ''),
+          String(ch.ref_number || ''),
+          Number(ch.amount) || 0,
+          Number(ch.debit) || 0,
+          Number(ch.credit) || 0,
+          Number(ch.balance_before) || 0,
+          Number(ch.balance_after) || 0,
+          String(ch.payment_method || ''),
+          String(ch.note || ''),
+          typeof ch.meta_json === 'string' ? ch.meta_json : JSON.stringify(ch.meta || {}),
+          String(ch.created_by || ''),
+          ch.created_at || new Date().toISOString().replace('T', ' ').slice(0, 19)
+        );
+      }
+
+      const insSupHist = db.prepare(`
+        INSERT OR IGNORE INTO supplier_history (
+          id, supplier_id, event_type, ref_type, ref_id, ref_number, amount, debit, credit,
+          balance_before, balance_after, payment_method, note, meta_json, created_by, created_at
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `);
+      for (const sh of supplierHistory) {
+        if (!sh?.id || !sh.supplier_id || !sh.event_type) continue;
+        insSupHist.run(
+          String(sh.id),
+          String(sh.supplier_id),
+          String(sh.event_type),
+          String(sh.ref_type || ''),
+          String(sh.ref_id || ''),
+          String(sh.ref_number || ''),
+          Number(sh.amount) || 0,
+          Number(sh.debit) || 0,
+          Number(sh.credit) || 0,
+          Number(sh.balance_before) || 0,
+          Number(sh.balance_after) || 0,
+          String(sh.payment_method || ''),
+          String(sh.note || ''),
+          typeof sh.meta_json === 'string' ? sh.meta_json : JSON.stringify(sh.meta || {}),
+          String(sh.created_by || ''),
+          sh.created_at || new Date().toISOString().replace('T', ' ').slice(0, 19)
+        );
+      }
+
+      const insAdj = db.prepare(`
+        INSERT OR IGNORE INTO ledger_adjustments (
+          id, entity_type, entity_id, direction, amount, reason, note, status,
+          balance_before, balance_after, created_by, created_at
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `);
+      for (const ad of ledgerAdjustments) {
+        if (!ad?.id || !ad.entity_id || !['customer', 'supplier'].includes(ad.entity_type)) continue;
+        insAdj.run(
+          String(ad.id),
+          String(ad.entity_type),
+          String(ad.entity_id),
+          ad.direction === 'credit' ? 'credit' : 'debit',
+          Number(ad.amount) || 0,
+          String(ad.reason || ''),
+          String(ad.note || ''),
+          ad.status === 'voided' ? 'voided' : 'active',
+          Number(ad.balance_before) || 0,
+          Number(ad.balance_after) || 0,
+          String(ad.created_by || ''),
+          ad.created_at || new Date().toISOString().replace('T', ' ').slice(0, 19)
         );
       }
 
@@ -848,9 +1046,13 @@ exports.restoreBackup = (req, res) => {
         ).run(JSON.stringify(nextSettings));
       }
 
+      const { backfillLedgerData } = require('../utils/ledger');
+      backfillLedgerData(db);
+
       return {
         restoredProducts: products.length,
         restoredCustomers: customers.length,
+        restoredSuppliers: suppliers.length,
         restoredInvoices,
         settings: nextSettings,
       };

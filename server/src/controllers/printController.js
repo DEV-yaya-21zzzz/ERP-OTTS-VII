@@ -4,6 +4,8 @@ const db = require('../db');
 const {
   buildCustomDocumentModel,
   buildCustomerStatementDocument,
+  buildSupplierStatementDocument,
+  buildPaymentReceiptDocument,
   buildInvoicesDocument,
   buildLabelsDocument,
   buildTestDocument,
@@ -365,13 +367,57 @@ exports.customDocPdf = async (req, res) => {
 exports.customerStatementPdf = async (req, res) => {
   try {
     const paperSize = req.query.paper || 'a4';
-    const docModel = buildCustomerStatementDocument(req.params.id, { paperSize });
+    const docModel = buildCustomerStatementDocument(req.params.id, {
+      paperSize,
+      from: String(req.query.from || '').trim(),
+      to: String(req.query.to || '').trim(),
+    });
     const buffer = await generatePdfBuffer(docModel);
 
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader(
       'Content-Disposition',
-      `${req.query.download === '1' ? 'attachment' : 'inline'}; filename="customer-statement-${req.params.id}.pdf"`
+      `${req.query.download === '1' ? 'attachment' : 'inline'}; filename="customer-statement-${buildSafeFilename(req.params.id, '.pdf')}"`
+    );
+    res.send(buffer);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+};
+
+exports.supplierStatementPdf = async (req, res) => {
+  try {
+    const paperSize = req.query.paper || 'a4';
+    const docModel = buildSupplierStatementDocument(req.params.id, {
+      paperSize,
+      from: String(req.query.from || '').trim(),
+      to: String(req.query.to || '').trim(),
+    });
+    const buffer = await generatePdfBuffer(docModel);
+
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader(
+      'Content-Disposition',
+      `${req.query.download === '1' ? 'attachment' : 'inline'}; filename="supplier-statement-${buildSafeFilename(req.params.id, '.pdf')}"`
+    );
+    res.send(buffer);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+};
+
+exports.paymentReceiptPdf = async (req, res) => {
+  try {
+    const entityType = req.params.entityType === 'supplier' ? 'supplier' : req.params.entityType === 'customer' ? 'customer' : null;
+    if (!entityType) return res.status(400).json({ error: 'نوع الوصل غير صالح' });
+    const paperSize = req.query.paper === 'a4' ? 'a4' : 'thermal_80';
+    const docModel = buildPaymentReceiptDocument(entityType, req.params.paymentId, { paperSize });
+    const buffer = await generatePdfBuffer(docModel);
+
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader(
+      'Content-Disposition',
+      `${req.query.download === '1' ? 'attachment' : 'inline'}; filename="${buildSafeFilename(docModel.receipt.receiptNumber || req.params.paymentId, '.pdf')}"`
     );
     res.send(buffer);
   } catch (err) {

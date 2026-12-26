@@ -18,6 +18,11 @@ const {
   resolveEffectivePrice,
   logStockMovement,
 } = require('../utils/pricing');
+const {
+  appendHistoryEvent,
+  getCustomerBalanceSummary,
+  recomputeCustomerAllocations,
+} = require('../utils/ledger');
 
 function getAppConfig() {
   try {
@@ -274,17 +279,16 @@ function createInvoiceInTx(payload = {}, actorUser = null) {
       creditPart = requestedCredit;
     }
 
+    let customerBalanceBefore = null;
+    if (customerRow) {
+      customerBalanceBefore = getCustomerBalanceSummary(db, customerRow.id);
+    }
+
     if (creditPart > 0 && customerRow && Number(customerRow.credit_limit) > 0) {
-      const existingCredit = db
-        .prepare('SELECT COALESCE(SUM(credit_amount), 0) AS c FROM invoices WHERE customer_id = ?')
-        .get(customerRow.id).c;
-      const existingPaid = db
-        .prepare('SELECT COALESCE(SUM(amount), 0) AS p FROM customer_payments WHERE customer_id = ?')
-        .get(customerRow.id).p;
-      const nextDebt = roundMoney(existingCredit - existingPaid + creditPart);
+      const nextDebt = roundMoney((customerBalanceBefore?.net_balance || 0) + creditPart);
       if (nextDebt > Number(customerRow.credit_limit) + 0.01) {
         throw new Error(
-          `سقف الدين المسموح للزبون "${customerRow.name}" (${customerRow.credit_limit} دج) قد تم تجاوزه`
+          `سقف الدين المسموح للزبون "${customerRow.name}" (${customerRow.credit_limit} دج) قد تم تجاوزه (الرصيد المتوقع: ${nextDebt} دج)`
         );
       }
     }
@@ -430,6 +434,29 @@ function createInvoiceInTx(payload = {}, actorUser = null) {
           "UPDATE customers SET loyalty_points = loyalty_points + ?, updated_at = datetime('now', 'localtime') WHERE id = ?"
         ).run(earned, customerRow.id);
       }
+    }
+
+    if (customerRow) {
+      recomputeCustomerAllocations(db, customerRow.id);
+      const afterBal = getCustomerBalanceSummary(db, customerRow.id);
+      const evtType = creditPart > 0 ? 'sale_credit' : `sale_${payment_method}`;
+      appendHistoryEvent(db, 'customer', {
+        entity_id: customerRow.id,
+        event_type: evtType,
+        ref_type: 'invoice',
+        ref_id: invoiceId,
+        ref_number: invoiceNumber,
+        amount: grandTotal,
+        debit: creditPart,
+        credit: 0,
+        balance_before: customerBalanceBefore?.net_balance || 0,
+        balance_after: afterBal.net_balance,
+        payment_method,
+        note: String(notes || '').trim() || (creditPart > 0 ? `فاتورة بيع بالآجل (المدفوع: ${paidNow})` : `فاتورة بيع مدفوعة`),
+        meta: { paid_now: paidNow, credit_part: creditPart, invoice_type: resolvedInvoiceType },
+        created_by: actorUser?.full_name || actorUser?.username || '',
+        created_at: createdAt,
+      });
     }
 
     return db.prepare('SELECT * FROM invoices WHERE id = ?').get(invoiceId);
@@ -652,6 +679,33 @@ exports.returnInvoice = (req, res) => {
         ri.unit_sell_price,
         ri.unit_buy_price
       );
+    }
+
+    if (orig.customer_id) {
+      const custExists = db.prepare('SELECT id FROM customers WHERE id = ?').get(orig.customer_id);
+      if (custExists) {
+        const beforeBal = getCustomerBalanceSummary(db, orig.customer_id);
+        recomputeCustomerAllocations(db, orig.customer_id);
+        const afterBal = getCustomerBalanceSummary(db, orig.customer_id);
+        // Note: retCredit is negative when refunded to credit; beforeBal already includes inserted return row.
+        const adjustedBefore = roundMoney(afterBal.net_balance - retCredit);
+        appendHistoryEvent(db, 'customer', {
+          entity_id: orig.customer_id,
+          event_type: 'return',
+          ref_type: 'invoice',
+          ref_id: retId,
+          ref_number: returnNumber,
+          amount: retTotal,
+          debit: 0,
+          credit: retCredit < 0 ? Math.abs(retCredit) : 0,
+          balance_before: Number.isFinite(adjustedBefore) ? adjustedBefore : beforeBal.net_balance,
+          balance_after: afterBal.net_balance,
+          payment_method: refundMethod,
+          note: String(reason || `مرتجع من الفاتورة ${orig.invoice_number}`).trim(),
+          created_by: req.user?.full_name || req.user?.username || '',
+          created_at: retCreatedAt,
+        });
+      }
     }
 
     return db.prepare('SELECT * FROM invoices WHERE id = ?').get(retId);
