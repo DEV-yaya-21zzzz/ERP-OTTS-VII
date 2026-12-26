@@ -16,17 +16,24 @@ import GlowButton from './GlowButton';
  * Rapid "Sell & Add" modal triggered directly from POS when a scanned barcode is missing.
  * Only name and sale price are required; the product is flagged needs_review until approved by a manager.
  */
-export default function QuickProductModal({ initialBarcode = '', onClose, onCreated }) {
+export default function QuickProductModal({
+  initialBarcode = '',
+  initialCategory = '',
+  initialIsService = false,
+  onClose,
+  onCreated,
+}) {
   const [form, setForm] = useState({
     name: '',
     barcode: initialBarcode,
     sell_price: '',
     buy_price: '',
-    stock_quantity: '1',
-    category: '',
+    stock_quantity: initialIsService ? '0' : '1',
+    category: initialCategory,
     location: '',
+    is_service: Boolean(initialIsService),
   });
-  const [showMore, setShowMore] = useState(false);
+  const [showMore, setShowMore] = useState(Boolean(initialCategory || initialIsService));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -51,10 +58,11 @@ export default function QuickProductModal({ initialBarcode = '', onClose, onCrea
         barcode: form.barcode.trim(),
         sell_price: price,
         buy_price: Number(form.buy_price) || 0,
-        stock_quantity: Math.max(0, Math.round(Number(form.stock_quantity) || 1)),
-        min_stock: 5,
+        stock_quantity: form.is_service ? 0 : Math.max(0, Math.round(Number(form.stock_quantity) || 1)),
+        min_stock: form.is_service ? 0 : 5,
         category: form.category.trim(),
         location: form.location.trim(),
+        is_service: Boolean(form.is_service),
         needs_review: true,
       });
       onCreated?.(created);
@@ -81,7 +89,9 @@ export default function QuickProductModal({ initialBarcode = '', onClose, onCrea
         <div className="flex items-center justify-between border-b border-border px-6 py-4">
           <div className="flex items-center gap-2">
             <PackagePlus className="h-5 w-5 text-primary" strokeWidth={1.75} />
-            <h3 className="text-base font-bold text-foreground">بيع وأضف — منتج سريع</h3>
+            <h3 className="text-base font-bold text-foreground">
+              {form.is_service ? 'إضافة خدمة سريعة' : 'بيع وأضف — منتج سريع'}
+            </h3>
           </div>
           <button
             type="button"
@@ -96,19 +106,19 @@ export default function QuickProductModal({ initialBarcode = '', onClose, onCrea
         <div className="space-y-4 px-6 py-5">
           <div className={ALERT_WARNING_CLS}>
             <span className="text-xs font-medium">
-              سيُضاف المنتج بعلامة <strong>«يحتاج مراجعة»</strong> حتى يعتمده المدير لاحقاً في قسم المنتجات.
+              سيُضاف العنصر بعلامة <strong>«يحتاج مراجعة»</strong> حتى يعتمده المدير لاحقاً في قسم المنتجات.
             </span>
           </div>
           {error && <div className={ALERT_ERROR_CLS}>{error}</div>}
 
           <div>
-            <label className={LABEL_CLS}>اسم المنتج *</label>
+            <label className={LABEL_CLS}>الاسم *</label>
             <input
               autoFocus
               required
               value={form.name}
               onChange={set('name')}
-              placeholder="مثال: ماء معدني 1.5 لتر"
+              placeholder={form.is_service ? 'مثال: تعبئة رصيد فليكسي' : 'مثال: ماء معدني 1.5 لتر'}
               className={INPUT_CLS}
             />
           </div>
@@ -138,6 +148,22 @@ export default function QuickProductModal({ initialBarcode = '', onClose, onCrea
             </div>
           </div>
 
+          <label className="flex cursor-pointer items-center gap-2 rounded-[var(--radius-control)] border border-border bg-muted/40 px-3 py-2 text-xs font-semibold text-foreground">
+            <input
+              type="checkbox"
+              checked={form.is_service}
+              onChange={(e) =>
+                setForm((prev) => ({
+                  ...prev,
+                  is_service: e.target.checked,
+                  category: e.target.checked && !prev.category ? 'الخدمات الإلكترونية' : prev.category,
+                }))
+              }
+              className="h-4 w-4 rounded border-border accent-primary"
+            />
+            خدمة إلكترونية / غير مخزنية (تظهر في لوحة «خدمات / ∞»)
+          </label>
+
           <button
             type="button"
             onClick={() => setShowMore((v) => !v)}
@@ -151,7 +177,15 @@ export default function QuickProductModal({ initialBarcode = '', onClose, onCrea
             <div className="grid grid-cols-2 gap-3 rounded-[var(--radius-control)] border border-border bg-muted/40 p-3">
               <div>
                 <label className="mb-1 block text-xs font-semibold text-muted-foreground">الكمية الأولية</label>
-                <input type="number" min="0" step="1" value={form.stock_quantity} onChange={set('stock_quantity')} className={`${INPUT_CLS} num-tabular min-h-9 text-xs`} />
+                <input
+                  type="number"
+                  min="0"
+                  step="1"
+                  disabled={form.is_service}
+                  value={form.is_service ? '0' : form.stock_quantity}
+                  onChange={set('stock_quantity')}
+                  className={`${INPUT_CLS} num-tabular min-h-9 text-xs`}
+                />
               </div>
               <div>
                 <label className="mb-1 block text-xs font-semibold text-muted-foreground">سعر الشراء</label>
@@ -159,7 +193,19 @@ export default function QuickProductModal({ initialBarcode = '', onClose, onCrea
               </div>
               <div>
                 <label className="mb-1 block text-xs font-semibold text-muted-foreground">الفئة</label>
-                <input value={form.category} onChange={set('category')} placeholder="مواد غذائية" className={`${INPUT_CLS} min-h-9 text-xs`} />
+                <input
+                  value={form.category}
+                  onChange={set('category')}
+                  list="otts-quick-categories"
+                  placeholder="الخدمات الإلكترونية"
+                  className={`${INPUT_CLS} min-h-9 text-xs`}
+                />
+                <datalist id="otts-quick-categories">
+                  <option value="الخدمات الإلكترونية" />
+                  <option value="خدمات" />
+                  <option value="مواد غذائية" />
+                  <option value="إلكترونيات" />
+                </datalist>
               </div>
               <div>
                 <label className="mb-1 block text-xs font-semibold text-muted-foreground">الموقع / الرف</label>

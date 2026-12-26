@@ -314,7 +314,7 @@ export function ProductFormFields({
             placeholder="مواد غذائية، إلكترونيات…"
           />
           <datalist id="otts-category-options">
-            {['مواد غذائية', 'مشروبات', 'تنظيف', 'قرطاسية', 'إلكترونيات', 'خدمات', 'صيانة']
+            {['الخدمات الإلكترونية', 'خدمات', 'صيانة', 'مواد غذائية', 'مشروبات', 'تنظيف', 'قرطاسية', 'إلكترونيات']
               .concat(meta.categories || [])
               .filter((c, i, a) => a.indexOf(c) === i)
               .map((c) => (

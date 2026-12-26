@@ -365,8 +365,20 @@ export default function Layout() {
           </div>
         </header>
 
-        <main className="min-h-0 flex-1 overflow-y-auto bg-background p-4 sm:p-6 lg:p-8">
-          <div className="mx-auto w-full max-w-[1440px]">
+        <main
+          className={
+            location.pathname === '/pos'
+              ? 'min-h-0 flex-1 overflow-y-auto bg-background p-2.5 sm:p-3.5 lg:overflow-hidden'
+              : 'min-h-0 flex-1 overflow-y-auto bg-background p-4 sm:p-6 lg:p-8'
+          }
+        >
+          <div
+            className={
+              location.pathname === '/pos'
+                ? 'h-full w-full'
+                : 'mx-auto w-full max-w-[1440px]'
+            }
+          >
             <Outlet />
           </div>
         </main>
