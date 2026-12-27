@@ -1,0 +1,13 @@
+{
+  "install": "sed -i '/case \\$- in/,/esac/d' ~/.bashrc 2>/dev/null || true && npm --prefix server install --no-audit --no-fund && (cd server/node_modules/better-sqlite3 && (npx --yes prebuild-install || npx --yes node-gyp rebuild --release)) && npm --prefix client install --no-audit --no-fund && npm --prefix client run build",
+  "terminals": [
+    {
+      "name": "backend",
+      "command": "PORT=5051 node server/src/index.js"
+    },
+    {
+      "name": "frontend",
+      "command": "npm --prefix client run dev"
+    }
+  ]
+}
