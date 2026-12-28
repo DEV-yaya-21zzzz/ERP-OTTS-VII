@@ -84,6 +84,10 @@ export const SETTINGS_DEFAULTS = {
   enableCustomerCredit: true,
   loyaltyPointsPerDzd: 100,
   sidebarCollapsedDefault: false,
+  sidebarDefaultMode: 'mini',
+  sidebarMiniStyle: 'grid-dock',
+  sidebarBlurLevel: 'medium',
+  sidebarIconStyle: 'fill',
   showStatusIndicator: true,
   lowStockAlerts: true,
   compactCards: false,
@@ -121,12 +125,14 @@ function applySettings(s) {
   const palette = ['otts', 'apple', 'royal', 'emerald', 'petrol'].includes(s.palette) ? s.palette : 'otts';
   const radius = ['sharp', 'medium', 'pill'].includes(s.radius) ? s.radius : 'medium';
   const fontScale = ['sm', 'md', 'lg'].includes(s.fontScale) ? s.fontScale : 'md';
+  const sidebarBlur = ['none', 'light', 'medium'].includes(s.sidebarBlurLevel) ? s.sidebarBlurLevel : 'medium';
 
   const root = document.documentElement;
   root.dataset.theme = theme;
   root.dataset.palette = palette;
   root.dataset.radius = radius;
   root.dataset.fontScale = fontScale;
+  root.dataset.sidebarBlur = sidebarBlur;
   setAppLanguage(s.language || 'ar');
 
   const activePalette = PALETTE_OPTIONS.find((p) => p.id === palette) || PALETTE_OPTIONS[0];
@@ -238,6 +244,10 @@ export function SettingsProvider({ children }) {
         enableCustomerCredit: nextSnapshot.enableCustomerCredit,
         loyaltyPointsPerDzd: nextSnapshot.loyaltyPointsPerDzd,
         sidebarCollapsedDefault: nextSnapshot.sidebarCollapsedDefault,
+        sidebarDefaultMode: nextSnapshot.sidebarDefaultMode,
+        sidebarMiniStyle: nextSnapshot.sidebarMiniStyle,
+        sidebarBlurLevel: nextSnapshot.sidebarBlurLevel,
+        sidebarIconStyle: nextSnapshot.sidebarIconStyle,
         showStatusIndicator: nextSnapshot.showStatusIndicator,
         lowStockAlerts: nextSnapshot.lowStockAlerts,
         compactCards: nextSnapshot.compactCards,

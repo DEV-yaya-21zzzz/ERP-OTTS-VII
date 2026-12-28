@@ -71,6 +71,10 @@ const DEFAULT_APP_SETTINGS = {
   enableCustomerCredit: true,
   loyaltyPointsPerDzd: 100,
   sidebarCollapsedDefault: false,
+  sidebarDefaultMode: 'mini',
+  sidebarMiniStyle: 'grid-dock',
+  sidebarBlurLevel: 'medium',
+  sidebarIconStyle: 'fill',
   showStatusIndicator: true,
   lowStockAlerts: true,
   compactCards: false,
@@ -169,6 +173,20 @@ function sanitizeAppSettings(raw = {}, current = DEFAULT_APP_SETTINGS) {
     enableCustomerCredit: merged.enableCustomerCredit !== false,
     loyaltyPointsPerDzd,
     sidebarCollapsedDefault: !!merged.sidebarCollapsedDefault,
+    sidebarDefaultMode: ['expanded', 'mini', 'hidden'].includes(merged.sidebarDefaultMode)
+      ? merged.sidebarDefaultMode
+      : merged.sidebarCollapsedDefault
+        ? 'hidden'
+        : 'mini',
+    sidebarMiniStyle: ['grid-dock', 'capsule', 'islands'].includes(merged.sidebarMiniStyle)
+      ? merged.sidebarMiniStyle
+      : 'grid-dock',
+    sidebarBlurLevel: ['none', 'light', 'medium'].includes(merged.sidebarBlurLevel)
+      ? merged.sidebarBlurLevel
+      : 'medium',
+    sidebarIconStyle: ['fill', 'stroke'].includes(merged.sidebarIconStyle)
+      ? merged.sidebarIconStyle
+      : 'fill',
     showStatusIndicator: merged.showStatusIndicator !== false,
     lowStockAlerts: !!merged.lowStockAlerts,
     compactCards: !!merged.compactCards,
