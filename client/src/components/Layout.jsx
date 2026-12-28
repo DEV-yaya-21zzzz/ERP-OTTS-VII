@@ -20,10 +20,13 @@ import { api } from '../lib/api';
 import { number } from '../lib/format';
 import { useSettings } from '../context/SettingsContext';
 import Sidebar from './Sidebar';
+import { SolidPanelToggle } from './sidebar/SolidSidebarIcons';
 import CommandPaletteModal from './CommandPaletteModal';
 import InvoicesFolderOnboardingModal from './InvoicesFolderOnboardingModal';
 
-const STORAGE_KEY = 'erp-otts:sidebar-collapsed';
+const STORAGE_KEY = 'erp-otts:sidebar-mode';
+const LEGACY_STORAGE_KEY = 'erp-otts:sidebar-collapsed';
+const SIDEBAR_MODES = ['expanded', 'mini', 'hidden'];
 
 const PAGE_TITLE_KEYS = {
   '/': 'layout.pageTitle.dashboard',
@@ -35,15 +38,20 @@ const PAGE_TITLE_KEYS = {
   '/settings': 'layout.pageTitle.settings',
 };
 
-function readInitialOpen(collapsedDefault) {
+function readInitialMode(settings) {
   try {
     const val = localStorage.getItem(STORAGE_KEY);
-    if (val === '1') return false;
-    if (val === '0') return true;
+    if (SIDEBAR_MODES.includes(val)) return val;
+    const legacy = localStorage.getItem(LEGACY_STORAGE_KEY);
+    if (legacy === '1') return 'hidden';
+    if (legacy === '0') return 'expanded';
   } catch {
     /* ignore */
   }
-  return !collapsedDefault;
+  if (SIDEBAR_MODES.includes(settings?.sidebarDefaultMode)) {
+    return settings.sidebarDefaultMode;
+  }
+  return settings?.sidebarCollapsedDefault ? 'hidden' : 'mini';
 }
 
 export default function Layout() {
@@ -51,9 +59,7 @@ export default function Layout() {
   const navigate = useNavigate();
   const { settings, persist } = useSettings();
   const { t } = useTranslation();
-  const [sidebarOpen, setSidebarOpen] = useState(() =>
-    readInitialOpen(settings.sidebarCollapsedDefault)
-  );
+  const [sidebarMode, setSidebarMode] = useState(() => readInitialMode(settings));
   const [serverOnline, setServerOnline] = useState(true);
   const [cmdOpen, setCmdOpen] = useState(false);
   const [alertsOpen, setAlertsOpen] = useState(false);
@@ -155,14 +161,32 @@ export default function Layout() {
   const title = t(PAGE_TITLE_KEYS[location.pathname] || 'app.name');
   const isDark = settings.theme === 'dark';
 
-  const handleOpenChange = (nextOpen) => {
-    setSidebarOpen(nextOpen);
+  const handleModeChange = (nextMode) => {
+    const safeMode = SIDEBAR_MODES.includes(nextMode) ? nextMode : 'mini';
+    setSidebarMode(safeMode);
     try {
-      localStorage.setItem(STORAGE_KEY, nextOpen ? '0' : '1');
+      localStorage.setItem(STORAGE_KEY, safeMode);
+      localStorage.setItem(LEGACY_STORAGE_KEY, safeMode === 'hidden' ? '1' : '0');
     } catch {
       /* storage unavailable */
     }
   };
+
+  useEffect(() => {
+    const onModeEvent = (e) => {
+      if (SIDEBAR_MODES.includes(e.detail)) setSidebarMode(e.detail);
+    };
+    window.addEventListener('erp-otts:sidebar-mode-change', onModeEvent);
+    return () => window.removeEventListener('erp-otts:sidebar-mode-change', onModeEvent);
+  }, []);
+
+  const cycleSidebarMode = () => {
+    const idx = SIDEBAR_MODES.indexOf(sidebarMode);
+    const next = SIDEBAR_MODES[(idx + 1) % SIDEBAR_MODES.length];
+    handleModeChange(next);
+  };
+
+  const useSolidToggle = (settings.sidebarIconStyle || 'fill') === 'fill';
 
   const dateLocale =
     settings.language === 'fr' ? 'fr-DZ' : settings.language === 'en' ? 'en-GB' : 'ar-DZ-u-nu-latn';
@@ -175,17 +199,25 @@ export default function Layout() {
 
   return (
     <AnimatedSidebarProvider
-      open={sidebarOpen}
-      onOpenChange={handleOpenChange}
+      open={sidebarMode === 'expanded'}
+      onOpenChange={(nextOpen) => handleModeChange(nextOpen ? 'expanded' : 'hidden')}
+      onToggleSidebar={cycleSidebarMode}
       className="h-dvh min-h-0 overflow-hidden bg-background text-foreground"
     >
-      <Sidebar />
+      <Sidebar mode={sidebarMode} onExpand={() => handleModeChange('expanded')} />
 
       <AnimatedSidebarInset className="min-h-0 bg-background">
         <header className="apple-frosted sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-border px-4 sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-3">
-            <AnimatedSidebarTrigger className="size-10 rounded-full border border-transparent text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
-              <PanelLeft aria-hidden="true" className="size-5" strokeWidth={1.75} />
+            <AnimatedSidebarTrigger
+              title={t('sidebar.cycleModeHint')}
+              className="size-10 rounded-full border border-transparent text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            >
+              {useSolidToggle ? (
+                <SolidPanelToggle className="size-5" />
+              ) : (
+                <PanelLeft aria-hidden="true" className="size-5" strokeWidth={1.75} />
+              )}
             </AnimatedSidebarTrigger>
             <div className="h-5 w-px shrink-0 bg-border" />
             <h1 className="truncate text-base font-semibold text-foreground sm:text-lg">
@@ -361,7 +393,7 @@ export default function Layout() {
           </div>
         </header>
 
-        <main className="min-h-0 flex-1 overflow-y-auto bg-background p-4 sm:p-6 lg:p-8">
+        <main className="min-h-0 flex-1 overflow-y-auto bg-background p-4 pb-24 sm:p-6 sm:pb-24 md:pb-6 lg:p-8">
           <div className="mx-auto w-full max-w-[1440px]">
             <Outlet />
           </div>

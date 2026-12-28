@@ -100,12 +100,10 @@ const SUBMENU_ITEM_VARIANTS: Variants = {
   closed: {
     opacity: 0,
     y: -6,
-    filter: "blur(3px)",
   },
   open: {
     opacity: 1,
     y: 0,
-    filter: "blur(0px)",
     transition: SUBMENU_TRANSITION,
   },
 };
@@ -201,6 +199,7 @@ export interface AnimatedSidebarProviderProps extends HTMLAttributes<HTMLDivElem
   open?: boolean;
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
+  onToggleSidebar?: () => void;
   openMobile?: boolean;
   defaultOpenMobile?: boolean;
   onOpenMobileChange?: (open: boolean) => void;
@@ -212,6 +211,7 @@ export function AnimatedSidebarProvider({
   open,
   defaultOpen = true,
   onOpenChange,
+  onToggleSidebar,
   openMobile,
   defaultOpenMobile = false,
   onOpenMobileChange,
@@ -247,8 +247,9 @@ export function AnimatedSidebarProvider({
 
   const toggleSidebar = useCallback(() => {
     if (isMobile) setOpenMobile(!mobileOpen);
+    else if (onToggleSidebar) onToggleSidebar();
     else setOpen(!desktopOpen);
-  }, [desktopOpen, isMobile, mobileOpen, setOpen, setOpenMobile]);
+  }, [desktopOpen, isMobile, mobileOpen, onToggleSidebar, setOpen, setOpenMobile]);
 
   useEffect(() => {
     const handleShortcut = (event: KeyboardEvent) => {

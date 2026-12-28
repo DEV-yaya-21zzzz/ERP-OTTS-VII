@@ -1331,7 +1331,7 @@ export default function POS() {
 
       {/* Mobile Sticky Bottom Cart Summary Bar */}
       {cart.length > 0 && (
-        <div className="fixed inset-x-3 bottom-3 z-30 flex items-center justify-between gap-3 rounded-full border border-border bg-card/85 px-4 py-2.5 shadow-xl backdrop-blur-xl lg:hidden">
+        <div className="fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-30 flex items-center justify-between gap-3 rounded-full border border-border bg-card/85 px-4 py-2.5 shadow-xl backdrop-blur-xl md:bottom-3 lg:hidden">
           <div className="flex items-center gap-2.5">
             <span className="num-tabular flex h-7 w-7 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
               {number(itemCount)}

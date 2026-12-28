@@ -220,21 +220,123 @@ export default function AppearanceTab({ settings, persist, t }) {
         </div>
       </div>
 
+      {/* Sidebar / Taskbar Mode & Floating Glass Options */}
+      <div className={`${CARD_CLS} space-y-5 p-6`}>
+        <div>
+          <label className={LABEL_CLS}>{t('settings.appearance.sidebarDefaultMode')}</label>
+          <div className="grid grid-cols-3 gap-2.5">
+            {[
+              { id: 'expanded', label: t('settings.appearance.sidebarModeExpanded') },
+              { id: 'mini', label: t('settings.appearance.sidebarModeMini') },
+              { id: 'hidden', label: t('settings.appearance.sidebarModeHidden') },
+            ].map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => {
+                  try {
+                    localStorage.setItem('erp-otts:sidebar-mode', m.id);
+                    localStorage.setItem('erp-otts:sidebar-collapsed', m.id === 'hidden' ? '1' : '0');
+                  } catch {
+                    /* ignore */
+                  }
+                  window.dispatchEvent(new CustomEvent('erp-otts:sidebar-mode-change', { detail: m.id }));
+                  applyVisual({
+                    sidebarDefaultMode: m.id,
+                    sidebarCollapsedDefault: m.id === 'hidden',
+                  });
+                }}
+                className={`min-h-11 rounded-[var(--radius-control)] border px-3 py-2 text-xs font-semibold transition-colors ${
+                  (settings.sidebarDefaultMode || (settings.sidebarCollapsedDefault ? 'hidden' : 'mini')) === m.id
+                    ? 'border-primary bg-accent text-accent-foreground'
+                    : 'border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground'
+                }`}
+              >
+                {m.label}
+              </button>
+            ))}
+          </div>
+          <p className="mt-1.5 text-xs text-muted-foreground">
+            {t('settings.appearance.sidebarDefaultModeDesc')}
+          </p>
+        </div>
+
+        <div>
+          <label className={LABEL_CLS}>{t('settings.appearance.sidebarMiniStyle')}</label>
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+            {[
+              { id: 'grid-dock', label: t('settings.appearance.sidebarStyleGridDock') },
+              { id: 'capsule', label: t('settings.appearance.sidebarStyleCapsule') },
+              { id: 'islands', label: t('settings.appearance.sidebarStyleIslands') },
+            ].map((st) => (
+              <button
+                key={st.id}
+                type="button"
+                onClick={() => applyVisual({ sidebarMiniStyle: st.id })}
+                className={`min-h-11 rounded-[var(--radius-control)] border px-3 py-2 text-xs font-semibold transition-colors ${
+                  (settings.sidebarMiniStyle || 'grid-dock') === st.id
+                    ? 'border-primary bg-accent text-accent-foreground'
+                    : 'border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground'
+                }`}
+              >
+                {st.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+          <div>
+            <label className={LABEL_CLS}>{t('settings.appearance.sidebarBlurLevel')}</label>
+            <div className="grid grid-cols-3 gap-2">
+              {[
+                { id: 'medium', label: t('settings.appearance.sidebarBlurMedium') },
+                { id: 'light', label: t('settings.appearance.sidebarBlurLight') },
+                { id: 'none', label: t('settings.appearance.sidebarBlurNone') },
+              ].map((b) => (
+                <button
+                  key={b.id}
+                  type="button"
+                  onClick={() => applyVisual({ sidebarBlurLevel: b.id })}
+                  className={`min-h-11 rounded-[var(--radius-control)] border px-2 py-2 text-xs font-semibold transition-colors ${
+                    (settings.sidebarBlurLevel || 'medium') === b.id
+                      ? 'border-primary bg-accent text-accent-foreground'
+                      : 'border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground'
+                  }`}
+                >
+                  {b.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <label className={LABEL_CLS}>{t('settings.appearance.sidebarIconStyle')}</label>
+            <div className="grid grid-cols-2 gap-2">
+              {[
+                { id: 'fill', label: t('settings.appearance.sidebarIconFill') },
+                { id: 'stroke', label: t('settings.appearance.sidebarIconStroke') },
+              ].map((ic) => (
+                <button
+                  key={ic.id}
+                  type="button"
+                  onClick={() => applyVisual({ sidebarIconStyle: ic.id })}
+                  className={`min-h-11 rounded-[var(--radius-control)] border px-3 py-2 text-xs font-semibold transition-colors ${
+                    (settings.sidebarIconStyle || 'fill') === ic.id
+                      ? 'border-primary bg-accent text-accent-foreground'
+                      : 'border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground'
+                  }`}
+                >
+                  {ic.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+
       {/* Layout & Visual Alerts */}
       <div className={`${CARD_CLS} space-y-3 p-6`}>
-        <Toggle
-          label={t('settings.appearance.sidebarCollapsed')}
-          description={t('settings.appearance.sidebarCollapsedDesc')}
-          checked={!!settings.sidebarCollapsedDefault}
-          onChange={(v) => {
-            try {
-              localStorage.setItem('erp-otts:sidebar-collapsed', v ? '1' : '0');
-            } catch {
-              /* ignore */
-            }
-            applyVisual({ sidebarCollapsedDefault: v });
-          }}
-        />
         <Toggle
           label={t('settings.appearance.showStatusIndicator')}
           description={t('settings.appearance.showStatusIndicatorDesc')}
