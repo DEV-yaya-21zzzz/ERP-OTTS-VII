@@ -18,6 +18,22 @@ export function AuthProvider({ children }) {
   const [store, setStore] = useState(null);
   const [isSetupCompleted, setIsSetupCompleted] = useState(true);
   const [loading, setLoading] = useState(true);
+  const [shutterPhase, setShutterPhase] = useState('idle'); // 'idle' | 'closing' | 'hold' | 'opening'
+  const [shutterMode, setShutterMode] = useState('login'); // 'login' | 'setup' | 'logout'
+
+  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  const runWithShutter = async (mode, swapFn) => {
+    setShutterMode(mode);
+    setShutterPhase('closing');
+    await wait(430);
+    setShutterPhase('hold');
+    swapFn();
+    await wait(200);
+    setShutterPhase('opening');
+    await wait(520);
+    setShutterPhase('idle');
+  };
 
   const checkStatus = async () => {
     setLoading(true);
@@ -65,11 +81,13 @@ export function AuthProvider({ children }) {
   const login = async (credentials) => {
     const res = await api.auth.login(credentials);
     if (res.success && res.token) {
-      localStorage.setItem(TOKEN_KEY, res.token);
-      localStorage.setItem(USER_KEY, JSON.stringify(res.user));
-      setUser(res.user);
-      if (res.store) setStore(res.store);
-      window.dispatchEvent(new CustomEvent('erp:auth-ready'));
+      await runWithShutter('login', () => {
+        localStorage.setItem(TOKEN_KEY, res.token);
+        localStorage.setItem(USER_KEY, JSON.stringify(res.user));
+        setUser(res.user);
+        if (res.store) setStore(res.store);
+        window.dispatchEvent(new CustomEvent('erp:auth-ready'));
+      });
       return res;
     }
     throw new Error(res.error || 'فشل تسجيل الدخول');
@@ -78,12 +96,14 @@ export function AuthProvider({ children }) {
   const setup = async (setupData) => {
     const res = await api.auth.setup(setupData);
     if (res.success && res.token) {
-      localStorage.setItem(TOKEN_KEY, res.token);
-      localStorage.setItem(USER_KEY, JSON.stringify(res.user));
-      setUser(res.user);
-      if (res.store) setStore(res.store);
-      setIsSetupCompleted(true);
-      window.dispatchEvent(new CustomEvent('erp:auth-ready'));
+      await runWithShutter('setup', () => {
+        localStorage.setItem(TOKEN_KEY, res.token);
+        localStorage.setItem(USER_KEY, JSON.stringify(res.user));
+        setUser(res.user);
+        if (res.store) setStore(res.store);
+        setIsSetupCompleted(true);
+        window.dispatchEvent(new CustomEvent('erp:auth-ready'));
+      });
       return res;
     }
     throw new Error(res.error || 'فشل إعداد النظام');
@@ -98,9 +118,12 @@ export function AuthProvider({ children }) {
   };
 
   const logout = () => {
-    localStorage.removeItem(TOKEN_KEY);
-    localStorage.removeItem(USER_KEY);
-    setUser(null);
+    if (shutterPhase !== 'idle') return;
+    runWithShutter('logout', () => {
+      localStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem(USER_KEY);
+      setUser(null);
+    });
   };
 
   return (
@@ -111,6 +134,8 @@ export function AuthProvider({ children }) {
         isAuthenticated: !!user,
         isSetupCompleted,
         loading,
+        shutterPhase,
+        shutterMode,
         login,
         setup,
         logout,

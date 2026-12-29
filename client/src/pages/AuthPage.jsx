@@ -186,6 +186,383 @@ export default function AuthPage() {
     }
   };
 
+  const handlePickInvoicesFolder = async () => {
+    const picked = await pickInvoicesDirectory(formData.invoices_folder || defaultInvoicesPath);
+    if (picked?.unsupportedNativePicker) {
+      const manual = window.prompt('مسار مجلد الفواتير', formData.invoices_folder || defaultInvoicesPath);
+      if (manual && manual.trim()) {
+        setFormData((f) => ({ ...f, invoices_folder: manual.trim(), invoices_folder_configured: true }));
+      }
+      return;
+    }
+    if (!picked || picked.canceled || !picked.path) return;
+    if (picked.outsideProfile) {
+      setPendingOutsideFolder(picked.path);
+      return;
+    }
+    setFormData((f) => ({ ...f, invoices_folder: picked.path, invoices_folder_configured: true }));
+  };
+
+  // DEDICATED FIRST-RUN SETUP WIZARD (Wide horizontal rectangular cards — NO carousel)
+  if (mode === 'setup') {
+    return (
+      <div
+        dir="rtl"
+        className="flex min-h-screen w-full flex-col items-center justify-center bg-background px-4 py-8 font-sans text-foreground antialiased sm:px-6 lg:px-10"
+        style={{
+          backgroundImage: [
+            'radial-gradient(60% 70% at 15% 15%, color-mix(in srgb, var(--primary) 18%, transparent) 0%, transparent 72%)',
+            'radial-gradient(50% 60% at 88% 85%, color-mix(in srgb, var(--ring) 10%, transparent) 0%, transparent 72%)',
+          ].join(', '),
+        }}
+      >
+        <div className="w-full max-w-[920px] space-y-5">
+          {/* Top Brand Header Bar (Horizontal) */}
+          <header className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-card px-6 py-4">
+            <div className="flex items-center gap-4">
+              <img
+                src="/logo.svg"
+                alt="شعار ERP-OTTS"
+                className="h-14 w-14 shrink-0 object-contain"
+              />
+              <div>
+                <div className="flex items-center gap-2">
+                  <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl" dir="ltr">
+                    ERP-OTTS
+                  </h1>
+                  <span className="rounded-full bg-accent px-2.5 py-0.5 text-[11px] font-semibold text-accent-foreground">
+                    الإعداد الأول
+                  </span>
+                </div>
+                <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
+                  مرحباً بك! لنقم بتهيئة معلومات متجرك وحساب المدير للبدء بسرعة.
+                </p>
+              </div>
+            </div>
+
+            {isSetupCompleted && (
+              <button
+                type="button"
+                onClick={() => {
+                  setError('');
+                  setMode('login');
+                }}
+                className={SECONDARY_BTN_CLS}
+              >
+                <ArrowRight className="h-4 w-4" strokeWidth={1.75} /> العودة لتسجيل الدخول
+              </button>
+            )}
+          </header>
+
+          {/* Horizontal Rectangular Stepper Cards */}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <button
+              type="button"
+              onClick={() => {
+                setError('');
+                setSetupStep(1);
+              }}
+              className={`flex items-center gap-4 rounded-2xl border px-5 py-3.5 text-start transition-colors ${
+                setupStep === 1
+                  ? 'border-primary bg-card text-foreground'
+                  : 'border-border bg-card/60 text-muted-foreground hover:bg-card'
+              }`}
+            >
+              <span
+                className={`grid size-9 shrink-0 place-items-center rounded-xl text-sm font-bold ${
+                  setupStep === 1
+                    ? 'bg-primary text-primary-foreground'
+                    : setupStep > 1
+                      ? 'bg-accent text-accent-foreground'
+                      : 'bg-muted text-muted-foreground'
+                }`}
+              >
+                {setupStep > 1 ? <CheckCircle2 className="h-4 w-4" /> : '1'}
+              </span>
+              <div className="min-w-0">
+                <div className="text-sm font-bold">معلومات المحل ومجلد الفواتير</div>
+                <div className="truncate text-xs text-muted-foreground">الاسم التجاري، الهاتف، العملة ومسار الحفظ المحلي</div>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                if (setupStep === 1 && !formData.store_name.trim()) {
+                  setError('يرجى كتابة اسم المحل أو المؤسسة للمتابعة');
+                  return;
+                }
+                setError('');
+                setSetupStep(2);
+              }}
+              className={`flex items-center gap-4 rounded-2xl border px-5 py-3.5 text-start transition-colors ${
+                setupStep === 2
+                  ? 'border-primary bg-card text-foreground'
+                  : 'border-border bg-card/60 text-muted-foreground hover:bg-card'
+              }`}
+            >
+              <span
+                className={`grid size-9 shrink-0 place-items-center rounded-xl text-sm font-bold ${
+                  setupStep === 2
+                    ? 'bg-primary text-primary-foreground'
+                    : 'bg-muted text-muted-foreground'
+                }`}
+              >
+                2
+              </span>
+              <div className="min-w-0">
+                <div className="text-sm font-bold">حساب المدير والأمان</div>
+                <div className="truncate text-xs text-muted-foreground">اسم المستخدم، كلمة المرور، ورمز PIN السريع للكاشير</div>
+              </div>
+            </button>
+          </div>
+
+          {/* Wide Rectangular Form Card */}
+          <form
+            onSubmit={setupStep === 1 ? handleNextStep : handleSetupSubmit}
+            className={`w-full rounded-2xl bg-card p-6 sm:p-8 ${CARD_CLS}`}
+          >
+            {error && (
+              <div className={`mb-5 ${ALERT_ERROR_CLS}`}>
+                <AlertCircle className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+                <span>{error}</span>
+              </div>
+            )}
+
+            {setupStep === 1 && (
+              <div className="space-y-5">
+                <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+                  <div>
+                    <label className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                      <Store className="h-4 w-4 text-muted-foreground" strokeWidth={1.75} /> اسم المحل أو المؤسسة *
+                    </label>
+                    <input
+                      autoFocus
+                      required
+                      value={formData.store_name}
+                      onChange={set('store_name')}
+                      placeholder="مثال: متجر النور للإلكترونيات"
+                      className={INPUT_CLS}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                      <MapPin className="h-4 w-4 text-muted-foreground" strokeWidth={1.75} /> العنوان والولاية
+                    </label>
+                    <input
+                      value={formData.address}
+                      onChange={set('address')}
+                      placeholder="مثال: الجزائر العاصمة، باب الزوار"
+                      className={INPUT_CLS}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                      <Phone className="h-4 w-4 text-muted-foreground" strokeWidth={1.75} /> رقم الهاتف
+                    </label>
+                    <input
+                      value={formData.phone}
+                      onChange={set('phone')}
+                      placeholder="05 XX XX XX XX"
+                      className={INPUT_CLS}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                      <Coins className="h-4 w-4 text-muted-foreground" strokeWidth={1.75} /> العملة الافتراضية
+                    </label>
+                    <select
+                      value={formData.currency}
+                      onChange={set('currency')}
+                      className={INPUT_CLS}
+                    >
+                      <option value="DZD">دينار جزائري (DZD)</option>
+                      <option value="SAR">ريال سعودي (SAR)</option>
+                      <option value="USD">دولار أمريكي (USD)</option>
+                      <option value="EUR">يورو (EUR)</option>
+                    </select>
+                  </div>
+                </div>
+
+                {/* Horizontal Invoices Folder Card */}
+                <div className="flex flex-col justify-between gap-4 rounded-xl border border-border bg-muted/30 p-4 md:flex-row md:items-center">
+                  <div className="min-w-0 flex-1 space-y-1.5">
+                    <label className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                      <FolderOpen className="h-4 w-4 text-muted-foreground" strokeWidth={1.75} /> مجلد حفظ الفواتير المحلي
+                    </label>
+                    <div
+                      title={formData.invoices_folder || defaultInvoicesPath}
+                      dir="ltr"
+                      className="truncate rounded-lg border border-input bg-card px-3 py-2 font-mono text-xs text-foreground"
+                    >
+                      {middleEllipsis(formData.invoices_folder || defaultInvoicesPath || 'Documents\\ERP-OTTS\\Invoices', 56)}
+                    </div>
+                  </div>
+                  <div className="flex shrink-0 flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={handlePickInvoicesFolder}
+                      className={`${SECONDARY_BTN_CLS} min-h-10 px-4 py-2 text-xs`}
+                    >
+                      <FolderOpen className="h-3.5 w-3.5" strokeWidth={1.75} /> اختيار مجلد
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPendingOutsideFolder('');
+                        setFormData((f) => ({ ...f, invoices_folder: defaultInvoicesPath || '', invoices_folder_configured: true }));
+                      }}
+                      className={`${SECONDARY_BTN_CLS} min-h-10 px-4 py-2 text-xs`}
+                    >
+                      استخدام الافتراضي
+                    </button>
+                  </div>
+                </div>
+
+                {pendingOutsideFolder && (
+                  <div className={`flex flex-wrap items-center justify-between gap-2 p-3 text-xs ${ALERT_WARNING_CLS}`}>
+                    <span>هذا المجلد خارج مجلدات حسابك الشخصي. هل تريد المتابعة؟</span>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setPendingOutsideFolder('')}
+                        className={`${SECONDARY_BTN_CLS} min-h-8 px-3 py-1 text-xs`}
+                      >
+                        إلغاء
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const nextPath = pendingOutsideFolder;
+                          setPendingOutsideFolder('');
+                          setFormData((f) => ({ ...f, invoices_folder: nextPath, invoices_folder_configured: true }));
+                        }}
+                        className="rounded-full bg-primary px-4 py-1 text-xs font-semibold text-primary-foreground"
+                      >
+                        تأكيد
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex items-center justify-between border-t border-border pt-5">
+                  <span className="text-xs text-muted-foreground">
+                    جميع بياناتك تُحفظ محلياً (100% أوفلاين — SQLite)
+                  </span>
+                  <GlowButton type="submit" className="min-w-[240px] py-2.5">
+                    التالي: إنشاء حساب المدير <ArrowLeft className="h-4 w-4" strokeWidth={1.75} />
+                  </GlowButton>
+                </div>
+              </div>
+            )}
+
+            {setupStep === 2 && (
+              <div className="space-y-5">
+                <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+                  <div>
+                    <label className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                      <User className="h-4 w-4 text-muted-foreground" strokeWidth={1.75} /> اسم المستخدم للمدير (Username) *
+                    </label>
+                    <input
+                      autoFocus
+                      required
+                      value={formData.username}
+                      onChange={set('username')}
+                      placeholder="مثال: admin"
+                      className={INPUT_CLS}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                      <ShieldCheck className="h-4 w-4 text-muted-foreground" strokeWidth={1.75} /> الاسم الكامل (اختياري)
+                    </label>
+                    <input
+                      value={formData.full_name}
+                      onChange={set('full_name')}
+                      placeholder="مثال: محمد الأمين"
+                      className={INPUT_CLS}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                      <Lock className="h-4 w-4 text-muted-foreground" strokeWidth={1.75} /> كلمة المرور *
+                    </label>
+                    <input
+                      required
+                      type="password"
+                      value={formData.password}
+                      onChange={set('password')}
+                      placeholder="••••••••"
+                      className={INPUT_CLS}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                      <Lock className="h-4 w-4 text-muted-foreground" strokeWidth={1.75} /> تأكيد كلمة المرور *
+                    </label>
+                    <input
+                      required
+                      type="password"
+                      value={formData.confirmPassword}
+                      onChange={set('confirmPassword')}
+                      placeholder="••••••••"
+                      className={INPUT_CLS}
+                    />
+                  </div>
+                </div>
+
+                <div className="max-w-md">
+                  <label className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                    <KeyRound className="h-4 w-4 text-muted-foreground" strokeWidth={1.75} /> رمز PIN السريع (اختياري — 4 إلى 6 أرقام)
+                  </label>
+                  <input
+                    type="password"
+                    maxLength={6}
+                    value={formData.pin_code}
+                    onChange={set('pin_code')}
+                    placeholder="مثال: 1234"
+                    className={INPUT_CLS}
+                  />
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5">
+                  <button
+                    type="button"
+                    onClick={() => setSetupStep(1)}
+                    className={SECONDARY_BTN_CLS}
+                  >
+                    <ArrowRight className="h-4 w-4" strokeWidth={1.75} /> رجوع لمعلومات المحل
+                  </button>
+                  <GlowButton type="submit" disabled={loading} className="min-w-[240px] py-2.5">
+                    {loading ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} /> جاري الحفظ والتثبيت...
+                      </>
+                    ) : (
+                      <>
+                        <CheckCircle2 className="h-4 w-4" strokeWidth={1.75} /> إنهاء الإعداد والبدء
+                      </>
+                    )}
+                  </GlowButton>
+                </div>
+              </div>
+            )}
+          </form>
+
+          <footer className="text-center text-xs text-muted-foreground">
+            <span>ERP-OTTS by OTTS Groupe · بعد إكمال الإعداد الأول ستظهر شاشة الدخول مع العرض التفاعلي</span>
+          </footer>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div
       dir="ltr"
@@ -280,261 +657,6 @@ export default function AuthPage() {
             <AlertCircle className="h-4 w-4 shrink-0" strokeWidth={1.75} />
             <span>{error}</span>
           </div>
-        )}
-
-        {/* FIRST-TIME SETUP WIZARD */}
-        {mode === 'setup' && (
-          <form onSubmit={setupStep === 1 ? handleNextStep : handleSetupSubmit} className="space-y-4">
-            {/* Stepper Indicator */}
-            <div className="mb-4 flex items-center justify-between border-b border-border pb-3 text-xs font-medium text-muted-foreground">
-              <span className={`flex items-center gap-1.5 ${setupStep === 1 ? 'text-foreground font-semibold' : ''}`}>
-                <span className={`flex h-5 w-5 items-center justify-center rounded-full text-[11px] ${setupStep === 1 ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>
-                  1
-                </span>
-                معلومات المحل
-              </span>
-              <span>←</span>
-              <span className={`flex items-center gap-1.5 ${setupStep === 2 ? 'text-foreground font-semibold' : ''}`}>
-                <span className={`flex h-5 w-5 items-center justify-center rounded-full text-[11px] ${setupStep === 2 ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>
-                  2
-                </span>
-                حساب المدير
-              </span>
-            </div>
-
-            {/* STEP 1: STORE PROFILE */}
-            {setupStep === 1 && (
-              <div className="space-y-4">
-                <div>
-                  <label className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-foreground">
-                    <Store className="h-4 w-4 text-muted-foreground" strokeWidth={1.75} /> اسم المحل أو المؤسسة *
-                  </label>
-                  <input
-                    autoFocus
-                    required
-                    value={formData.store_name}
-                    onChange={set('store_name')}
-                    placeholder="مثال: متجر النور للإلكترونيات"
-                    className={INPUT_CLS}
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <div>
-                    <label className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-foreground">
-                      <Phone className="h-4 w-4 text-muted-foreground" strokeWidth={1.75} /> رقم الهاتف
-                    </label>
-                    <input
-                      value={formData.phone}
-                      onChange={set('phone')}
-                      placeholder="05 XX XX XX XX"
-                      className={INPUT_CLS}
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-foreground">
-                      <Coins className="h-4 w-4 text-muted-foreground" strokeWidth={1.75} /> العملة
-                    </label>
-                    <select
-                      value={formData.currency}
-                      onChange={set('currency')}
-                      className={INPUT_CLS}
-                    >
-                      <option value="DZD">دينار جزائري (DZD)</option>
-                      <option value="SAR">ريال سعودي (SAR)</option>
-                      <option value="USD">دولار أمريكي (USD)</option>
-                      <option value="EUR">يورو (EUR)</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-foreground">
-                    <MapPin className="h-4 w-4 text-muted-foreground" strokeWidth={1.75} /> العنوان والولاية
-                  </label>
-                  <input
-                    value={formData.address}
-                    onChange={set('address')}
-                    placeholder="مثال: الجزائر العاصمة، باب الزوار"
-                    className={INPUT_CLS}
-                  />
-                </div>
-
-                <div className="space-y-2 rounded-xl border border-border bg-muted/30 p-3">
-                  <label className="flex items-center gap-1.5 text-xs font-medium text-foreground">
-                    <FolderOpen className="h-4 w-4 text-muted-foreground" strokeWidth={1.75} /> مجلد حفظ الفواتير
-                  </label>
-                  <div
-                    title={formData.invoices_folder || defaultInvoicesPath}
-                    dir="ltr"
-                    className="rounded-lg border border-input bg-card px-2.5 py-2 font-mono text-[11px] text-foreground"
-                  >
-                    {middleEllipsis(formData.invoices_folder || defaultInvoicesPath || 'Documents\\ERP-OTTS\\Invoices', 40)}
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        const picked = await pickInvoicesDirectory(formData.invoices_folder || defaultInvoicesPath);
-                        if (picked?.unsupportedNativePicker) {
-                          const manual = window.prompt('مسار مجلد الفواتير', formData.invoices_folder || defaultInvoicesPath);
-                          if (manual && manual.trim()) {
-                            setFormData((f) => ({ ...f, invoices_folder: manual.trim(), invoices_folder_configured: true }));
-                          }
-                          return;
-                        }
-                        if (!picked || picked.canceled || !picked.path) return;
-                        if (picked.outsideProfile) {
-                          setPendingOutsideFolder(picked.path);
-                          return;
-                        }
-                        setFormData((f) => ({ ...f, invoices_folder: picked.path, invoices_folder_configured: true }));
-                      }}
-                      className={`${SECONDARY_BTN_CLS} min-h-9 px-3 py-1.5 text-xs`}
-                    >
-                      <FolderOpen className="h-3.5 w-3.5" strokeWidth={1.75} /> اختيار مجلد
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setPendingOutsideFolder('');
-                        setFormData((f) => ({ ...f, invoices_folder: defaultInvoicesPath || '', invoices_folder_configured: true }));
-                      }}
-                      className={`${SECONDARY_BTN_CLS} min-h-9 px-3 py-1.5 text-xs`}
-                    >
-                      استخدام الافتراضي
-                    </button>
-                  </div>
-                  {pendingOutsideFolder && (
-                    <div className={`flex-col items-stretch gap-2 p-2.5 text-xs ${ALERT_WARNING_CLS}`}>
-                      <span>هذا المجلد خارج مجلدات حسابك الشخصي. هل تريد المتابعة؟</span>
-                      <div className="flex justify-end gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setPendingOutsideFolder('')}
-                          className={`${SECONDARY_BTN_CLS} min-h-7 px-2.5 py-1 text-[11px]`}
-                        >
-                          إلغاء
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const nextPath = pendingOutsideFolder;
-                            setPendingOutsideFolder('');
-                            setFormData((f) => ({ ...f, invoices_folder: nextPath, invoices_folder_configured: true }));
-                          }}
-                          className="rounded-full bg-primary px-3 py-1 text-[11px] font-semibold text-primary-foreground"
-                        >
-                          تأكيد
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                <div className="pt-2">
-                  <GlowButton type="submit" className="w-full py-2.5">
-                    التالي: إنشاء حساب المدير <ArrowLeft className="h-4 w-4" strokeWidth={1.75} />
-                  </GlowButton>
-                </div>
-              </div>
-            )}
-
-            {/* STEP 2: ADMIN USER CREDENTIALS */}
-            {setupStep === 2 && (
-              <div className="space-y-4">
-                <div>
-                  <label className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-foreground">
-                    <User className="h-4 w-4 text-muted-foreground" strokeWidth={1.75} /> اسم المستخدم للمدير (Username) *
-                  </label>
-                  <input
-                    autoFocus
-                    required
-                    value={formData.username}
-                    onChange={set('username')}
-                    placeholder="مثال: admin"
-                    className={INPUT_CLS}
-                  />
-                </div>
-
-                <div>
-                  <label className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-foreground">
-                    <ShieldCheck className="h-4 w-4 text-muted-foreground" strokeWidth={1.75} /> الاسم الكامل (اختياري)
-                  </label>
-                  <input
-                    value={formData.full_name}
-                    onChange={set('full_name')}
-                    placeholder="مثال: محمد الأمين"
-                    className={INPUT_CLS}
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <div>
-                    <label className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-foreground">
-                      <Lock className="h-4 w-4 text-muted-foreground" strokeWidth={1.75} /> كلمة المرور *
-                    </label>
-                    <input
-                      required
-                      type="password"
-                      value={formData.password}
-                      onChange={set('password')}
-                      placeholder="••••••••"
-                      className={INPUT_CLS}
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-foreground">
-                      <Lock className="h-4 w-4 text-muted-foreground" strokeWidth={1.75} /> تأكيد كلمة المرور *
-                    </label>
-                    <input
-                      required
-                      type="password"
-                      value={formData.confirmPassword}
-                      onChange={set('confirmPassword')}
-                      placeholder="••••••••"
-                      className={INPUT_CLS}
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-foreground">
-                    <KeyRound className="h-4 w-4 text-muted-foreground" strokeWidth={1.75} /> رمز PIN السريع (اختياري - 4 أرقام)
-                  </label>
-                  <input
-                    type="password"
-                    maxLength={6}
-                    value={formData.pin_code}
-                    onChange={set('pin_code')}
-                    placeholder="مثال: 1234"
-                    className={INPUT_CLS}
-                  />
-                </div>
-
-                <div className="flex items-center gap-3 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setSetupStep(1)}
-                    className={SECONDARY_BTN_CLS}
-                  >
-                    <ArrowRight className="h-4 w-4" strokeWidth={1.75} /> رجوع
-                  </button>
-                  <GlowButton type="submit" disabled={loading} className="flex-1 py-2.5">
-                    {loading ? (
-                      <>
-                        <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} /> جاري الحفظ والتثبيت...
-                      </>
-                    ) : (
-                      <>
-                        <CheckCircle2 className="h-4 w-4" strokeWidth={1.75} /> إنهاء الإعداد والبدء
-                      </>
-                    )}
-                  </GlowButton>
-                </div>
-              </div>
-            )}
-          </form>
         )}
 
         {/* RETURNING USER LOGIN FORM */}

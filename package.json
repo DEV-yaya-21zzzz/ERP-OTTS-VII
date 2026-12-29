@@ -1,6 +1,6 @@
 {
   "name": "erp-otts",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "ERP-OTTS Desktop & Offline POS Application",
   "main": "electron/main.js",
   "author": "OTTS Groupe <https://ottsgroup.online>",

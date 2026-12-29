@@ -4,6 +4,7 @@ import { Loader2 } from 'lucide-react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import Layout from './components/Layout';
 import AuthPage from './pages/AuthPage';
+import ShutterOverlay from './components/auth/ShutterOverlay';
 
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const Products = lazy(() => import('./pages/Products'));
@@ -23,7 +24,7 @@ function PageSpinner() {
 }
 
 function AppRoutes() {
-  const { isAuthenticated, loading } = useAuth();
+  const { isAuthenticated, loading, shutterPhase, shutterMode } = useAuth();
 
   if (loading) {
     return (
@@ -36,26 +37,29 @@ function AppRoutes() {
     );
   }
 
-  if (!isAuthenticated) {
-    return <AuthPage />;
-  }
-
   return (
-    <Suspense fallback={<PageSpinner />}>
-      <Routes>
-        <Route path="/customer-display" element={<CustomerDisplay />} />
-        <Route element={<Layout />}>
-          <Route path="/" element={<Dashboard />} />
-          <Route path="/products" element={<Products />} />
-          <Route path="/pos" element={<POS />} />
-          <Route path="/customers" element={<Customers />} />
-          <Route path="/suppliers" element={<Suppliers />} />
-          <Route path="/reports" element={<Reports />} />
-          <Route path="/settings" element={<Settings />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Route>
-      </Routes>
-    </Suspense>
+    <>
+      {!isAuthenticated ? (
+        <AuthPage />
+      ) : (
+        <Suspense fallback={<PageSpinner />}>
+          <Routes>
+            <Route path="/customer-display" element={<CustomerDisplay />} />
+            <Route element={<Layout />}>
+              <Route path="/" element={<Dashboard />} />
+              <Route path="/products" element={<Products />} />
+              <Route path="/pos" element={<POS />} />
+              <Route path="/customers" element={<Customers />} />
+              <Route path="/suppliers" element={<Suppliers />} />
+              <Route path="/reports" element={<Reports />} />
+              <Route path="/settings" element={<Settings />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Route>
+          </Routes>
+        </Suspense>
+      )}
+      <ShutterOverlay phase={shutterPhase} mode={shutterMode} />
+    </>
   );
 }
 
