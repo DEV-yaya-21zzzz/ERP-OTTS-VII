@@ -237,7 +237,7 @@ export default function Sidebar({ mode = 'mini', onExpand }) {
 
           <AnimatedSidebarFooter className="p-3">
             {user && (
-              <div className="mb-1 flex items-center gap-2.5 rounded-xl bg-muted/60 px-3 py-2 text-xs">
+              <div className="mb-1 flex items-center gap-2.5 rounded-[var(--radius-control)] bg-muted/60 px-3 py-2 text-xs">
                 <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/15 font-bold text-primary">
                   {(user.full_name || user.username || 'م').charAt(0)}
                 </div>

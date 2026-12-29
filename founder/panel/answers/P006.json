@@ -1,0 +1,13 @@
+{
+  "id": "P006",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "price",
+  "reason": "At 24,000 DZD it is double the 10,000 to 12,000 DZD offline POS programs I see on Ouedkniss, and I will not spend that much before seeing it run live at a counter like mine. With my notebook and Excel working fine for now, the Windows warning and missing DGI attestation right before January 1, 2027 make it an easy pass.",
+  "objection": "Why pay 24,000 DZD (plus 8,000 DZD a year later if I want maintenance) for software that triggers an Unknown Publisher Windows warning on install, keeps my debt book only on one local PC where a crash could wipe it out, and still has no DGI Article 51 bis attestation?",
+  "would_change_my_mind": "Seeing it run smoothly live on a single-counter checkout with no Windows security warning, the DGI attestation ready, clear WhatsApp voice-note support, and a price around 12,000 to 15,000 DZD.",
+  "price_too_cheap": 5000,
+  "price_cheap": 9000,
+  "price_expensive": 15000,
+  "price_too_expensive": 22000
+}

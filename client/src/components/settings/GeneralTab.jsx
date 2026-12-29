@@ -1,19 +1,9 @@
 import { useNavigate } from 'react-router-dom';
 import {
   Languages,
-  CalendarClock,
-  CreditCard,
-  FileText,
-  Gift,
-  Layers,
   LayoutGrid,
-  Lock,
   Percent,
   Receipt,
-  Scale,
-  Stamp,
-  Volume2,
-  Zap,
 } from 'lucide-react';
 import { SUPPORTED_LANGUAGES, setAppLanguage } from '../../i18n';
 import { DOC_TYPE_LABELS } from '../../lib/invoiceTemplateMeta';
@@ -26,15 +16,12 @@ import {
   segmentBtnCls,
 } from '../../lib/ui';
 
-function Toggle({ label, description, checked, onChange, icon: Icon }) {
+function Toggle({ label, description, checked, onChange }) {
   return (
-    <div className="flex items-center justify-between gap-4 rounded-[var(--radius-control)] border border-border bg-muted/40 px-4 py-3.5">
-      <div className="flex items-start gap-3">
-        {Icon && <Icon className="mt-0.5 h-4 w-4 shrink-0 text-primary" strokeWidth={1.75} />}
-        <div>
-          <p className="text-sm font-medium text-foreground">{label}</p>
-          {description && <p className="text-xs text-muted-foreground">{description}</p>}
-        </div>
+    <div className="flex items-center justify-between gap-4 py-3">
+      <div>
+        <p className="text-sm font-medium text-foreground">{label}</p>
+        {description && <p className="text-xs text-muted-foreground">{description}</p>}
       </div>
       <button
         type="button"
@@ -46,7 +33,7 @@ function Toggle({ label, description, checked, onChange, icon: Icon }) {
         }`}
       >
         <span
-          className={`absolute top-0.5 h-4.5 w-4.5 rounded-full shadow transition-all ${
+          className={`absolute top-0.5 h-4.5 w-4.5 rounded-full shadow-xs transition-all ${
             checked ? 'start-[22px] bg-primary-foreground' : 'start-0.5 bg-card'
           }`}
         />
@@ -63,8 +50,8 @@ export default function GeneralTab({ draft, setDraft, t }) {
   const todayStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
 
   return (
-    <div className="space-y-6">
-      <div className={`${CARD_CLS} flex flex-wrap items-center justify-between gap-4 p-6`}>
+    <div className="space-y-4">
+      <div className={`${CARD_CLS} flex flex-wrap items-center justify-between gap-4 p-4`}>
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-[var(--radius-control)] border border-primary/20 bg-accent text-primary">
             <Languages className="h-5 w-5" strokeWidth={1.75} />
@@ -92,13 +79,13 @@ export default function GeneralTab({ draft, setDraft, t }) {
       </div>
 
       {/* Invoicing & Tax */}
-      <div className={`${CARD_CLS} space-y-5 p-6`}>
+      <div className={`${CARD_CLS} space-y-5 p-4`}>
         <div className="flex items-center gap-2 border-b border-border pb-3">
           <Receipt className="h-4 w-4 text-primary" strokeWidth={1.75} />
           <h3 className="font-semibold text-foreground">الفوترة والضرائب والعملة</h3>
         </div>
 
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label className={LABEL_CLS}>{t('settings.general.currencyFormat')}</label>
             <select value={draft.currency} onChange={set('currency')} className={INPUT_CLS}>
@@ -122,11 +109,10 @@ export default function GeneralTab({ draft, setDraft, t }) {
           </div>
         </div>
 
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label className={LABEL_CLS}>
               <span className="flex items-center gap-1.5">
-                <Scale className="h-4 w-4 text-muted-foreground" strokeWidth={1.75} />
                 النظام الضريبي في الجزائر
               </span>
             </label>
@@ -155,7 +141,6 @@ export default function GeneralTab({ draft, setDraft, t }) {
           <div>
             <label className={LABEL_CLS}>
               <span className="flex items-center gap-1.5">
-                <FileText className="h-4 w-4 text-muted-foreground" strokeWidth={1.75} />
                 لغة طباعة الفواتير الرسمية وPDF
               </span>
             </label>
@@ -171,7 +156,7 @@ export default function GeneralTab({ draft, setDraft, t }) {
           </div>
         </div>
 
-        <div className="grid gap-5 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-3">
           <div>
             <label className={LABEL_CLS}>{t('settings.general.taxRate')}</label>
             <div className="flex flex-wrap items-center gap-2">
@@ -223,7 +208,6 @@ export default function GeneralTab({ draft, setDraft, t }) {
           <div>
             <label className={LABEL_CLS}>
               <span className="flex items-center gap-1.5">
-                <CalendarClock className="h-4 w-4 text-muted-foreground" strokeWidth={1.75} />
                 مهلة تنبيه الصلاحية (أيام)
               </span>
             </label>
@@ -251,14 +235,13 @@ export default function GeneralTab({ draft, setDraft, t }) {
         </div>
 
         <Toggle
-          icon={Stamp}
           label="احتساب الطابع الجبائي للدفع نقداً (Timbre Fiscal)"
           description="يطبق آلياً على الفواتير النقدية فقط وفق الشرائح القانونية (>300 دج). يرجى مراجعة الشرائح مع المحاسب المعتمد وفق قانون المالية الساري."
           checked={!!draft.enableTimbreFiscal}
           onChange={setBool('enableTimbreFiscal')}
         />
 
-        <div className="space-y-3 rounded-[var(--radius-control)] border border-border bg-muted/30 p-4">
+        <div className="space-y-3 rounded-[var(--radius-control)] border border-border bg-transparent p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <LayoutGrid className="h-4 w-4 text-primary" strokeWidth={1.75} />
@@ -274,9 +257,9 @@ export default function GeneralTab({ draft, setDraft, t }) {
           </div>
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {Object.entries(DOC_TYPE_LABELS).map(([k, lbl]) => (
-              <div key={k} className="rounded-lg border border-border bg-card px-3 py-2 text-xs">
+              <div key={k} className="rounded-[var(--radius-control)] border border-border bg-card px-3 py-2 text-xs">
                 <p className="text-muted-foreground">{lbl}</p>
-                <p className="truncate font-mono text-[11px] font-semibold text-foreground">
+                <p className="truncate font-mono text-xs font-semibold text-foreground">
                   {draft.defaultInvoiceTemplates?.[k] || '—'}
                 </p>
               </div>
@@ -286,13 +269,12 @@ export default function GeneralTab({ draft, setDraft, t }) {
       </div>
 
       {/* POS Behavior */}
-      <div className={`${CARD_CLS} space-y-5 p-6`}>
-        <div className="flex items-center gap-2 border-b border-border pb-3">
-          <Zap className="h-4 w-4 text-primary" strokeWidth={1.75} />
-          <h3 className="font-semibold text-foreground">تفضيلات وسلوك نقطة البيع (POS)</h3>
-        </div>
+      <div className={`${CARD_CLS} space-y-4 p-4`}>
+        <h3 className="border-b border-border pb-2.5 font-semibold text-foreground">
+          تفضيلات وسلوك نقطة البيع (POS)
+        </h3>
 
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label className={LABEL_CLS}>{t('settings.general.maxDiscount')}</label>
             <div className="relative">
@@ -312,7 +294,6 @@ export default function GeneralTab({ draft, setDraft, t }) {
           <div>
             <label className={LABEL_CLS}>
               <span className="flex items-center gap-1.5">
-                <Gift className="h-4 w-4 text-muted-foreground" strokeWidth={1.75} />
                 كسب نقاط الولاء (نقطة لكل X دج مدفوعة)
               </span>
             </label>
@@ -325,48 +306,36 @@ export default function GeneralTab({ draft, setDraft, t }) {
               onChange={set('loyaltyPointsPerDzd')}
               className={`${INPUT_CLS} num-tabular`}
             />
-            <p className="mt-1 text-[11px] text-muted-foreground">0 لتعطيل احتساب النقاط</p>
+            <p className="mt-1 text-xs text-muted-foreground">0 لتعطيل احتساب النقاط</p>
           </div>
         </div>
 
-        <div className="space-y-3">
+        <div className="divide-y divide-border">
           <Toggle
-            icon={Volume2}
             label={t('settings.general.barcodeSound')}
             description={t('settings.general.barcodeSoundDesc')}
             checked={!!draft.barcodeSound}
             onChange={setBool('barcodeSound')}
           />
           <Toggle
-            icon={Zap}
-            label={t('settings.general.quickDirectSale')}
-            description={t('settings.general.quickDirectSaleDesc')}
-            checked={!!draft.quickDirectSale}
-            onChange={setBool('quickDirectSale')}
-          />
-          <Toggle
-            icon={Lock}
             label="إلزام فتح وردية صندوق (Shift) قبل البيع"
             description="يمنع تسجيل الفواتير ما لم يتم فتح وردية صندوق وحساب الرصيد الافتتاحي"
             checked={!!draft.requireOpenShift}
             onChange={setBool('requireOpenShift')}
           />
           <Toggle
-            icon={CreditCard}
             label="تفعيل البيع الآجل (دفتر الديون / الكارني)"
             description="يسمح بتسجيل المبلغ على حساب الزبون مع تطبيق سقف الدين إن وُجد"
             checked={draft.enableCustomerCredit !== false}
             onChange={setBool('enableCustomerCredit')}
           />
           <Toggle
-            icon={Layers}
             label="إظهار شريط الخدمات والوصول السريع في POS"
             description="أزرار سريعة أسفل شريط البحث لإضافة الخدمات غير المخزنة بنقرة واحدة"
             checked={draft.showQuickServicesBar !== false}
             onChange={setBool('showQuickServicesBar')}
           />
           <Toggle
-            icon={Layers}
             label="السماح بالبيع عند نفاذ المخزون (مخزون سالب)"
             description="تحذير فقط دون حظر إتمام البيع عند عدم تطابق الجرد الفعلي مؤقتاً"
             checked={!!draft.allowNegativeStock}

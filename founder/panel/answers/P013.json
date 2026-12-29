@@ -1,0 +1,13 @@
+{
+  "id": "P013",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "trust",
+  "reason": "The 24,000 DZD price is fine, but I will not risk my wholesale invoices and customer debts on an unsigned installer that only backs up to the same Windows PC, has no restricted cashier login, and still lacks the DGI Article 51 bis attestation. I spend over 10 hours a day at the counter and want a tested printer-and-scanner setup installed for me, not a solo Setup.exe over AnyDesk.",
+  "objection": "If my Windows PC dies or catches a virus — especially after clicking past an Unknown Publisher warning — a local backup on that same machine dies with it, and I lose my customers' debts and stock.",
+  "would_change_my_mind": "A turnkey bundle with the 80mm thermal printer and barcode scanner tested and installed together, automatic off-PC backup, and the official DGI Article 51 bis attestation.",
+  "price_too_cheap": 10000,
+  "price_cheap": 18000,
+  "price_expensive": 45000,
+  "price_too_expensive": 75000
+}

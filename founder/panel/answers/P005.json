@@ -1,0 +1,13 @@
+{
+  "id": "P005",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "price",
+  "reason": "At 24,000 DZD it's way more than the 8,000 to 15,000 DZD POS programs I see on Ouedkniss, and I'm not paying up front before testing it on my own PC with my Excel product list. For one supérette counter I only need fast barcode checkout, the debt book, and quick WhatsApp voice-note help, not 25 invoice templates or COD parcel tracking.",
+  "objection": "24,000 DZD up front (and another 8,000 DZD a year if I want maintenance after year one) is hard to justify for a v1.0.1 that throws an Unknown Publisher warning and still doesn't have the DGI Article 51 bis attestation days before January 2027.",
+  "would_change_my_mind": "Letting me test a real demo on my PC with my own Excel products first, paired with a price closer to 12,000–14,000 DZD like the Ouedkniss options.",
+  "price_too_cheap": 4000,
+  "price_cheap": 9000,
+  "price_expensive": 15000,
+  "price_too_expensive": 20000
+}

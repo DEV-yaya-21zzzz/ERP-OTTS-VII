@@ -223,9 +223,9 @@ export default function AdvancedTab({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Password & PIN Security */}
-      <form onSubmit={(e) => handleCredentialsSave(e, false)} className={`${CARD_CLS} space-y-5 p-6`}>
+      <form onSubmit={(e) => handleCredentialsSave(e, false)} className={`${CARD_CLS} space-y-5 p-4`}>
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
           <div className="flex items-center gap-2">
             <Lock className="h-4 w-4 text-primary" strokeWidth={1.75} />
@@ -317,7 +317,7 @@ export default function AdvancedTab({
       </form>
 
       {/* LAN Wi-Fi Discovery for Phones/Tablets */}
-      <div className={`${CARD_CLS} space-y-4 p-6`}>
+      <div className={`${CARD_CLS} space-y-4 p-4`}>
         <div className="flex items-center gap-2 border-b border-border pb-3">
           <Wifi className="h-4 w-4 text-primary" strokeWidth={1.75} />
           <div>
@@ -339,7 +339,7 @@ export default function AdvancedTab({
             {(diag?.lanUrls || []).map((url) => (
               <div
                 key={url}
-                className="flex min-w-0 items-center justify-between gap-3 rounded-[var(--radius-control)] border border-border bg-muted/40 px-4 py-2.5"
+                className="flex min-w-0 items-center justify-between gap-3 rounded-[var(--radius-control)] border border-border bg-transparent px-4 py-2.5"
               >
                 <span dir="ltr" className="min-w-0 flex-1 truncate text-start font-mono text-sm font-semibold text-foreground">
                   {url}
@@ -359,7 +359,7 @@ export default function AdvancedTab({
       </div>
 
       {/* Backup Export & Restore */}
-      <div className={`${CARD_CLS} space-y-4 p-6`}>
+      <div className={`${CARD_CLS} space-y-4 p-4`}>
         <div>
           <h3 className="font-semibold text-foreground">{t('settings.advanced.backupRestore')}</h3>
           <p className="mt-1 text-sm text-muted-foreground">{t('settings.advanced.backupDesc')}</p>
@@ -410,7 +410,7 @@ export default function AdvancedTab({
 
       {/* Database & Cache Diagnostics */}
       {diag && (
-        <div className={`${CARD_CLS} space-y-4 p-6`}>
+        <div className={`${CARD_CLS} space-y-4 p-4`}>
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
             <div className="flex items-center gap-2">
               <Database className="h-4 w-4 text-primary" strokeWidth={1.75} />
@@ -440,7 +440,7 @@ export default function AdvancedTab({
               { label: 'حجم القاعدة', value: formatBytes(diag.storage.dbBytes) },
               { label: 'ملفات PDF', value: formatBytes(diag.storage.pdfBytes) },
             ].map((item) => (
-              <div key={item.label} className="rounded-[var(--radius-control)] border border-border bg-muted/40 p-3">
+              <div key={item.label} className="rounded-[var(--radius-control)] border border-border bg-transparent p-3">
                 <p className="text-xs text-muted-foreground">{item.label}</p>
                 <p className="num-tabular mt-1 text-base font-bold text-foreground">{item.value}</p>
               </div>
@@ -450,7 +450,7 @@ export default function AdvancedTab({
       )}
 
       {/* Danger Zone */}
-      <div className={`${CARD_CLS} space-y-4 p-6`}>
+      <div className={`${CARD_CLS} space-y-4 p-4`}>
         <div>
           <h3 className="font-semibold text-foreground">{t('settings.advanced.dangerZone')}</h3>
           <p className="mt-1 text-sm text-muted-foreground">{t('settings.advanced.dangerDesc')}</p>
@@ -465,14 +465,14 @@ export default function AdvancedTab({
       </div>
 
       {/* Desktop / Electron Preferences */}
-      <div className={`${CARD_CLS} space-y-4 p-6`}>
+      <div className={`${CARD_CLS} space-y-4 p-4`}>
         <div className="flex items-center gap-2 border-b border-border pb-3">
           <Monitor className="h-4 w-4 text-primary" strokeWidth={1.75} />
           <h3 className="font-semibold text-foreground">تفضيلات تطبيق سطح المكتب (Electron)</h3>
         </div>
 
         <div className="space-y-3">
-          <label className="flex items-center justify-between gap-4 rounded-[var(--radius-control)] border border-border bg-muted/40 px-4 py-3.5 cursor-pointer">
+          <label className="flex items-center justify-between gap-4 rounded-[var(--radius-control)] border border-border bg-transparent px-4 py-3.5 cursor-pointer">
             <div className="flex items-start gap-3">
               <Power className="mt-0.5 h-4 w-4 shrink-0 text-primary" strokeWidth={1.75} />
               <div>
@@ -488,7 +488,7 @@ export default function AdvancedTab({
             />
           </label>
 
-          <label className="flex items-center justify-between gap-4 rounded-[var(--radius-control)] border border-border bg-muted/40 px-4 py-3.5 cursor-pointer">
+          <label className="flex items-center justify-between gap-4 rounded-[var(--radius-control)] border border-border bg-transparent px-4 py-3.5 cursor-pointer">
             <div className="flex items-start gap-3">
               <Monitor className="mt-0.5 h-4 w-4 shrink-0 text-primary" strokeWidth={1.75} />
               <div>
@@ -504,7 +504,7 @@ export default function AdvancedTab({
             />
           </label>
 
-          <div className="flex flex-wrap items-center justify-between gap-4 rounded-[var(--radius-control)] border border-border bg-muted/40 px-4 py-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-[var(--radius-control)] border border-border bg-transparent px-4 py-3.5">
             <div>
               <p className="text-sm font-medium text-foreground">الاحتفاظ بالنسخ التلقائية الدورية لقاعدة SQLite</p>
               <p className="text-xs text-muted-foreground">يتم أخذ نسخة احتياطية مضغوطة تلقائياً عند كل إغلاق للبرنامج</p>
@@ -541,13 +541,13 @@ export default function AdvancedTab({
       </div>
 
       {/* System Runtime Info */}
-      <div className={`${CARD_CLS} space-y-4 p-6`}>
+      <div className={`${CARD_CLS} space-y-4 p-4`}>
         <div>
           <h3 className="font-semibold text-foreground">{t('settings.advanced.about')}</h3>
           <p className="mt-1 text-sm text-muted-foreground">{t('settings.advanced.aboutDesc')}</p>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
-          <div className="flex items-center gap-3 rounded-[var(--radius-control)] border border-border bg-muted/40 px-4 py-3">
+          <div className="flex items-center gap-3 rounded-[var(--radius-control)] border border-border bg-transparent px-4 py-3">
             <HardDrive className="h-5 w-5 text-success" strokeWidth={1.75} />
             <div>
               <p className="text-sm font-semibold text-foreground">
@@ -556,7 +556,7 @@ export default function AdvancedTab({
               <p className="text-xs text-muted-foreground">{t('settings.advanced.version')}</p>
             </div>
           </div>
-          <div className="flex items-center gap-3 rounded-[var(--radius-control)] border border-border bg-muted/40 px-4 py-3">
+          <div className="flex items-center gap-3 rounded-[var(--radius-control)] border border-border bg-transparent px-4 py-3">
             <WifiOff className="h-5 w-5 text-primary" strokeWidth={1.75} />
             <div>
               <p className="text-sm font-semibold text-foreground">

@@ -1,0 +1,13 @@
+{
+  "id": "P014",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "trust",
+  "reason": "I'm a TVA/Réel shop and Jan 1, 2027 is days away, so I can't risk 24,000 DZD on software that openly has no DGI Article 51 bis attestation yet. Plus, an unsigned installer triggering a Windows warning with only local backups makes me worry about losing my debt book and stock if the PC dies or catches a virus.",
+  "objection": "No official DGI Article 51 bis publisher attestation for 2027, and no automatic off-PC backup — if my Windows PC crashes or gets infected after bypassing an Unknown Publisher warning, my customers' debts (الكارني) and stock go down with it.",
+  "would_change_my_mind": "Official DGI Article 51 bis attestation, a signed Windows installer with no security warning, and automatic encrypted off-PC backups (like Google Drive or external USB sync).",
+  "price_too_cheap": 8000,
+  "price_cheap": 15000,
+  "price_expensive": 28000,
+  "price_too_expensive": 45000
+}

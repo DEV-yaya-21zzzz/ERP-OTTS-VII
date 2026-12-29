@@ -51,6 +51,8 @@ function computeShiftMetrics(shift) {
       `SELECT COALESCE(SUM(amount), 0) AS total
        FROM customer_payments
        WHERE payment_method = 'cash'
+         AND status = 'active'
+         AND affects_shift = 1
          AND (shift_id = ? OR (shift_id IS NULL AND created_at >= ? AND created_at <= ?))`
     )
     .get(shift.id, shift.opened_at, endAt).total;

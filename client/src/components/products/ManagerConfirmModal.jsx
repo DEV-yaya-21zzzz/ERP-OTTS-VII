@@ -59,7 +59,7 @@ export default function ManagerConfirmModal({
         aria-modal="true"
         aria-labelledby="manager-confirm-title"
       >
-        <div className="flex items-center justify-between border-b border-border px-6 py-4">
+        <div className="flex items-center justify-between border-b border-border px-4 py-3">
           <div className="flex items-center gap-2">
             <ShieldCheck className="h-5 w-5 text-primary" strokeWidth={1.75} />
             <h3 id="manager-confirm-title" className="text-base font-bold text-foreground">
@@ -71,7 +71,7 @@ export default function ManagerConfirmModal({
             disabled={busy}
             onClick={onCancel}
             aria-label="إغلاق"
-            className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+            className="rounded-[var(--radius-control)] p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
           >
             <X className="h-4 w-4" strokeWidth={1.75} />
           </button>
@@ -136,7 +136,7 @@ export default function ManagerConfirmModal({
           )}
         </div>
 
-        <div className="flex justify-end gap-2.5 border-t border-border px-6 py-4">
+        <div className="flex justify-end gap-2.5 border-t border-border px-4 py-3">
           <button type="button" disabled={busy} onClick={onCancel} className={SECONDARY_BTN_CLS}>
             إلغاء
           </button>

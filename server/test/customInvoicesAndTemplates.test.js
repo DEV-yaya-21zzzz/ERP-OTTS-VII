@@ -598,10 +598,10 @@ test('8. Archive folder routing (Devis/, Wholesale/, Customers/<name>/) & FILE_E
   assert.equal(exp2.data.code, 'FILE_EXISTS');
 });
 
-test('9. Backup v4 export/restore round-trip & v3 backward compatibility', async () => {
+test('9. Backup v5 export/restore round-trip & v4/v3 backward compatibility', async () => {
   const backupRes = await apiReq('GET', '/api/settings/backup');
   assert.equal(backupRes.status, 200);
-  assert.equal(backupRes.data.schemaVersion, 4);
+  assert.equal(backupRes.data.schemaVersion, 5);
   assert.ok(Array.isArray(backupRes.data.invoiceDesignTemplates));
   assert.ok(backupRes.data.invoiceDesignTemplates.length >= 1);
   assert.ok(Array.isArray(backupRes.data.customDocuments));
@@ -609,21 +609,26 @@ test('9. Backup v4 export/restore round-trip & v3 backward compatibility', async
   assert.ok(Array.isArray(backupRes.data.customDocumentItems));
   assert.ok(backupRes.data.customDocumentItems.length >= 4);
 
-  const savedV4 = backupRes.data;
+  const savedV5 = backupRes.data;
 
   // Wipe new tables and verify restore brings everything back
   db.prepare('DELETE FROM custom_document_items').run();
   db.prepare('DELETE FROM custom_documents').run();
   db.prepare('DELETE FROM invoice_design_templates').run();
 
-  const restV4 = await apiReq('POST', '/api/settings/restore', savedV4);
-  assert.equal(restV4.status, 200, JSON.stringify(restV4.data));
-  assert.equal(db.prepare('SELECT COUNT(*) AS c FROM invoice_design_templates').get().c, savedV4.invoiceDesignTemplates.length);
-  assert.equal(db.prepare('SELECT COUNT(*) AS c FROM custom_documents').get().c, savedV4.customDocuments.length);
-  assert.equal(db.prepare('SELECT COUNT(*) AS c FROM custom_document_items').get().c, savedV4.customDocumentItems.length);
+  const restV5 = await apiReq('POST', '/api/settings/restore', savedV5);
+  assert.equal(restV5.status, 200, JSON.stringify(restV5.data));
+  assert.equal(db.prepare('SELECT COUNT(*) AS c FROM invoice_design_templates').get().c, savedV5.invoiceDesignTemplates.length);
+  assert.equal(db.prepare('SELECT COUNT(*) AS c FROM custom_documents').get().c, savedV5.customDocuments.length);
+  assert.equal(db.prepare('SELECT COUNT(*) AS c FROM custom_document_items').get().c, savedV5.customDocumentItems.length);
 
-  // Restore a v3 payload (lacking the new keys) cleanly without error
-  const v3Payload = { ...savedV4, schemaVersion: 3 };
+  // Restore a v4 payload cleanly
+  const v4Payload = { ...savedV5, schemaVersion: 4 };
+  const restV4 = await apiReq('POST', '/api/settings/restore', v4Payload);
+  assert.equal(restV4.status, 200, JSON.stringify(restV4.data));
+
+  // Restore a v3 payload (lacking the newer keys) cleanly without error
+  const v3Payload = { ...savedV5, schemaVersion: 3 };
   delete v3Payload.invoiceDesignTemplates;
   delete v3Payload.customDocuments;
   delete v3Payload.customDocumentItems;

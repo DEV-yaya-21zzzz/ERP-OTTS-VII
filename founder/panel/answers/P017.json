@@ -1,0 +1,13 @@
+{
+  "id": "P017",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "price",
+  "reason": "Why would I pay 24,000 DZD when Ouedkniss has offline POS programs for 10,000 to 12,000 DZD? I only run one supérette counter and don't need COD parcel tracking or 25 invoice templates, so spending a fifth of my monthly income on extra features makes no sense.",
+  "objection": "It costs double the usual Ouedkniss listings and mentions an optional 8,000 DZD a year after that, yet it still triggers an Unknown Publisher warning and has no DGI Article 51 bis attestation right before January 2027.",
+  "would_change_my_mind": "A lighter supérette-only edition priced at 10,000 to 12,000 DZD one-time with no yearly maintenance push.",
+  "price_too_cheap": 4000,
+  "price_cheap": 10000,
+  "price_expensive": 15000,
+  "price_too_expensive": 20000
+}

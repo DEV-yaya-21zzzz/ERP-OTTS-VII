@@ -103,10 +103,11 @@ function initializeDB() {
       amount_received   REAL,
       change_due        REAL,
       paid_amount       REAL,
-      credit_amount     REAL NOT NULL DEFAULT 0,
-      customer_id       TEXT,
-      notes             TEXT DEFAULT '',
-      created_at        TEXT NOT NULL DEFAULT (datetime('now'))
+      credit_amount         REAL NOT NULL DEFAULT 0,
+      credit_settled_amount REAL NOT NULL DEFAULT 0,
+      customer_id           TEXT,
+      notes                 TEXT DEFAULT '',
+      created_at            TEXT NOT NULL DEFAULT (datetime('now'))
     );
 
     CREATE TABLE IF NOT EXISTS invoice_items (
@@ -121,35 +122,53 @@ function initializeDB() {
     );
 
     CREATE TABLE IF NOT EXISTS customers (
-      id               TEXT PRIMARY KEY,
-      name             TEXT NOT NULL,
-      phone            TEXT NOT NULL DEFAULT '',
-      email            TEXT NOT NULL DEFAULT '',
-      wilaya           TEXT NOT NULL DEFAULT '',
-      commune          TEXT NOT NULL DEFAULT '',
-      address          TEXT NOT NULL DEFAULT '',
-      rc               TEXT NOT NULL DEFAULT '',
-      nif              TEXT NOT NULL DEFAULT '',
-      nis              TEXT NOT NULL DEFAULT '',
-      ai               TEXT NOT NULL DEFAULT '',
-      price_tier       TEXT NOT NULL DEFAULT 'retail',
-      discount_percent REAL NOT NULL DEFAULT 0,
-      credit_limit     REAL NOT NULL DEFAULT 0,
-      loyalty_points   INTEGER NOT NULL DEFAULT 0,
-      notes            TEXT NOT NULL DEFAULT '',
-      created_at       TEXT NOT NULL DEFAULT (datetime('now')),
-      updated_at       TEXT
+      id                 TEXT PRIMARY KEY,
+      code               TEXT NOT NULL DEFAULT '',
+      name               TEXT NOT NULL,
+      phone              TEXT NOT NULL DEFAULT '',
+      phone2             TEXT NOT NULL DEFAULT '',
+      email              TEXT NOT NULL DEFAULT '',
+      contact_person     TEXT NOT NULL DEFAULT '',
+      wilaya             TEXT NOT NULL DEFAULT '',
+      commune            TEXT NOT NULL DEFAULT '',
+      address            TEXT NOT NULL DEFAULT '',
+      bank_account       TEXT NOT NULL DEFAULT '',
+      rc                 TEXT NOT NULL DEFAULT '',
+      nif                TEXT NOT NULL DEFAULT '',
+      nis                TEXT NOT NULL DEFAULT '',
+      ai                 TEXT NOT NULL DEFAULT '',
+      price_tier         TEXT NOT NULL DEFAULT 'retail',
+      discount_percent   REAL NOT NULL DEFAULT 0,
+      credit_limit       REAL NOT NULL DEFAULT 0,
+      payment_terms_days INTEGER NOT NULL DEFAULT 0,
+      loyalty_points     INTEGER NOT NULL DEFAULT 0,
+      avatar_url         TEXT NOT NULL DEFAULT '',
+      avatar_thumb       TEXT NOT NULL DEFAULT '',
+      client_history     TEXT NOT NULL DEFAULT '[]',
+      notes              TEXT NOT NULL DEFAULT '',
+      created_at         TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at         TEXT
     );
 
     CREATE TABLE IF NOT EXISTS customer_payments (
-      id             TEXT PRIMARY KEY,
-      customer_id    TEXT NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
-      invoice_id     TEXT,
-      shift_id       TEXT,
-      amount         REAL NOT NULL DEFAULT 0,
-      payment_method TEXT NOT NULL DEFAULT 'cash',
-      note           TEXT NOT NULL DEFAULT '',
-      created_at     TEXT NOT NULL DEFAULT (datetime('now'))
+      id               TEXT PRIMARY KEY,
+      customer_id      TEXT NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
+      invoice_id       TEXT,
+      shift_id         TEXT,
+      receipt_number   TEXT NOT NULL DEFAULT '',
+      amount           REAL NOT NULL DEFAULT 0,
+      payment_method   TEXT NOT NULL DEFAULT 'cash',
+      balance_before   REAL NOT NULL DEFAULT 0,
+      balance_after    REAL NOT NULL DEFAULT 0,
+      allocations_json TEXT NOT NULL DEFAULT '[]',
+      status           TEXT NOT NULL DEFAULT 'active',
+      void_reason      TEXT NOT NULL DEFAULT '',
+      voided_at        TEXT,
+      voided_by        TEXT NOT NULL DEFAULT '',
+      created_by       TEXT NOT NULL DEFAULT '',
+      affects_shift    INTEGER NOT NULL DEFAULT 0,
+      note             TEXT NOT NULL DEFAULT '',
+      created_at       TEXT NOT NULL DEFAULT (datetime('now'))
     );
 
     CREATE TABLE IF NOT EXISTS pos_shifts (
@@ -276,33 +295,117 @@ function initializeDB() {
     );
 
     CREATE TABLE IF NOT EXISTS suppliers (
-      id         TEXT PRIMARY KEY,
-      name       TEXT NOT NULL,
-      phone      TEXT DEFAULT '',
-      email      TEXT DEFAULT '',
-      address    TEXT DEFAULT '',
-      wilaya     TEXT DEFAULT '',
-      rc         TEXT DEFAULT '',
-      nif        TEXT DEFAULT '',
-      nis        TEXT DEFAULT '',
-      ai         TEXT DEFAULT '',
-      notes      TEXT DEFAULT '',
-      created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
-      updated_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+      id                 TEXT PRIMARY KEY,
+      code               TEXT NOT NULL DEFAULT '',
+      name               TEXT NOT NULL,
+      phone              TEXT DEFAULT '',
+      phone2             TEXT DEFAULT '',
+      email              TEXT DEFAULT '',
+      contact_person     TEXT DEFAULT '',
+      address            TEXT DEFAULT '',
+      wilaya             TEXT DEFAULT '',
+      commune            TEXT DEFAULT '',
+      bank_account       TEXT DEFAULT '',
+      rc                 TEXT DEFAULT '',
+      nif                TEXT DEFAULT '',
+      nis                TEXT DEFAULT '',
+      ai                 TEXT DEFAULT '',
+      credit_limit       REAL NOT NULL DEFAULT 0,
+      payment_terms_days INTEGER NOT NULL DEFAULT 0,
+      avatar_url         TEXT NOT NULL DEFAULT '',
+      avatar_thumb       TEXT NOT NULL DEFAULT '',
+      supplier_history   TEXT NOT NULL DEFAULT '[]',
+      notes              TEXT DEFAULT '',
+      created_at         TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+      updated_at         TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
     );
 
     CREATE TABLE IF NOT EXISTS purchases (
-      id              TEXT PRIMARY KEY,
-      purchase_number TEXT NOT NULL UNIQUE,
-      supplier_id     TEXT REFERENCES suppliers(id) ON DELETE SET NULL,
-      supplier_name   TEXT DEFAULT '',
-      subtotal        REAL NOT NULL DEFAULT 0,
-      tax_amount      REAL NOT NULL DEFAULT 0,
-      total_amount    REAL NOT NULL DEFAULT 0,
-      paid_amount     REAL NOT NULL DEFAULT 0,
-      payment_method  TEXT NOT NULL DEFAULT 'cash',
-      notes           TEXT DEFAULT '',
-      created_at      TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+      id                  TEXT PRIMARY KEY,
+      purchase_number     TEXT NOT NULL UNIQUE,
+      supplier_id         TEXT REFERENCES suppliers(id) ON DELETE SET NULL,
+      supplier_name       TEXT DEFAULT '',
+      subtotal            REAL NOT NULL DEFAULT 0,
+      tax_amount          REAL NOT NULL DEFAULT 0,
+      total_amount        REAL NOT NULL DEFAULT 0,
+      initial_paid_amount REAL NOT NULL DEFAULT 0,
+      paid_amount         REAL NOT NULL DEFAULT 0,
+      payment_method      TEXT NOT NULL DEFAULT 'cash',
+      notes               TEXT DEFAULT '',
+      created_at          TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+    );
+
+    CREATE TABLE IF NOT EXISTS supplier_payments (
+      id               TEXT PRIMARY KEY,
+      supplier_id      TEXT NOT NULL REFERENCES suppliers(id) ON DELETE CASCADE,
+      purchase_id      TEXT,
+      receipt_number   TEXT NOT NULL DEFAULT '',
+      amount           REAL NOT NULL DEFAULT 0,
+      payment_method   TEXT NOT NULL DEFAULT 'cash',
+      balance_before   REAL NOT NULL DEFAULT 0,
+      balance_after    REAL NOT NULL DEFAULT 0,
+      allocations_json TEXT NOT NULL DEFAULT '[]',
+      status           TEXT NOT NULL DEFAULT 'active',
+      void_reason      TEXT NOT NULL DEFAULT '',
+      voided_at        TEXT,
+      voided_by        TEXT NOT NULL DEFAULT '',
+      created_by       TEXT NOT NULL DEFAULT '',
+      affects_shift    INTEGER NOT NULL DEFAULT 0,
+      note             TEXT NOT NULL DEFAULT '',
+      created_at       TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+    );
+
+    CREATE TABLE IF NOT EXISTS client_history (
+      id             TEXT PRIMARY KEY,
+      customer_id    TEXT NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
+      event_type     TEXT NOT NULL,
+      ref_type       TEXT NOT NULL DEFAULT '',
+      ref_id         TEXT NOT NULL DEFAULT '',
+      ref_number     TEXT NOT NULL DEFAULT '',
+      amount         REAL NOT NULL DEFAULT 0,
+      debit          REAL NOT NULL DEFAULT 0,
+      credit         REAL NOT NULL DEFAULT 0,
+      balance_before REAL NOT NULL DEFAULT 0,
+      balance_after  REAL NOT NULL DEFAULT 0,
+      payment_method TEXT NOT NULL DEFAULT '',
+      note           TEXT NOT NULL DEFAULT '',
+      meta_json      TEXT NOT NULL DEFAULT '{}',
+      created_by     TEXT NOT NULL DEFAULT '',
+      created_at     TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+    );
+
+    CREATE TABLE IF NOT EXISTS supplier_history (
+      id             TEXT PRIMARY KEY,
+      supplier_id    TEXT NOT NULL REFERENCES suppliers(id) ON DELETE CASCADE,
+      event_type     TEXT NOT NULL,
+      ref_type       TEXT NOT NULL DEFAULT '',
+      ref_id         TEXT NOT NULL DEFAULT '',
+      ref_number     TEXT NOT NULL DEFAULT '',
+      amount         REAL NOT NULL DEFAULT 0,
+      debit          REAL NOT NULL DEFAULT 0,
+      credit         REAL NOT NULL DEFAULT 0,
+      balance_before REAL NOT NULL DEFAULT 0,
+      balance_after  REAL NOT NULL DEFAULT 0,
+      payment_method TEXT NOT NULL DEFAULT '',
+      note           TEXT NOT NULL DEFAULT '',
+      meta_json      TEXT NOT NULL DEFAULT '{}',
+      created_by     TEXT NOT NULL DEFAULT '',
+      created_at     TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+    );
+
+    CREATE TABLE IF NOT EXISTS ledger_adjustments (
+      id             TEXT PRIMARY KEY,
+      entity_type    TEXT NOT NULL CHECK (entity_type IN ('customer', 'supplier')),
+      entity_id      TEXT NOT NULL,
+      direction      TEXT NOT NULL CHECK (direction IN ('debit', 'credit')),
+      amount         REAL NOT NULL DEFAULT 0,
+      reason         TEXT NOT NULL DEFAULT '',
+      note           TEXT NOT NULL DEFAULT '',
+      status         TEXT NOT NULL DEFAULT 'active',
+      balance_before REAL NOT NULL DEFAULT 0,
+      balance_after  REAL NOT NULL DEFAULT 0,
+      created_by     TEXT NOT NULL DEFAULT '',
+      created_at     TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
     );
 
     CREATE TABLE IF NOT EXISTS purchase_items (
@@ -601,9 +704,45 @@ function migrate() {
       ['serial_code', "TEXT DEFAULT ''"],
       ['integrity_code', "TEXT DEFAULT ''"],
       ['invoice_type', "TEXT NOT NULL DEFAULT 'quick_pos'"],
+      ['credit_settled_amount', 'REAL NOT NULL DEFAULT 0'],
     ],
     customers: [
       ['folder_name', "TEXT DEFAULT ''"],
+      ['code', "TEXT NOT NULL DEFAULT ''"],
+      ['phone2', "TEXT NOT NULL DEFAULT ''"],
+      ['contact_person', "TEXT NOT NULL DEFAULT ''"],
+      ['bank_account', "TEXT NOT NULL DEFAULT ''"],
+      ['payment_terms_days', 'INTEGER NOT NULL DEFAULT 0'],
+      ['avatar_url', "TEXT NOT NULL DEFAULT ''"],
+      ['avatar_thumb', "TEXT NOT NULL DEFAULT ''"],
+      ['client_history', "TEXT NOT NULL DEFAULT '[]'"],
+    ],
+    customer_payments: [
+      ['receipt_number', "TEXT NOT NULL DEFAULT ''"],
+      ['balance_before', 'REAL NOT NULL DEFAULT 0'],
+      ['balance_after', 'REAL NOT NULL DEFAULT 0'],
+      ['allocations_json', "TEXT NOT NULL DEFAULT '[]'"],
+      ['status', "TEXT NOT NULL DEFAULT 'active'"],
+      ['void_reason', "TEXT NOT NULL DEFAULT ''"],
+      ['voided_at', 'TEXT'],
+      ['voided_by', "TEXT NOT NULL DEFAULT ''"],
+      ['created_by', "TEXT NOT NULL DEFAULT ''"],
+      ['affects_shift', 'INTEGER NOT NULL DEFAULT 0'],
+    ],
+    suppliers: [
+      ['code', "TEXT NOT NULL DEFAULT ''"],
+      ['phone2', "TEXT DEFAULT ''"],
+      ['contact_person', "TEXT DEFAULT ''"],
+      ['commune', "TEXT DEFAULT ''"],
+      ['bank_account', "TEXT DEFAULT ''"],
+      ['credit_limit', 'REAL NOT NULL DEFAULT 0'],
+      ['payment_terms_days', 'INTEGER NOT NULL DEFAULT 0'],
+      ['avatar_url', "TEXT NOT NULL DEFAULT ''"],
+      ['avatar_thumb', "TEXT NOT NULL DEFAULT ''"],
+      ['supplier_history', "TEXT NOT NULL DEFAULT '[]'"],
+    ],
+    purchases: [
+      ['initial_paid_amount', 'REAL NOT NULL DEFAULT 0'],
     ],
   };
 
@@ -655,6 +794,26 @@ function migrate() {
       WHERE serial_code <> '';
     CREATE INDEX IF NOT EXISTS idx_customers_folder_name
       ON customers(folder_name);
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_customers_code_unique
+      ON customers(code)
+      WHERE code <> '';
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_suppliers_code_unique
+      ON suppliers(code)
+      WHERE code <> '';
+    CREATE INDEX IF NOT EXISTS idx_customer_payments_status
+      ON customer_payments(customer_id, status, created_at);
+    CREATE INDEX IF NOT EXISTS idx_supplier_payments_sup
+      ON supplier_payments(supplier_id, status, created_at);
+    CREATE INDEX IF NOT EXISTS idx_client_history_cust_ts
+      ON client_history(customer_id, created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_client_history_event
+      ON client_history(customer_id, event_type);
+    CREATE INDEX IF NOT EXISTS idx_supplier_history_sup_ts
+      ON supplier_history(supplier_id, created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_supplier_history_event
+      ON supplier_history(supplier_id, event_type);
+    CREATE INDEX IF NOT EXISTS idx_ledger_adj_entity
+      ON ledger_adjustments(entity_type, entity_id, status, created_at);
     CREATE INDEX IF NOT EXISTS idx_products_name_nocase
       ON products(name COLLATE NOCASE);
     CREATE INDEX IF NOT EXISTS idx_products_location
@@ -706,6 +865,9 @@ function migrate() {
 
   const { backfillExistingInvoicesAndCustomers } = require('./utils/invoiceNaming');
   backfillExistingInvoicesAndCustomers(db, DATA_DIR);
+
+  const { backfillLedgerData } = require('./utils/ledger');
+  backfillLedgerData(db);
 }
 
 initializeDB();

@@ -10,7 +10,6 @@ import {
   RefreshCw,
   Receipt,
   RotateCcw,
-  BarChart3,
   Search,
   AlertTriangle,
   Truck,
@@ -186,7 +185,7 @@ export default function Reports() {
   const typeLabel = type === 'daily' ? 'اليومي' : type === 'monthly' ? 'الشهري' : 'المخصص';
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Reports Sub-Sections */}
       <div className={SEGMENT_WRAP_CLS}>
         <button type="button" onClick={() => setSection('sales')} className={segmentBtnCls(section === 'sales')}>
@@ -314,19 +313,19 @@ export default function Reports() {
       {report && (
         <>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <div className={`${CARD_CLS} p-5`}>
+            <div className={`${CARD_CLS} p-4`}>
               <p className="text-sm font-medium text-muted-foreground">عدد الفواتير</p>
               <p className="num-tabular mt-1.5 text-2xl font-bold text-foreground">{number(report.invoices.length)}</p>
             </div>
-            <div className={`${CARD_CLS} p-5`}>
+            <div className={`${CARD_CLS} p-4`}>
               <p className="text-sm font-medium text-muted-foreground">إجمالي المداخيل</p>
               <p className="num-tabular mt-1.5 text-2xl font-bold text-primary">{currency(report.totals.total_sell)}</p>
             </div>
-            <div className={`${CARD_CLS} p-5`}>
+            <div className={`${CARD_CLS} p-4`}>
               <p className="text-sm font-medium text-muted-foreground">تكلفة السلع</p>
               <p className="num-tabular mt-1.5 text-2xl font-bold text-foreground">{currency(report.totals.total_buy)}</p>
             </div>
-            <div className={`${CARD_CLS} p-5`}>
+            <div className={`${CARD_CLS} p-4`}>
               <p className="text-sm font-medium text-muted-foreground">صافي الربح</p>
               <p className="num-tabular mt-1.5 text-2xl font-bold text-success">
                 {currency(report.totals.profit)}
@@ -361,18 +360,13 @@ export default function Reports() {
             </div>
           </div>
 
-          <div className={`${CARD_CLS} p-5 sm:p-6`}>
-            <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-primary/20 bg-accent text-primary">
-                  <BarChart3 className="h-5 w-5" strokeWidth={1.75} />
-                </div>
-                <div>
-                  <h2 className="font-semibold text-foreground">{t('reports.chartTitle')}</h2>
-                  <p className="text-xs text-muted-foreground">
-                    {type === 'daily' ? t('reports.chartSubDaily') : t('reports.chartSubMonthly')}
-                  </p>
-                </div>
+          <div className={`${CARD_CLS} p-4`}>
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-semibold text-foreground">{t('reports.chartTitle')}</h2>
+                <p className="text-xs text-muted-foreground">
+                  {type === 'daily' ? t('reports.chartSubDaily') : t('reports.chartSubMonthly')}
+                </p>
               </div>
               <div className="flex items-center gap-4 text-xs font-medium text-muted-foreground">
                 <span className="flex items-center gap-1.5">
@@ -424,7 +418,7 @@ export default function Reports() {
           </div>
 
           <div className={`overflow-hidden ${CARD_CLS}`}>
-            <div className="flex flex-wrap items-center gap-3 border-b border-border px-5 py-4">
+            <div className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-3">
               <div className="flex items-center gap-2">
                 <FileText className="h-4 w-4 text-primary" strokeWidth={1.75} />
                 <h2 className="font-semibold text-foreground">
@@ -474,7 +468,7 @@ export default function Reports() {
                         (Number(inv.timbre_amount) || 0) +
                         (Number(inv.delivery_fee) || 0);
                       return (
-                        <tr key={inv.id} className="transition-colors hover:bg-muted/40">
+                        <tr key={inv.id} className="transition-colors hover:bg-transparent">
                           <td className="num-tabular px-4 py-3.5">
                             <div className="flex items-center gap-2">
                               <span className="font-mono text-xs font-semibold text-foreground">
@@ -500,7 +494,7 @@ export default function Reports() {
                               {currency(inv.total_sell_amount)}
                             </p>
                             {Math.abs(ttc - inv.total_sell_amount) > 0.01 && (
-                              <p className="text-[11px] text-muted-foreground">TTC: {currency(ttc)}</p>
+                              <p className="text-xs text-muted-foreground">TTC: {currency(ttc)}</p>
                             )}
                           </td>
                           <td

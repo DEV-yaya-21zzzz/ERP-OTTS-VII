@@ -22,6 +22,7 @@ import {
   resolveDefaultInvoicesPath,
 } from '../lib/invoicesFolder';
 import InvoiceTemplateRenderer from './invoices/InvoiceTemplateRenderer';
+import ManualPathDialog from './ManualPathDialog';
 import './PrintInvoiceModal.css';
 
 const PRINT_PREFS_KEY = 'erp-otts:print-modal-prefs-v2';
@@ -191,6 +192,7 @@ export default function PrintInvoiceModal({
 
   const [savePreview, setSavePreview] = useState(null);
   const [pendingOutsideFolder, setPendingOutsideFolder] = useState('');
+  const [manualPathOpen, setManualPathOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [busyAction, setBusyAction] = useState(''); // '' | 'print' | 'pdf' | 'png'
   const [statusFeedback, setStatusFeedback] = useState(null);
@@ -692,10 +694,7 @@ export default function PrintInvoiceModal({
     const fallbackDefault = savePreview?.defaultPath || (await resolveDefaultInvoicesPath());
     const picked = await pickInvoicesDirectory(settings.invoicesFolder || fallbackDefault);
     if (picked?.unsupportedNativePicker) {
-      const next = window.prompt(t('settings.printer.dialog.saveLocation'), settings.invoicesFolder || fallbackDefault);
-      if (next && next.trim()) {
-        await persist({ invoicesFolder: next.trim(), invoicesFolderConfigured: true });
-      }
+      setManualPathOpen(settings.invoicesFolder || fallbackDefault || '');
       return;
     }
     if (!picked || picked.canceled || !picked.path) return;
@@ -708,6 +707,7 @@ export default function PrintInvoiceModal({
 
   // Keyboard shortcuts: Enter = Primary Print, Esc = Close menu or Cancel
   useEffect(() => {
+    if (manualPathOpen !== false) return undefined;
     const onKeyDown = (e) => {
       if (e.key === 'Escape') {
         e.preventDefault();
@@ -724,7 +724,7 @@ export default function PrintInvoiceModal({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handlePrint, menuOpen, onClose]);
+  }, [handlePrint, manualPathOpen, menuOpen, onClose]);
 
   const activeFolderPath = settings.invoicesFolder || savePreview?.rootPath || savePreview?.defaultPath || '';
   const finalFileDisplay =
@@ -732,8 +732,9 @@ export default function PrintInvoiceModal({
     `${hydratedInvoices[0]?.display_name || hydratedInvoices[0]?.invoice_number || 'Invoice'}.pdf`;
 
   return (
-    <div
-      className="pim-backdrop"
+    <>
+      <div
+        className="pim-backdrop"
       role="presentation"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose?.();
@@ -1138,7 +1139,7 @@ export default function PrintInvoiceModal({
                   <button
                     type="button"
                     onClick={() => setPendingOutsideFolder('')}
-                    className="rounded-lg border border-border bg-card px-2.5 py-1 text-xs font-medium text-foreground"
+                    className="rounded-[var(--radius-control)] border border-border bg-card px-2.5 py-1 text-xs font-medium text-foreground"
                   >
                     {t('settings.printer.cancelAction')}
                   </button>
@@ -1149,7 +1150,7 @@ export default function PrintInvoiceModal({
                       setPendingOutsideFolder('');
                       await persist({ invoicesFolder: next, invoicesFolderConfigured: true });
                     }}
-                    className="rounded-lg bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground"
+                    className="rounded-[var(--radius-control)] bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground"
                   >
                     {t('settings.printer.confirmContinue')}
                   </button>
@@ -1269,6 +1270,18 @@ export default function PrintInvoiceModal({
           </footer>
         </aside>
       </div>
-    </div>
+      </div>
+      <ManualPathDialog
+        open={manualPathOpen !== false}
+        title={t('settings.printer.dialog.saveLocation')}
+        initialValue={typeof manualPathOpen === 'string' ? manualPathOpen : ''}
+        cancelLabel={t('settings.printer.dialog.cancel')}
+        onCancel={() => setManualPathOpen(false)}
+        onConfirm={async (next) => {
+          setManualPathOpen(false);
+          await persist({ invoicesFolder: next, invoicesFolderConfigured: true });
+        }}
+      />
+    </>
   );
 }

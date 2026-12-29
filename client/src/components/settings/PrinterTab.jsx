@@ -31,6 +31,7 @@ import {
   segmentBtnCls,
 } from '../../lib/ui';
 import GlowButton from '../GlowButton';
+import ManualPathDialog from '../ManualPathDialog';
 
 const JOB_STATUS_META = {
   completed: { label: 'مكتملة', cls: BADGE_SUCCESS_CLS },
@@ -41,7 +42,7 @@ const JOB_STATUS_META = {
 
 function Toggle({ label, description, checked, onChange }) {
   return (
-    <div className="flex items-center justify-between gap-4 rounded-[var(--radius-control)] border border-border bg-muted/40 px-4 py-3.5">
+    <div className="flex items-center justify-between gap-4 rounded-[var(--radius-control)] border border-border bg-transparent px-4 py-3.5">
       <div>
         <p className="text-sm font-medium text-foreground">{label}</p>
         {description && <p className="text-xs text-muted-foreground">{description}</p>}
@@ -69,6 +70,7 @@ export default function PrinterTab({ t, showToast }) {
   const { settings, persist } = useSettings();
   const [defaultFolder, setDefaultFolder] = useState('');
   const [pendingOutsideFolder, setPendingOutsideFolder] = useState('');
+  const [manualPathOpen, setManualPathOpen] = useState(false);
   const [config, setConfig] = useState({
     engine: 'pdf',
     printer_name: '',
@@ -100,11 +102,7 @@ export default function PrinterTab({ t, showToast }) {
   const chooseInvoicesFolder = async () => {
     const res = await pickInvoicesDirectory(settings.invoicesFolder || defaultFolder);
     if (res?.unsupportedNativePicker) {
-      const next = window.prompt(t('settings.printer.invoicesFolder'), settings.invoicesFolder || defaultFolder);
-      if (next !== null && next.trim()) {
-        await persist({ invoicesFolder: next.trim(), invoicesFolderConfigured: true });
-        showToast?.(t('settings.printer.saved'));
-      }
+      setManualPathOpen(true);
       return;
     }
     if (!res || res.canceled || !res.path) return;
@@ -223,15 +221,15 @@ export default function PrinterTab({ t, showToast }) {
   const isEscPos = config.engine === 'escpos_win' || config.engine === 'escpos_net';
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {error && (
         <div className={ALERT_ERROR_CLS}>
           <AlertTriangle className="h-4 w-4 shrink-0" strokeWidth={1.75} /> {error}
         </div>
       )}
 
-      <div className={`${CARD_CLS} space-y-5 p-6`}>
-        <div className="grid gap-5 sm:grid-cols-2">
+      <div className={`${CARD_CLS} space-y-5 p-4`}>
+        <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label className={LABEL_CLS}>{t('settings.printer.engineLabel')}</label>
             <select
@@ -294,7 +292,7 @@ export default function PrinterTab({ t, showToast }) {
         )}
 
         {config.engine === 'escpos_net' && (
-          <div className="grid gap-5 sm:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-3">
             <div className="sm:col-span-2">
               <label className={LABEL_CLS}>{t('settings.printer.networkHost')}</label>
               <input
@@ -330,7 +328,7 @@ export default function PrinterTab({ t, showToast }) {
           />
         </div>
 
-        <div className="space-y-2 rounded-[var(--radius-control)] border border-border bg-muted/25 p-4">
+        <div className="space-y-2 rounded-[var(--radius-control)] border border-border bg-transparent p-4">
           <label className={LABEL_CLS}>{t('settings.printer.invoicesFolder')}</label>
           <p className="text-xs text-muted-foreground">{t('settings.printer.invoicesFolderDesc')}</p>
           <div className="flex flex-wrap items-center gap-2 pt-1">
@@ -364,7 +362,7 @@ export default function PrinterTab({ t, showToast }) {
             </button>
           </div>
           {pendingOutsideFolder && (
-            <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--warning-border)] bg-[var(--warning-soft)] px-3 py-2 text-xs text-warning">
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-control)] border border-[var(--warning-border)] bg-[var(--warning-soft)] px-3 py-2 text-xs text-warning">
               <span>{t('settings.printer.outsideProfileConfirm')}</span>
               <div className="flex gap-2">
                 <button
@@ -444,7 +442,7 @@ export default function PrinterTab({ t, showToast }) {
       </div>
 
       <div className={`overflow-hidden ${CARD_CLS}`}>
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
           <div className="flex flex-wrap items-center gap-3">
             <h3 className="font-semibold text-foreground">{t('settings.printer.queueTitle')}</h3>
             <div className={SEGMENT_WRAP_CLS}>
@@ -492,7 +490,7 @@ export default function PrinterTab({ t, showToast }) {
             {filteredJobs.map((job) => {
               const statusMeta = JOB_STATUS_META[job.status] || JOB_STATUS_META.pending;
               return (
-                <div key={job.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 text-sm">
+                <div key={job.id} className="flex flex-wrap items-center justify-between gap-3 px-3.5 py-2.5 text-sm">
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold text-foreground">{job.title}</p>
                     <p className="num-tabular text-xs text-muted-foreground">
@@ -527,6 +525,17 @@ export default function PrinterTab({ t, showToast }) {
           </div>
         )}
       </div>
+      <ManualPathDialog
+        open={manualPathOpen}
+        title={t('settings.printer.invoicesFolder')}
+        initialValue={settings.invoicesFolder || defaultFolder}
+        onCancel={() => setManualPathOpen(false)}
+        onConfirm={async (next) => {
+          setManualPathOpen(false);
+          await persist({ invoicesFolder: next, invoicesFolderConfigured: true });
+          showToast?.(t('settings.printer.saved'));
+        }}
+      />
     </div>
   );
 }

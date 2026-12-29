@@ -1,0 +1,13 @@
+{
+  "id": "P010",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "trust",
+  "reason": "Why pay 24,000 DZD when Ouedkniss already has offline POS programs for 10,000 to 12,000 DZD, especially when this one admits it does not have the official DGI Article 51 bis attestation yet? I like the Arabic receipts, TVA/Timbre invoices, and accountant panel, but I cannot risk buying software on a Réel tax regime that might not satisfy the 2027 rules.",
+  "objection": "Paying double the usual Ouedkniss price for an unsigned Windows installer with an Unknown Publisher warning and no official DGI Article 51 bis attestation yet feels too risky right before January 1, 2027.",
+  "would_change_my_mind": "Having the official DGI Article 51 bis publisher attestation issued before I buy so my TVA/Réel invoicing is actually compliant for 2027.",
+  "price_too_cheap": 4000,
+  "price_cheap": 10000,
+  "price_expensive": 18000,
+  "price_too_expensive": 24000
+}

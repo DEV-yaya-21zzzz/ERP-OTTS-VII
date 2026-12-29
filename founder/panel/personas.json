@@ -1,0 +1,222 @@
+[
+ {
+  "id": "P001",
+  "name": "Omar",
+  "age": 23,
+  "segment": "COD E-Commerce Store (Yalidine/ZR Express tracking, returns, stock)",
+  "income": 1964000,
+  "behaviour": "Price-sensitive Ouedkniss shopper",
+  "behaviour_how": "Compares every software price against 8,000-15,000 DZD Ouedkniss listings and asks for a discount or cracked copy.",
+  "objection": "Does it actually print Arabic 80mm receipts cleanly on my Xprinter/SPRT without broken letters?",
+  "habit": "Pays local software via BaridiMob, CCP, cash on delivery, or in-person installation — rarely has Visa/Mastercard"
+ },
+ {
+  "id": "P002",
+  "name": "Raj",
+  "age": 39,
+  "segment": "Wholesale / Semi-Wholesale Merchant (B2B Facture NIF/RC, Devis, big credit)",
+  "income": 2984000,
+  "behaviour": "Hardware-bundle seeker (new shop opening)",
+  "behaviour_how": "Opening or upgrading a shop and wants software + 80mm thermal printer + barcode scanner tested and installed together.",
+  "objection": "Can you give me the DGI Jan 2027 compliance attestation (تعهّد مُعدّ البرنامج - المادة 51 مكرر)?",
+  "habit": "Relies on WhatsApp voice notes for tech support instead of email tickets"
+ },
+ {
+  "id": "P003",
+  "name": "Emil",
+  "age": 46,
+  "segment": "Phone / Electronics / Auto Parts Shop (warranty, debt book, IMEI/SKU)",
+  "income": 2059000,
+  "behaviour": "Tech-savvy growth buyer",
+  "behaviour_how": "Wants clean modern Arabic RTL UI, barcode printing, phone LAN access, fast checkout, and zero monthly USD subscription.",
+  "objection": "What if my Windows PC dies or catches a virus — do I lose my customers' debts and stock?",
+  "habit": "Pays local software via BaridiMob, CCP, cash on delivery, or in-person installation — rarely has Visa/Mastercard"
+ },
+ {
+  "id": "P004",
+  "name": "Owen",
+  "age": 55,
+  "segment": "COD E-Commerce Store (Yalidine/ZR Express tracking, returns, stock)",
+  "income": 3081000,
+  "behaviour": "Skeptical traditional owner (notebook/Excel loyal)",
+  "behaviour_how": "Uses paper notebook (كارني) or Excel, fears losing data, hates Windows errors, buys only after seeing it work live.",
+  "objection": "What happens after 6 months if I have a problem or the Finance Law changes?",
+  "habit": "Spends 10+ hours a day at the counter; hates long setups or English-only menus"
+ },
+ {
+  "id": "P005",
+  "name": "Sana",
+  "age": 52,
+  "segment": "Supérette / Retail Merchant (single counter, fast barcode checkout)",
+  "income": 1679000,
+  "behaviour": "Price-sensitive Ouedkniss shopper",
+  "behaviour_how": "Compares every software price against 8,000-15,000 DZD Ouedkniss listings and asks for a discount or cracked copy.",
+  "objection": "Can I try a real demo on my PC with my own Excel products before paying?",
+  "habit": "Relies on WhatsApp voice notes for tech support instead of email tickets"
+ },
+ {
+  "id": "P006",
+  "name": "Maya",
+  "age": 48,
+  "segment": "Supérette / Retail Merchant (single counter, fast barcode checkout)",
+  "income": 1079000,
+  "behaviour": "Skeptical traditional owner (notebook/Excel loyal)",
+  "behaviour_how": "Uses paper notebook (كارني) or Excel, fears losing data, hates Windows errors, buys only after seeing it work live.",
+  "objection": "Why pay 24,000 DZD when Ouedkniss has offline POS programs for 10,000 to 12,000 DZD?",
+  "habit": "Relies on WhatsApp voice notes for tech support instead of email tickets"
+ },
+ {
+  "id": "P007",
+  "name": "Selin",
+  "age": 48,
+  "segment": "COD E-Commerce Store (Yalidine/ZR Express tracking, returns, stock)",
+  "income": 949000,
+  "behaviour": "Tech-savvy growth buyer",
+  "behaviour_how": "Wants clean modern Arabic RTL UI, barcode printing, phone LAN access, fast checkout, and zero monthly USD subscription.",
+  "objection": "Why pay 24,000 DZD when Ouedkniss has offline POS programs for 10,000 to 12,000 DZD?",
+  "habit": "Pays local software via BaridiMob, CCP, cash on delivery, or in-person installation — rarely has Visa/Mastercard"
+ },
+ {
+  "id": "P008",
+  "name": "Ruby",
+  "age": 51,
+  "segment": "Supérette / Retail Merchant (single counter, fast barcode checkout)",
+  "income": 795000,
+  "behaviour": "Tax-worried TVA/Réel merchant",
+  "behaviour_how": "Heard about Algeria's Jan 1, 2027 Law 25-17 Art. 51 bis POS attestation rules and wants compliant B2B Factures, TVA/Timbre, and accountant exports.",
+  "objection": "What if my Windows PC dies or catches a virus — do I lose my customers' debts and stock?",
+  "habit": "Spends 10+ hours a day at the counter; hates long setups or English-only menus"
+ },
+ {
+  "id": "P009",
+  "name": "Nora",
+  "age": 29,
+  "segment": "Wholesale / Semi-Wholesale Merchant (B2B Facture NIF/RC, Devis, big credit)",
+  "income": 1801000,
+  "behaviour": "Skeptical traditional owner (notebook/Excel loyal)",
+  "behaviour_how": "Uses paper notebook (كارني) or Excel, fears losing data, hates Windows errors, buys only after seeing it work live.",
+  "objection": "Can you give me the DGI Jan 2027 compliance attestation (تعهّد مُعدّ البرنامج - المادة 51 مكرر)?",
+  "habit": "Spends 10+ hours a day at the counter; hates long setups or English-only menus"
+ },
+ {
+  "id": "P010",
+  "name": "Fatima",
+  "age": 46,
+  "segment": "Supérette / Retail Merchant (single counter, fast barcode checkout)",
+  "income": 1336000,
+  "behaviour": "Tax-worried TVA/Réel merchant",
+  "behaviour_how": "Heard about Algeria's Jan 1, 2027 Law 25-17 Art. 51 bis POS attestation rules and wants compliant B2B Factures, TVA/Timbre, and accountant exports.",
+  "objection": "Why pay 24,000 DZD when Ouedkniss has offline POS programs for 10,000 to 12,000 DZD?",
+  "habit": "Pays local software via BaridiMob, CCP, cash on delivery, or in-person installation — rarely has Visa/Mastercard"
+ },
+ {
+  "id": "P011",
+  "name": "Tariq",
+  "age": 47,
+  "segment": "Phone / Electronics / Auto Parts Shop (warranty, debt book, IMEI/SKU)",
+  "income": 1182000,
+  "behaviour": "Price-sensitive Ouedkniss shopper",
+  "behaviour_how": "Compares every software price against 8,000-15,000 DZD Ouedkniss listings and asks for a discount or cracked copy.",
+  "objection": "What if my Windows PC dies or catches a virus — do I lose my customers' debts and stock?",
+  "habit": "Checks Facebook ads and Ouedkniss late at night after closing the shop"
+ },
+ {
+  "id": "P012",
+  "name": "Felix",
+  "age": 46,
+  "segment": "Supérette / Retail Merchant (single counter, fast barcode checkout)",
+  "income": 1169000,
+  "behaviour": "Skeptical traditional owner (notebook/Excel loyal)",
+  "behaviour_how": "Uses paper notebook (كارني) or Excel, fears losing data, hates Windows errors, buys only after seeing it work live.",
+  "objection": "Why pay 24,000 DZD when Ouedkniss has offline POS programs for 10,000 to 12,000 DZD?",
+  "habit": "Relies on WhatsApp voice notes for tech support instead of email tickets"
+ },
+ {
+  "id": "P013",
+  "name": "Zoe",
+  "age": 52,
+  "segment": "Wholesale / Semi-Wholesale Merchant (B2B Facture NIF/RC, Devis, big credit)",
+  "income": 3818000,
+  "behaviour": "Hardware-bundle seeker (new shop opening)",
+  "behaviour_how": "Opening or upgrading a shop and wants software + 80mm thermal printer + barcode scanner tested and installed together.",
+  "objection": "What if my Windows PC dies or catches a virus — do I lose my customers' debts and stock?",
+  "habit": "Spends 10+ hours a day at the counter; hates long setups or English-only menus"
+ },
+ {
+  "id": "P014",
+  "name": "Dev",
+  "age": 32,
+  "segment": "Phone / Electronics / Auto Parts Shop (warranty, debt book, IMEI/SKU)",
+  "income": 1094000,
+  "behaviour": "Tax-worried TVA/Réel merchant",
+  "behaviour_how": "Heard about Algeria's Jan 1, 2027 Law 25-17 Art. 51 bis POS attestation rules and wants compliant B2B Factures, TVA/Timbre, and accountant exports.",
+  "objection": "What if my Windows PC dies or catches a virus — do I lose my customers' debts and stock?",
+  "habit": "Checks Facebook ads and Ouedkniss late at night after closing the shop"
+ },
+ {
+  "id": "P015",
+  "name": "Yusuf",
+  "age": 53,
+  "segment": "Wholesale / Semi-Wholesale Merchant (B2B Facture NIF/RC, Devis, big credit)",
+  "income": 5281000,
+  "behaviour": "Tech-savvy growth buyer",
+  "behaviour_how": "Wants clean modern Arabic RTL UI, barcode printing, phone LAN access, fast checkout, and zero monthly USD subscription.",
+  "objection": "Can you give me the DGI Jan 2027 compliance attestation (تعهّد مُعدّ البرنامج - المادة 51 مكرر)?",
+  "habit": "Spends 10+ hours a day at the counter; hates long setups or English-only menus"
+ },
+ {
+  "id": "P016",
+  "name": "Theo",
+  "age": 36,
+  "segment": "Supérette / Retail Merchant (single counter, fast barcode checkout)",
+  "income": 1741000,
+  "behaviour": "Price-sensitive Ouedkniss shopper",
+  "behaviour_how": "Compares every software price against 8,000-15,000 DZD Ouedkniss listings and asks for a discount or cracked copy.",
+  "objection": "Does it actually print Arabic 80mm receipts cleanly on my Xprinter/SPRT without broken letters?",
+  "habit": "Checks Facebook ads and Ouedkniss late at night after closing the shop"
+ },
+ {
+  "id": "P017",
+  "name": "Alma",
+  "age": 32,
+  "segment": "Supérette / Retail Merchant (single counter, fast barcode checkout)",
+  "income": 1428000,
+  "behaviour": "Price-sensitive Ouedkniss shopper",
+  "behaviour_how": "Compares every software price against 8,000-15,000 DZD Ouedkniss listings and asks for a discount or cracked copy.",
+  "objection": "Why pay 24,000 DZD when Ouedkniss has offline POS programs for 10,000 to 12,000 DZD?",
+  "habit": "Checks Facebook ads and Ouedkniss late at night after closing the shop"
+ },
+ {
+  "id": "P018",
+  "name": "Freya",
+  "age": 28,
+  "segment": "Phone / Electronics / Auto Parts Shop (warranty, debt book, IMEI/SKU)",
+  "income": 2223000,
+  "behaviour": "Tax-worried TVA/Réel merchant",
+  "behaviour_how": "Heard about Algeria's Jan 1, 2027 Law 25-17 Art. 51 bis POS attestation rules and wants compliant B2B Factures, TVA/Timbre, and accountant exports.",
+  "objection": "What if my Windows PC dies or catches a virus — do I lose my customers' debts and stock?",
+  "habit": "Checks Facebook ads and Ouedkniss late at night after closing the shop"
+ },
+ {
+  "id": "P019",
+  "name": "Harper",
+  "age": 33,
+  "segment": "Supérette / Retail Merchant (single counter, fast barcode checkout)",
+  "income": 1027000,
+  "behaviour": "Hardware-bundle seeker (new shop opening)",
+  "behaviour_how": "Opening or upgrading a shop and wants software + 80mm thermal printer + barcode scanner tested and installed together.",
+  "objection": "Can you give me the DGI Jan 2027 compliance attestation (تعهّد مُعدّ البرنامج - المادة 51 مكرر)?",
+  "habit": "Checks Facebook ads and Ouedkniss late at night after closing the shop"
+ },
+ {
+  "id": "P020",
+  "name": "Emma",
+  "age": 37,
+  "segment": "Phone / Electronics / Auto Parts Shop (warranty, debt book, IMEI/SKU)",
+  "income": 2065000,
+  "behaviour": "Price-sensitive Ouedkniss shopper",
+  "behaviour_how": "Compares every software price against 8,000-15,000 DZD Ouedkniss listings and asks for a discount or cracked copy.",
+  "objection": "Can I try a real demo on my PC with my own Excel products before paying?",
+  "habit": "Pays local software via BaridiMob, CCP, cash on delivery, or in-person installation — rarely has Visa/Mastercard"
+ }
+]

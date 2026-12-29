@@ -194,12 +194,12 @@ export default function CommandPaletteModal({ open, onClose }) {
                       type="button"
                       onMouseEnter={() => setActiveIndex(idx)}
                       onClick={() => selectItem(item)}
-                      className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-start transition-colors ${
+                      className={`flex w-full items-center gap-3 rounded-[var(--radius-control)] px-3.5 py-2.5 text-start transition-colors ${
                         active ? 'bg-accent text-foreground' : 'text-foreground hover:bg-muted/60'
                       }`}
                     >
                       <span
-                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border ${
+                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-control)] border ${
                           active
                             ? 'border-primary/25 bg-primary text-primary-foreground'
                             : 'border-border bg-muted/50 text-muted-foreground'
@@ -211,7 +211,7 @@ export default function CommandPaletteModal({ open, onClose }) {
                         <p className="truncate text-sm font-semibold">{item.label}</p>
                         <p className="truncate text-xs text-muted-foreground">{item.sub}</p>
                       </div>
-                      <span className="shrink-0 rounded-full border border-border bg-card px-2 py-0.5 text-[10px] text-muted-foreground">
+                      <span className="shrink-0 rounded-[var(--radius-control)] border border-border bg-card px-2 py-0.5 text-xs text-muted-foreground">
                         {item.type === 'route'
                           ? 'انتقال'
                           : item.type === 'product'
@@ -228,7 +228,7 @@ export default function CommandPaletteModal({ open, onClose }) {
           )}
         </div>
 
-        <div className="flex items-center justify-between border-t border-border bg-muted/40 px-4 py-2 text-[11px] text-muted-foreground">
+        <div className="flex items-center justify-between border-t border-border bg-transparent px-4 py-2 text-xs text-muted-foreground">
           <span>تنقّل بالأسهم ↑ ↓ واضغط Enter</span>
           <span className="font-mono">Esc للإغلاق</span>
         </div>

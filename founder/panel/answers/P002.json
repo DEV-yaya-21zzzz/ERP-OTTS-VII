@@ -1,0 +1,13 @@
+{
+  "id": "P002",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "trust",
+  "reason": "For wholesale B2B invoicing with NIF and RC, I cannot move my shop onto software right before January 2027 without the official DGI Article 51 bis attestation (تعهّد مُعدّ البرنامج). On top of that, I am opening and setting up a counter and want a tested bundle with an 80mm thermal printer and barcode scanner installed together, not just a Setup.exe that throws an Unknown Publisher warning.",
+  "objection": "No official DGI Article 51 bis publisher attestation for January 1, 2027, which puts my formal NIF/RC invoices and my accountant directly at risk with the tax office.",
+  "would_change_my_mind": "Giving me the official signed DGI Article 51 bis compliance attestation (تعهّد مُعدّ البرنامج) ready from day one, ideally paired with a tested printer and barcode scanner bundle.",
+  "price_too_cheap": 10000,
+  "price_cheap": 20000,
+  "price_expensive": 40000,
+  "price_too_expensive": 65000
+}

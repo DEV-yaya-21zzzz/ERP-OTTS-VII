@@ -70,16 +70,16 @@ export default function ExpensesPanel() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <div className={`${CARD_CLS} flex items-center justify-between p-5`}>
+        <div className={`${CARD_CLS} flex items-center justify-between p-4`}>
           <div>
             <p className="text-xs font-medium text-muted-foreground">إجمالي مصاريف الفترة</p>
             <p className="num-tabular mt-1 text-2xl font-bold text-destructive">{currency(data.total || 0)}</p>
           </div>
           <Wallet className="h-6 w-6 text-destructive" strokeWidth={1.75} />
         </div>
-        <div className={`${CARD_CLS} flex items-center justify-between p-5`}>
+        <div className={`${CARD_CLS} flex items-center justify-between p-4`}>
           <div>
             <p className="text-xs font-medium text-muted-foreground">عدد سندات الصرف</p>
             <p className="num-tabular mt-1 text-2xl font-bold text-foreground">{number((data.items || []).length)}</p>
@@ -100,7 +100,7 @@ export default function ExpensesPanel() {
       )}
 
       {/* Quick Expense Form */}
-      <form onSubmit={addExpense} className={`${CARD_CLS} space-y-4 p-5`}>
+      <form onSubmit={addExpense} className={`${CARD_CLS} space-y-4 p-4`}>
         <h3 className="text-sm font-semibold text-foreground">تسجيل مصروف تشغيلي جديد</h3>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           <div>
@@ -150,7 +150,7 @@ export default function ExpensesPanel() {
           </thead>
           <tbody className="divide-y divide-border">
             {(data.items || []).map((ex) => (
-              <tr key={ex.id} className="hover:bg-muted/35">
+              <tr key={ex.id} className="hover:bg-transparent">
                 <td className="num-tabular px-4 py-3 text-xs text-muted-foreground">{ex.expense_date}</td>
                 <td className="px-4 py-3"><span className={BADGE_NEUTRAL_CLS}>{ex.category}</span></td>
                 <td className="px-4 py-3 font-medium text-foreground">{ex.title}</td>
@@ -160,7 +160,7 @@ export default function ExpensesPanel() {
                   <button
                     type="button"
                     onClick={() => setDeleteTarget(ex)}
-                    className="rounded-lg border border-[var(--destructive-border)] bg-[var(--destructive-soft)] p-1.5 text-destructive"
+                    className="rounded-[var(--radius-control)] border border-[var(--destructive-border)] bg-[var(--destructive-soft)] p-1.5 text-destructive"
                   >
                     <Trash2 className="h-4 w-4" strokeWidth={1.75} />
                   </button>

@@ -34,6 +34,12 @@ jobs:
       - name: Build React client (Vite)
         run: npm --prefix client run build
 
+      - name: Run backend test suite
+        run: node --test server/test/*.test.js
+
+      - name: Run profiles & FIFO ledger verification
+        run: node server/scripts/test-profiles-ledger.js
+
       - name: Run Windows NSIS installer build (Setup.exe)
         run: npx electron-builder --win nsis --x64 --publish never
 

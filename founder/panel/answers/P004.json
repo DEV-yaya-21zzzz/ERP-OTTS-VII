@@ -1,0 +1,13 @@
+{
+  "id": "P004",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "trust",
+  "reason": "Between the Unknown Publisher warning on Windows, no automatic updates, and no DGI Article 51 bis attestation right before January 2027, I am not risking my orders and stock records on a v1.0.1 I have never seen work live. My Excel sheet and notebook are slower, but I know they will not lock up or leave me stranded after 6 months.",
+  "objection": "What happens after 6 months if Windows throws an error, I lose my data, or the Finance Law changes and there is still no official DGI attestation or automatic update?",
+  "would_change_my_mind": "Seeing it run live in front of me on a real PC with a signed Windows installer and the official DGI Article 51 bis attestation in place.",
+  "price_too_cheap": 6000,
+  "price_cheap": 15000,
+  "price_expensive": 28000,
+  "price_too_expensive": 45000
+}
