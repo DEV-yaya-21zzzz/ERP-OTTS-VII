@@ -22,6 +22,7 @@
     "better-sqlite3": "^12.11.1",
     "bidi-js": "^1.1.0",
     "cors": "^2.8.5",
+    "electron-updater": "^6.8.11",
     "express": "^4.21.2",
     "pdfkit": "^0.21.0",
     "read-excel-file": "9.3.32"
@@ -40,6 +41,14 @@
     "directories": {
       "output": "release"
     },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "DEV-yaya-21zzzz",
+        "repo": "ERP-OTTS-VII",
+        "releaseType": "release"
+      }
+    ],
     "files": [
       "electron/**/*",
       "server/src/**/*",

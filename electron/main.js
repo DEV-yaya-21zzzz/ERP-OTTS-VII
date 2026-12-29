@@ -26,6 +26,7 @@ const {
   getDefaultInvoicesRoot,
   isOutsideUserProfile,
 } = require('../server/src/utils/invoiceNaming');
+const updater = require('./updater');
 
 const PORT = Number(process.env.PORT) || 5050;
 const HOST = process.env.HOST || '0.0.0.0';
@@ -170,6 +171,63 @@ function openCustomerDisplay({ preview = false } = {}) {
   return true;
 }
 
+function buildTrayMenu(updaterState = null) {
+  const readyVersion = updaterState?.status === 'downloaded' ? updaterState.availableVersion : null;
+  const items = [
+    {
+      label: 'فتح ERP-OTTS',
+      click: () => {
+        if (!mainWindow || mainWindow.isDestroyed()) {
+          createWindow();
+        } else {
+          mainWindow.show();
+          if (mainWindow.isMinimized()) mainWindow.restore();
+          mainWindow.focus();
+        }
+      },
+    },
+    {
+      label: 'شاشة الزبون الثانية',
+      click: () => openCustomerDisplay({ preview: true }),
+    },
+  ];
+  if (readyVersion) {
+    items.push(
+      { type: 'separator' },
+      {
+        label: `إعادة التشغيل وتثبيت التحديث v${readyVersion}`,
+        click: () => updater.installUpdateNow(),
+      }
+    );
+  }
+  items.push(
+    { type: 'separator' },
+    {
+      label: 'إغلاق الخادم والخروج نهائياً',
+      click: () => {
+        forceQuit = true;
+        app.quit();
+      },
+    }
+  );
+  return Menu.buildFromTemplate(items);
+}
+
+function updateTrayForState(updaterState) {
+  if (!tray) return;
+  try {
+    const readyVersion = updaterState?.status === 'downloaded' ? updaterState.availableVersion : null;
+    tray.setToolTip(
+      readyVersion
+        ? `ERP-OTTS (Port ${PORT}) — تحديث جاهز v${readyVersion}`
+        : `ERP-OTTS (Port ${PORT})`
+    );
+    tray.setContextMenu(buildTrayMenu(updaterState));
+  } catch (err) {
+    console.warn('Tray update warning:', err.message);
+  }
+}
+
 function setupTray() {
   if (SMOKE_EXIT || tray) return;
   try {
@@ -177,33 +235,7 @@ function setupTray() {
     const img = iconPath ? nativeImage.createFromPath(iconPath) : nativeImage.createEmpty();
     tray = new Tray(img);
     tray.setToolTip(`ERP-OTTS (Port ${PORT})`);
-    const menu = Menu.buildFromTemplate([
-      {
-        label: 'فتح ERP-OTTS',
-        click: () => {
-          if (!mainWindow || mainWindow.isDestroyed()) {
-            createWindow();
-          } else {
-            mainWindow.show();
-            if (mainWindow.isMinimized()) mainWindow.restore();
-            mainWindow.focus();
-          }
-        },
-      },
-      {
-        label: 'شاشة الزبون الثانية',
-        click: () => openCustomerDisplay({ preview: true }),
-      },
-      { type: 'separator' },
-      {
-        label: 'إغلاق الخادم والخروج نهائياً',
-        click: () => {
-          forceQuit = true;
-          app.quit();
-        },
-      },
-    ]);
-    tray.setContextMenu(menu);
+    tray.setContextMenu(buildTrayMenu(updater.getState()));
     tray.on('double-click', () => {
       if (mainWindow && !mainWindow.isDestroyed()) {
         mainWindow.show();
@@ -415,6 +447,10 @@ app.whenReady().then(async () => {
     }
   });
 
+  ipcMain.handle('erp:updater-get-state', () => updater.getState());
+  ipcMain.handle('erp:updater-check', () => updater.checkForUpdates({ manual: true }));
+  ipcMain.handle('erp:updater-install', () => updater.installUpdateNow());
+
   screen.on('display-removed', () => {
     if (customerWindow && !customerWindow.isDestroyed() && !getSecondaryDisplay()) {
       customerWindow.close();
@@ -430,6 +466,14 @@ app.whenReady().then(async () => {
     httpServer = await startServer({ port: PORT, host: HOST });
     setupTray();
     createWindow();
+    updater.init({
+      getMainWindow: () => mainWindow,
+      isSmokeExit: SMOKE_EXIT,
+      onStateChange: updateTrayForState,
+      beforeInstall: () => {
+        forceQuit = true;
+      },
+    });
   } catch (err) {
     console.error('Electron failed to start backend server:', err);
     app.quit();
@@ -459,6 +503,12 @@ app.on('before-quit', () => {
   forceQuit = true;
   if (shutdownCompleted) return;
   shutdownCompleted = true;
+
+  try {
+    updater.dispose();
+  } catch {
+    /* ignore */
+  }
 
   try {
     const cfg = readDesktopConfig();

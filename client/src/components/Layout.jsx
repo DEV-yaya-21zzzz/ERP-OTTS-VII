@@ -5,11 +5,13 @@ import {
   AlertTriangle,
   Bell,
   Database,
+  Download,
   Moon,
   PanelLeft,
   Search,
   Sun,
   WifiOff,
+  X,
 } from 'lucide-react';
 import {
   AnimatedSidebarInset,
@@ -64,6 +66,8 @@ export default function Layout() {
   const [cmdOpen, setCmdOpen] = useState(false);
   const [alertsOpen, setAlertsOpen] = useState(false);
   const [alerts, setAlerts] = useState({ lowStock: [], expiring: [], overCredit: [] });
+  const [updaterState, setUpdaterState] = useState(null);
+  const [updateDismissed, setUpdateDismissed] = useState(false);
   const bellRef = useRef(null);
 
   useEffect(() => {
@@ -155,6 +159,24 @@ export default function Layout() {
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [alertsOpen]);
+
+  useEffect(() => {
+    const bridge = window.electronApp;
+    if (!bridge?.getUpdaterState) return undefined;
+    let active = true;
+    bridge.getUpdaterState().then((s) => {
+      if (active && s) setUpdaterState(s);
+    }).catch(() => {});
+    const unsubscribe = bridge.onUpdaterState?.((s) => {
+      if (!active || !s) return;
+      setUpdaterState(s);
+      if (s.status === 'downloaded') setUpdateDismissed(false);
+    });
+    return () => {
+      active = false;
+      unsubscribe?.();
+    };
+  }, []);
 
   const totalAlerts = alerts.lowStock.length + alerts.expiring.length + alerts.overCredit.length;
 
@@ -396,6 +418,34 @@ export default function Layout() {
             </button>
           </div>
         </header>
+
+        {updaterState?.status === 'downloaded' && !updateDismissed && (
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--success-border)] bg-[var(--success-soft)] px-4 py-2 text-xs text-foreground">
+            <div className="flex items-center gap-2 font-medium text-success">
+              <Download className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+              <span>
+                تحديث جديد جاهز (v{updaterState.availableVersion}) — سيُثبَّت تلقائياً عند الإغلاق أو اضغط للتثبيت الآن.
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => window.electronApp?.installUpdate?.()}
+                className="rounded-[var(--radius-control)] bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90"
+              >
+                إعادة التشغيل للتثبيت
+              </button>
+              <button
+                type="button"
+                onClick={() => setUpdateDismissed(true)}
+                aria-label="إخفاء مؤقتاً"
+                className="rounded-[var(--radius-control)] p-1 text-muted-foreground hover:bg-card hover:text-foreground"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+        )}
 
         <main
           className={

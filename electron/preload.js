@@ -16,6 +16,15 @@ contextBridge.exposeInMainWorld('electronApp', {
   pickInvoicesFolder: (options = {}) => ipcRenderer.invoke('erp:pick-invoices-folder', options),
   showInFolder: (targetPath) => ipcRenderer.invoke('erp:show-in-folder', targetPath),
   renderHtmlToPng: (options) => ipcRenderer.invoke('erp:render-html-to-png', options),
+  getUpdaterState: () => ipcRenderer.invoke('erp:updater-get-state'),
+  checkForUpdates: () => ipcRenderer.invoke('erp:updater-check'),
+  installUpdate: () => ipcRenderer.invoke('erp:updater-install'),
+  onUpdaterState: (callback) => {
+    if (typeof callback !== 'function') return () => {};
+    const handler = (_event, state) => callback(state);
+    ipcRenderer.on('updater:state', handler);
+    return () => ipcRenderer.removeListener('updater:state', handler);
+  },
   onCustomerDisplayState: (callback) => {
     if (typeof callback !== 'function') return () => {};
     const handler = (_event, state) => callback(state);

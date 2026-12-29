@@ -12,6 +12,7 @@ import {
   Lock,
   Monitor,
   Power,
+  RefreshCw,
   RotateCcw,
   ShieldCheck,
   Trash2,
@@ -73,6 +74,8 @@ export default function AdvancedTab({
   const [restoreMsg, setRestoreMsg] = useState('');
   const [pendingRestore, setPendingRestore] = useState(null);
   const [downloadingSqlite, setDownloadingSqlite] = useState(false);
+  const [updaterState, setUpdaterState] = useState(null);
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
 
   const loadDiagnostics = async () => {
     setDiagErr('');
@@ -86,6 +89,35 @@ export default function AdvancedTab({
   useEffect(() => {
     loadDiagnostics();
   }, []);
+
+  useEffect(() => {
+    const bridge = window.electronApp;
+    if (!bridge?.getUpdaterState) return undefined;
+    let active = true;
+    bridge.getUpdaterState().then((s) => {
+      if (active && s) setUpdaterState(s);
+    }).catch(() => {});
+    const unsubscribe = bridge.onUpdaterState?.((s) => {
+      if (active && s) setUpdaterState(s);
+    });
+    return () => {
+      active = false;
+      unsubscribe?.();
+    };
+  }, []);
+
+  const handleCheckUpdates = async () => {
+    if (!window.electronApp?.checkForUpdates) return;
+    setCheckingUpdate(true);
+    try {
+      const next = await window.electronApp.checkForUpdates();
+      if (next) setUpdaterState(next);
+    } catch (err) {
+      showToast(err?.message || 'تعذر التحقق من التحديثات');
+    } finally {
+      setCheckingUpdate(false);
+    }
+  };
 
   const copyLanUrl = async (url) => {
     try {
@@ -540,6 +572,95 @@ export default function AdvancedTab({
         </div>
       </div>
 
+      {/* Auto-Update (GitHub Releases / electron-updater) */}
+      <div className={`${CARD_CLS} space-y-4 p-4`}>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
+          <div className="flex items-center gap-2">
+            <Download className="h-4 w-4 text-primary" strokeWidth={1.75} />
+            <h3 className="font-semibold text-foreground">التحديثات التلقائية (Auto-Update)</h3>
+          </div>
+          <span
+            className={
+              updaterState?.status === 'downloaded' || updaterState?.status === 'up-to-date'
+                ? BADGE_SUCCESS_CLS
+                : BADGE_NEUTRAL_CLS
+            }
+          >
+            {updaterState?.status === 'checking'
+              ? 'جاري الفحص...'
+              : updaterState?.status === 'available'
+                ? `تحديث متوفر v${updaterState.availableVersion}`
+                : updaterState?.status === 'downloading'
+                  ? `جاري التنزيل ${updaterState.progress || 0}%`
+                  : updaterState?.status === 'downloaded'
+                    ? `جاهز للتثبيت v${updaterState.availableVersion}`
+                    : updaterState?.status === 'up-to-date'
+                      ? 'آخر إصدار مثبّت'
+                      : updaterState?.status === 'offline'
+                        ? 'غير متصل بالإنترنت'
+                        : updaterState?.status === 'error'
+                          ? 'تعذر التحقق'
+                          : updaterState?.status === 'dev'
+                            ? 'وضع التطوير'
+                            : 'متصفح محلي'}
+          </span>
+        </div>
+
+        <p className="text-xs leading-relaxed text-muted-foreground">
+          يتحقق البرنامج تلقائياً عند توفر الإنترنت من قناة الإصدارات الرسمية (GitHub Releases) وينزّل التحديثات في الخلفية دون مقاطعة نقطة البيع. يتم التثبيت عند إغلاق البرنامج أو بالضغط على إعادة التشغيل.
+        </p>
+
+        {updaterState?.status === 'downloading' && (
+          <div className="space-y-1.5">
+            <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+              <div
+                className="h-full bg-primary transition-all duration-300"
+                style={{ width: `${Math.max(2, Math.min(100, updaterState.progress || 0))}%` }}
+              />
+            </div>
+            <p className="num-tabular text-xs text-muted-foreground">
+              {formatBytes(updaterState.transferredBytes)} / {formatBytes(updaterState.totalBytes)} ({updaterState.progress || 0}%)
+            </p>
+          </div>
+        )}
+
+        {updaterState?.error && (
+          <p className="text-xs text-muted-foreground">{updaterState.error}</p>
+        )}
+
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="num-tabular text-xs text-muted-foreground">
+            الإصدار الحالي: <span className="font-mono font-semibold text-foreground">v{updaterState?.currentVersion || '1.0.2'}</span>
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            {window.electronApp?.checkForUpdates && (
+              <button
+                type="button"
+                disabled={checkingUpdate || updaterState?.status === 'checking' || updaterState?.status === 'downloading'}
+                onClick={handleCheckUpdates}
+                className={SECONDARY_BTN_CLS}
+              >
+                {checkingUpdate || updaterState?.status === 'checking' ? (
+                  <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} />
+                ) : (
+                  <RefreshCw className="h-4 w-4" strokeWidth={1.75} />
+                )}
+                التحقق من التحديثات
+              </button>
+            )}
+            {updaterState?.status === 'downloaded' && (
+              <GlowButton
+                type="button"
+                onClick={() => window.electronApp?.installUpdate?.()}
+              >
+                <Download className="h-4 w-4" strokeWidth={1.75} />
+                إعادة التشغيل والتثبيت الآن
+              </GlowButton>
+            )}
+          </div>
+        </div>
+      </div>
+
       {/* System Runtime Info */}
       <div className={`${CARD_CLS} space-y-4 p-4`}>
         <div>
@@ -553,7 +674,9 @@ export default function AdvancedTab({
               <p className="text-sm font-semibold text-foreground">
                 {t('app.name')} · {diag?.runtime === 'electron' ? 'بيئة سطح المكتب Electron' : 'وضع الخادم المحلي'}
               </p>
-              <p className="text-xs text-muted-foreground">{t('settings.advanced.version')}</p>
+              <p className="num-tabular text-xs text-muted-foreground">
+                {updaterState?.currentVersion ? `الإصدار ${updaterState.currentVersion}` : t('settings.advanced.version')}
+              </p>
             </div>
           </div>
           <div className="flex items-center gap-3 rounded-[var(--radius-control)] border border-border bg-transparent px-4 py-3">
