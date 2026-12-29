@@ -4,7 +4,7 @@ import { Loader2 } from 'lucide-react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import Layout from './components/Layout';
 import AuthPage from './pages/AuthPage';
-import ShutterOverlay from './components/auth/ShutterOverlay';
+import { ShutterProvider } from './components/ShutterTransition';
 
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const Products = lazy(() => import('./pages/Products'));
@@ -26,7 +26,7 @@ function PageSpinner() {
 }
 
 function AppRoutes() {
-  const { isAuthenticated, loading, shutterPhase, shutterMode } = useAuth();
+  const { isAuthenticated, loading } = useAuth();
 
   if (loading) {
     return (
@@ -62,7 +62,6 @@ function AppRoutes() {
           </Routes>
         </Suspense>
       )}
-      <ShutterOverlay phase={shutterPhase} mode={shutterMode} />
     </>
   );
 }
@@ -70,9 +69,11 @@ function AppRoutes() {
 export default function App() {
   return (
     <BrowserRouter>
-      <AuthProvider>
-        <AppRoutes />
-      </AuthProvider>
+      <ShutterProvider>
+        <AuthProvider>
+          <AppRoutes />
+        </AuthProvider>
+      </ShutterProvider>
     </BrowserRouter>
   );
 }
