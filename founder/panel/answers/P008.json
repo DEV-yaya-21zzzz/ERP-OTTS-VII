@@ -1,0 +1,13 @@
+{
+  "id": "P008",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "trust",
+  "reason": "I like the Arabic interface and one-time price without a subscription, but I cannot spend 24,000 DZD right now on software that still lacks the official DGI Article 51 bis attestation before January 2027. Between the Unknown Publisher warning on install and backup being only local on my PC, I do not feel safe trusting it with my tax invoices and customers' debts.",
+  "objection": "Without an official DGI Article 51 bis attestation I still worry about compliance, and if my counter Windows PC dies or catches a virus, a local-only backup on that same machine could be lost along with my customers' debts and stock.",
+  "would_change_my_mind": "Official DGI Article 51 bis publisher attestation, a properly signed Windows installer with no Unknown Publisher warning, and automatic off-PC backup so my debts and stock survive if the PC dies.",
+  "price_too_cheap": 6000,
+  "price_cheap": 15000,
+  "price_expensive": 28000,
+  "price_too_expensive": 45000
+}

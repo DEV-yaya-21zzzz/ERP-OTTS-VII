@@ -1,0 +1,32 @@
+{
+  "business": "ERP-OTTS-VII Pro (DZD — Base Launch Model @ 24,000 DZD, post-readiness gates)",
+  "unit": "license",
+  "price": 24000,
+  "variable": [
+    {"label": "Paid Lead & Acquisition Cost (CAC: ~12 leads x 300 DZD est.)", "cost": 3600},
+    {"label": "Onboarding, Setup & 6-mo Remote Support (2h x 1,000 DZD est.)", "cost": 2000},
+    {"label": "Blended Payment Fees / USB Box / Yalidine COD (30% physical)", "cost": 600},
+    {"label": "IFU Auto-Entrepreneur Tax (0.5% ANAE — accountant to verify)", "cost": 120}
+  ],
+  "fixed_monthly": [
+    {"label": "Founder / Dev & Maintenance Draw (lean full-time est.)", "cost": 50000},
+    {"label": "Ouedkniss Store, SaaS Tools & APIs (est.)", "cost": 7500},
+    {"label": "Accounting / Tax / Legal Reserve (est.)", "cost": 5000},
+    {"label": "Fiber Internet & Pro WhatsApp Phone (est.)", "cost": 4000},
+    {"label": "Domain, Demo VPS & Cloud Backup Storage (est.)", "cost": 3500},
+    {"label": "CASNOS Social Security Floor (24,000/yr, winalco.dz 2026)", "cost": 2000},
+    {"label": "OV Code Signing Cert Amort. (~$99/yr + FX, my-ssl.com 2026)", "cost": 1200}
+  ],
+  "startup": [
+    {"label": "Initial Ad Validation Sprint (100-150 leads est.)", "cost": 45000},
+    {"label": "Demo Videos, Landing Page & First 20 USB Boxes (est.)", "cost": 26000},
+    {"label": "License / HWID Anti-Piracy + Auto-Updater Build/VPS (est.)", "cost": 25000},
+    {"label": "Real Hardware QA Kit (80mm Xprinter + 2D Scanner + Rolls)", "cost": 21000},
+    {"label": "Windows OV Code Signing Cert Year 1 (Certum + FX est.)", "cost": 18000},
+    {"label": "ANAE Registration & DGI / Art. 51 bis Legal Consult (est.)", "cost": 15000}
+  ],
+  "days_per_month": 26,
+  "capacity_per_day": 2.0,
+  "plan_per_day": 1.0,
+  "ramp_per_day": [0.15, 0.23, 0.31, 0.42, 0.54, 0.62, 0.69, 0.77, 0.85, 0.92, 1.00, 1.08]
+}

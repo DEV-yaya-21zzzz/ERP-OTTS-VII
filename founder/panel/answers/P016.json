@@ -1,0 +1,13 @@
+{
+  "id": "P016",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "price",
+  "reason": "At 24,000 DZD upfront plus 8,000 DZD a year for maintenance after year one, this is way above the 8,000 to 15,000 DZD POS listings I see on Ouedkniss every night. For a single-counter supérette, I'm not paying top price for a v1.0.1 when I'd normally ask for a steep discount or look for something cheaper.",
+  "objection": "Even before worrying about the Unknown Publisher warning and missing DGI Article 51 bis attestation, I don't know if Arabic 80mm receipts actually print cleanly on my Xprinter/SPRT without broken letters—saying it uses Rubik receipts isn't proof it works on my printer.",
+  "would_change_my_mind": "A lower price closer to 12,000 to 15,000 DZD and a real demo or test print proving clean Arabic 80mm receipts on Xprinter/SPRT before I pay.",
+  "price_too_cheap": 4000,
+  "price_cheap": 9000,
+  "price_expensive": 15000,
+  "price_too_expensive": 22000
+}

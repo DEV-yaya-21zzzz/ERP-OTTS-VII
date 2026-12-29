@@ -1,0 +1,13 @@
+{
+  "id": "P001",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "price",
+  "reason": "24,000 DZD is way above the 8,000 to 15,000 DZD software I see on Ouedkniss every day, and that is a lot to drop on a v1.0.1 app with no free trial. Before paying upfront by BaridiMob, I would either negotiate hard for a discount or keep looking for a cheaper listing.",
+  "objection": "Even with the Rubik receipt claim, my biggest doubt is whether it actually prints Arabic 80mm receipts cleanly on my Xprinter or SPRT without broken letters, and the Unknown Publisher warning plus single admin login make it feel rough for the money.",
+  "would_change_my_mind": "A price closer to 12,000 DZD via BaridiMob or cash after a free trial or real video proving connected Arabic receipts on an Xprinter and solid COD return tracking.",
+  "price_too_cheap": 4000,
+  "price_cheap": 9000,
+  "price_expensive": 15000,
+  "price_too_expensive": 22000
+}

@@ -1,0 +1,13 @@
+{
+  "id": "P003",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "trust",
+  "reason": "The price and features hit what I want—Arabic RTL, barcodes, phone Wi-Fi access, and no monthly dollar subscription—and 24,000 DZD one-time is fair. Still, I am not buying a v1.0.1 installer that pops up an Unknown Publisher warning and only backs up locally on the same PC, with no DGI Article 51 bis attestation and no restricted cashier login yet.",
+  "objection": "If my Windows PC dies, gets stolen, or catches a virus—especially when I am bypassing an Unknown Publisher warning to install it—an automatic local backup on that same machine goes down with it, and I cannot risk losing my customers' debts and stock. On top of that, I do not see IMEI or warranty tracking mentioned, and single admin access is risky if anyone else touches the counter.",
+  "would_change_my_mind": "Automatic off-PC encrypted backup (to cloud or a separate USB/phone) with a simple, proven one-click restore shown in a real demo.",
+  "price_too_cheap": 6000,
+  "price_cheap": 15000,
+  "price_expensive": 35000,
+  "price_too_expensive": 55000
+}
