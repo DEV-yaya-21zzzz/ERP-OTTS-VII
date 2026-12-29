@@ -1,6 +1,6 @@
 {
   "name": "erp-otts-server",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "ERP-OTTS offline ERP & POS backend (Express + SQLite)",
   "main": "src/index.js",
   "scripts": {

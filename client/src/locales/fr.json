@@ -336,7 +336,7 @@
       "resetSettings": "Réinitialiser les paramètres",
       "about": "À propos",
       "aboutDesc": "Environnement local et base de données.",
-      "version": "Version 1.0.3",
+      "version": "Version 1.0.4",
       "offlineMode": "100% Hors-ligne",
       "offlineDesc": "Base SQLite locale · aucune connexion requise",
       "printNote": "Les coordonnées fiscales (RC, NIF, NIS, AI) apparaissent automatiquement sur les factures A4."

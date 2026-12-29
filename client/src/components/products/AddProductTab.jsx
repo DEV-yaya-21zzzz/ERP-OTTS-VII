@@ -27,6 +27,7 @@ import {
   segmentBtnCls,
 } from '../../lib/ui';
 import GlowButton from '../GlowButton';
+import MultiplyQtyModal from '../MultiplyQtyModal';
 import { ProductFormFields } from '../ProductFormModal';
 
 const TARGET_FIELDS = [
@@ -101,6 +102,7 @@ function ContinuousScanMode({ onChanged }) {
   const [status, setStatus] = useState(null);
   const [sessionLog, setSessionLog] = useState([]);
   const [step, setStep] = useState('barcode'); // barcode | existing | new
+  const [multiplyOpen, setMultiplyOpen] = useState(false);
 
   const barcodeRef = useRef(null);
   const nameRef = useRef(null);
@@ -111,6 +113,18 @@ function ContinuousScanMode({ onChanged }) {
   useEffect(() => {
     barcodeRef.current?.focus();
   }, []);
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (multiplyOpen || step === 'barcode' || busy) return;
+      if ((e.key === '*' || e.code === 'NumpadMultiply') && !e.ctrlKey && !e.altKey && !e.metaKey) {
+        e.preventDefault();
+        setMultiplyOpen(true);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, [multiplyOpen, step, busy]);
 
   const resetToBarcode = (message = null) => {
     setBarcode('');
@@ -292,7 +306,10 @@ function ContinuousScanMode({ onChanged }) {
                 </p>
               </div>
               <div className="sm:col-span-3">
-                <label className={LABEL_CLS}>كمية مضافة</label>
+                <label className={`${LABEL_CLS} flex items-center justify-between`}>
+                  <span>كمية مضافة</span>
+                  <kbd dir="ltr" className="rounded border border-border bg-muted px-1 font-mono text-[11px] font-bold text-primary">*</kbd>
+                </label>
                 <input
                   ref={addQtyRef}
                   type="number"
@@ -354,7 +371,10 @@ function ContinuousScanMode({ onChanged }) {
                 />
               </div>
               <div className="sm:col-span-2">
-                <label className={LABEL_CLS}>4. الكمية</label>
+                <label className={`${LABEL_CLS} flex items-center justify-between`}>
+                  <span>4. الكمية</span>
+                  <kbd dir="ltr" className="rounded border border-border bg-muted px-1 font-mono text-[11px] font-bold text-primary">*</kbd>
+                </label>
                 <input
                   ref={qtyRef}
                   type="number"
@@ -424,6 +444,33 @@ function ContinuousScanMode({ onChanged }) {
             </table>
           </div>
         </div>
+      )}
+      {multiplyOpen && (
+        <MultiplyQtyModal
+          title={step === 'existing' ? 'تحديد الكمية المضافة' : 'تحديد الكمية الأولية'}
+          productName={step === 'existing' ? existing?.name || '' : name.trim() || 'منتج جديد'}
+          stockQuantity={step === 'existing' ? existing?.stock_quantity ?? 0 : null}
+          stockLabel="الرصيد الحالي"
+          ignoreStockLimit
+          initialQty={qty}
+          confirmLabel="تعيين"
+          onConfirm={(nextQty) => {
+            setQty(String(nextQty));
+            setMultiplyOpen(false);
+            requestAnimationFrame(() => {
+              const ref = step === 'existing' ? addQtyRef : qtyRef;
+              ref.current?.focus();
+              ref.current?.select();
+            });
+          }}
+          onClose={() => {
+            setMultiplyOpen(false);
+            requestAnimationFrame(() => {
+              const ref = step === 'existing' ? addQtyRef : qtyRef;
+              ref.current?.focus();
+            });
+          }}
+        />
       )}
     </div>
   );

@@ -11,6 +11,7 @@ import {
   SECONDARY_BTN_CLS,
 } from '../lib/ui';
 import GlowButton from './GlowButton';
+import MultiplyQtyModal from './MultiplyQtyModal';
 
 /**
  * Rapid "Sell & Add" modal triggered directly from POS when a scanned barcode is missing.
@@ -36,8 +37,18 @@ export default function QuickProductModal({
   const [showMore, setShowMore] = useState(Boolean(initialCategory || initialIsService));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [multiplyOpen, setMultiplyOpen] = useState(false);
 
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
+
+  const handleModalKeyDown = (e) => {
+    if (multiplyOpen || form.is_service || saving) return;
+    if ((e.key === '*' || e.code === 'NumpadMultiply') && !e.ctrlKey && !e.altKey && !e.metaKey) {
+      e.preventDefault();
+      e.stopPropagation();
+      setMultiplyOpen(true);
+    }
+  };
 
   const save = async (e) => {
     e.preventDefault();
@@ -81,6 +92,7 @@ export default function QuickProductModal({
     <div role="presentation" className={MODAL_OVERLAY_CLS} onClick={() => !saving && onClose?.()}>
       <form
         onSubmit={save}
+        onKeyDown={handleModalKeyDown}
         onClick={(e) => e.stopPropagation()}
         className={`w-full max-w-md ${MODAL_PANEL_CLS}`}
         role="dialog"
@@ -164,14 +176,27 @@ export default function QuickProductModal({
             خدمة إلكترونية / غير مخزنية (تظهر في لوحة «خدمات / ∞»)
           </label>
 
-          <button
-            type="button"
-            onClick={() => setShowMore((v) => !v)}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline"
-          >
-            {showMore ? <ChevronUp className="h-4 w-4" strokeWidth={1.75} /> : <ChevronDown className="h-4 w-4" strokeWidth={1.75} />}
-            {showMore ? 'إخفاء الحقول الاختيارية' : 'حقول اختيارية (الكمية، التكلفة، الفئة، الموقع)'}
-          </button>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => setShowMore((v) => !v)}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline"
+            >
+              {showMore ? <ChevronUp className="h-4 w-4" strokeWidth={1.75} /> : <ChevronDown className="h-4 w-4" strokeWidth={1.75} />}
+              {showMore ? 'إخفاء الحقول الاختيارية' : 'حقول اختيارية (الكمية، التكلفة، الفئة، الموقع)'}
+            </button>
+            {!form.is_service && (
+              <button
+                type="button"
+                onClick={() => setMultiplyOpen(true)}
+                title="تحديد الكمية الأولية (*)"
+                className="num-tabular inline-flex items-center gap-1 rounded-[var(--radius-control)] border border-border bg-muted/60 px-2 py-0.5 text-xs font-semibold text-foreground hover:bg-muted"
+              >
+                <kbd dir="ltr" className="font-mono font-bold text-primary">*</kbd>
+                <span>الكمية: {form.stock_quantity || '1'}</span>
+              </button>
+            )}
+          </div>
 
           {showMore && (
             <div className="grid grid-cols-2 gap-3 rounded-[var(--radius-control)] border border-border bg-transparent p-3">
@@ -223,6 +248,21 @@ export default function QuickProductModal({
           </GlowButton>
         </div>
       </form>
+
+      {multiplyOpen && (
+        <MultiplyQtyModal
+          title="تحديد الكمية الأولية"
+          productName={form.name.trim() || 'منتج جديد'}
+          ignoreStockLimit
+          initialQty={form.stock_quantity}
+          confirmLabel="تعيين"
+          onConfirm={(nextQty) => {
+            setForm((prev) => ({ ...prev, stock_quantity: String(nextQty) }));
+            setMultiplyOpen(false);
+          }}
+          onClose={() => setMultiplyOpen(false)}
+        />
+      )}
     </div>
   );
 }
