@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, CheckSquare, RotateCcw, Square, X } from 'lucide-react';
+import { AlertTriangle, CheckSquare, Square, X } from 'lucide-react';
 import { api } from '../lib/api';
 import { currency, number } from '../lib/format';
 import { PAYMENT_LABELS, roundMoney } from '../lib/fiscal';
@@ -136,31 +136,26 @@ export default function ReturnModal({ invoice, onClose, onReturned }) {
         onClick={(e) => e.stopPropagation()}
         className={`flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden ${MODAL_PANEL_CLS}`}
       >
-        <div className="flex items-center justify-between border-b border-border px-6 py-4">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--warning-border)] bg-[var(--warning-soft)] text-warning">
-              <RotateCcw className="h-4 w-4" strokeWidth={1.75} />
-            </div>
-            <div>
-              <h2 className="text-base font-bold text-foreground">
-                مرتجع / إشعار دائن — {invoice.invoice_number}
-              </h2>
-              <p className="text-xs text-muted-foreground">
-                {invoice.customer_name || 'زبون عابر'} · {PAYMENT_LABELS[invoice.payment_method] || 'نقداً'}
-              </p>
-            </div>
+        <div className="flex items-center justify-between border-b border-border px-4 py-3">
+          <div>
+            <h2 className="text-base font-bold text-foreground">
+              مرتجع / إشعار دائن — {invoice.invoice_number}
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              {invoice.customer_name || 'زبون عابر'} · {PAYMENT_LABELS[invoice.payment_method] || 'نقداً'}
+            </p>
           </div>
           <button
             type="button"
             disabled={busy}
             onClick={onClose}
-            className="rounded-xl p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+            className="rounded-[var(--radius-control)] p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
           >
             <X className="h-4 w-4" strokeWidth={1.75} />
           </button>
         </div>
 
-        <div className="flex-1 space-y-5 overflow-y-auto p-6">
+        <div className="flex-1 space-y-5 overflow-y-auto p-4">
           {error && (
             <div className={ALERT_ERROR_CLS}>
               <AlertTriangle className="h-4 w-4 shrink-0" strokeWidth={1.75} />
@@ -173,7 +168,7 @@ export default function ReturnModal({ invoice, onClose, onReturned }) {
           ) : (
             <>
               {detail?.returns?.length > 0 && (
-                <div className="rounded-xl border border-[var(--warning-border)] bg-[var(--warning-soft)] px-4 py-2.5 text-xs text-foreground">
+                <div className="rounded-[var(--radius-control)] border border-[var(--warning-border)] bg-[var(--warning-soft)] px-4 py-2.5 text-xs text-foreground">
                   يوجد {number(detail.returns.length)} مرتجع سابق على هذه الفاتورة:{' '}
                   {detail.returns.map((r) => r.invoice_number).join('، ')}
                 </div>
@@ -201,7 +196,7 @@ export default function ReturnModal({ invoice, onClose, onReturned }) {
                   </div>
                 </div>
 
-                <div className="divide-y divide-border overflow-hidden rounded-xl border border-border">
+                <div className="divide-y divide-border overflow-hidden rounded-[var(--radius-control)] border border-border">
                   {items.map((it) => {
                     const maxQ = Number(it.quantity) || 0;
                     const q = Math.max(0, Math.min(maxQ, Math.round(Number(quantities[it.id]) || 0)));
@@ -273,7 +268,7 @@ export default function ReturnModal({ invoice, onClose, onReturned }) {
                 </div>
               </div>
 
-              <label className="flex cursor-pointer items-center justify-between rounded-[var(--radius-control)] border border-border bg-muted/40 px-4 py-3">
+              <label className="flex cursor-pointer items-center justify-between rounded-[var(--radius-control)] border border-border bg-transparent px-4 py-3">
                 <div>
                   <p className="text-sm font-medium text-foreground">إعادة الكميات المرتجعة إلى المخزون</p>
                   <p className="text-xs text-muted-foreground">
@@ -288,7 +283,7 @@ export default function ReturnModal({ invoice, onClose, onReturned }) {
                 />
               </label>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-muted/40 px-4 py-3 text-sm">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-control)] border border-border bg-transparent px-4 py-3 text-sm">
                 <span className="text-muted-foreground">
                   إجمالي الاسترداد المتوقع ({number(preview.selectedCount)} وحدة):
                 </span>
@@ -300,7 +295,7 @@ export default function ReturnModal({ invoice, onClose, onReturned }) {
           )}
         </div>
 
-        <div className="flex items-center justify-end gap-2.5 border-t border-border px-6 py-4">
+        <div className="flex items-center justify-end gap-2.5 border-t border-border px-4 py-3">
           <button type="button" disabled={busy} onClick={onClose} className={SECONDARY_BTN_CLS}>
             إلغاء
           </button>

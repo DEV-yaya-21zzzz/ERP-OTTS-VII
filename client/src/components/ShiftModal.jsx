@@ -98,7 +98,7 @@ export default function ShiftModal({ shift, onClose, onUpdated }) {
         onClick={(e) => e.stopPropagation()}
         className={`flex max-h-[90vh] w-full max-w-lg flex-col ${MODAL_PANEL_CLS}`}
       >
-        <div className="flex items-center justify-between border-b border-border px-6 py-4">
+        <div className="flex items-center justify-between border-b border-border px-4 py-3">
           <div className="flex items-center gap-2.5">
             {shift ? (
               <Unlock className="h-5 w-5 text-success" />
@@ -117,7 +117,7 @@ export default function ShiftModal({ shift, onClose, onUpdated }) {
             type="button"
             onClick={onClose}
             aria-label="إغلاق"
-            className="rounded-xl p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+            className="rounded-[var(--radius-control)] p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
           >
             <X className="h-5 w-5" />
           </button>
@@ -253,7 +253,7 @@ export default function ShiftModal({ shift, onClose, onUpdated }) {
                   {shift.movements?.length > 0 && (
                     <div className="space-y-1.5">
                       <p className="text-xs font-semibold text-muted-foreground">حركات الصندوق خلال الوردية</p>
-                      <div className="max-h-40 divide-y divide-border overflow-y-auto rounded-xl border border-border">
+                      <div className="max-h-40 divide-y divide-border overflow-y-auto rounded-[var(--radius-control)] border border-border">
                         {shift.movements.map((m) => (
                           <div key={m.id} className="flex items-center justify-between px-3 py-2 text-xs">
                             <span className="flex items-center gap-1.5">
@@ -325,7 +325,7 @@ export default function ShiftModal({ shift, onClose, onUpdated }) {
 
               {tab === 'close' && (
                 <form onSubmit={handleCloseShift} className="space-y-4">
-                  <div className="flex items-center justify-between rounded-xl border border-border bg-muted/40 px-4 py-3 text-sm">
+                  <div className="flex items-center justify-between rounded-[var(--radius-control)] border border-border bg-transparent px-4 py-3 text-sm">
                     <span className="text-muted-foreground">الرصيد المتوقع برمجياً</span>
                     <span className="num-tabular font-bold text-primary">{currency(expected)}</span>
                   </div>
@@ -341,7 +341,7 @@ export default function ShiftModal({ shift, onClose, onUpdated }) {
                       className={`${INPUT_CLS} num-tabular text-xl font-bold`}
                     />
                   </div>
-                  <div className="flex items-center justify-between rounded-xl border border-border px-4 py-3 text-sm">
+                  <div className="flex items-center justify-between rounded-[var(--radius-control)] border border-border px-4 py-3 text-sm">
                     <span className="text-muted-foreground">الفارق المتوقع</span>
                     <span
                       className={`num-tabular font-bold ${

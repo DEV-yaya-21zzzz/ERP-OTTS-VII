@@ -221,7 +221,7 @@ exports.stats = (req, res) => {
   const prevSell = roundMoney(prevSales?.sell);
   const prevProfit = roundMoney((prevSales?.sell || 0) - (prevSales?.buy || 0));
   const calcDeltaPct = (cur, prev) => {
-    if (!prev || Math.abs(prev) < 0.01) return cur > 0 ? 100 : 0;
+    if (!prev || Math.abs(prev) < 0.01) return null;
     return Math.round(((cur - prev) / Math.abs(prev)) * 1000) / 10;
   };
 
@@ -349,7 +349,10 @@ exports.zreport = (req, res) => {
     .prepare(
       `SELECT COALESCE(SUM(amount), 0) AS total
        FROM customer_payments
-       WHERE payment_method = 'cash' AND created_at >= ? AND created_at <= ?`
+       WHERE payment_method = 'cash'
+         AND status = 'active'
+         AND affects_shift = 1
+         AND created_at >= ? AND created_at <= ?`
     )
     .get(`${date} 00:00:00`, `${date} 23:59:59`).total;
   totals.debtCash = roundMoney(debtCash || 0);

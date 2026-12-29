@@ -106,7 +106,14 @@ function drawKeyValueRow(doc, label, value, x, y, width, bold = false, fontSize 
 
 function estimateThermalHeight(docModel) {
   if (docModel.kind === 'zreport') return 520;
-  if (docModel.kind === 'customer_statement') return 560;
+  if (docModel.kind === 'customer_statement' || docModel.kind === 'supplier_statement') {
+    const rows = docModel.statement?.ledger?.length || 0;
+    return Math.max(520, 320 + rows * 20);
+  }
+  if (docModel.kind === 'payment_receipt') {
+    const allocs = docModel.receipt?.allocations?.length || 0;
+    return Math.max(360, 290 + allocs * 18);
+  }
   if (docModel.kind === 'test') return 290;
   const tplCfg = docModel.template?.config || docModel.template || {};
   const barcodePad = tplCfg.showBarcodeRef !== false ? 48 : 0;
@@ -877,45 +884,171 @@ function renderZReport(doc, docModel, spec) {
   y = drawKeyValueRow(doc, 'Cash in drawer', zr.cashDrawerFormatted, margin, y, contentWidth, true, thermal ? 9 : 11);
 }
 
-function renderCustomerStatement(doc, docModel, spec) {
+function renderEntityStatement(doc, docModel, spec) {
   const { width, margin, thermal } = spec;
   const contentWidth = width - margin * 2;
   const st = docModel.statement;
+  const ent = st.entity || st.customer;
+  const isCust = st.entityType !== 'supplier';
   let y = margin;
 
   y = renderStoreHeader(doc, docModel.store, margin, y, contentWidth, thermal);
-  doc.font('Bold').fontSize(thermal ? 9.5 : 13).fillColor('#0f172a');
-  drawText(doc, 'Customer Statement', margin, y, { width: contentWidth, align: 'left' });
-  y += doc.currentLineHeight() + 4;
-  doc.font('Bold').fontSize(10).fillColor('#0f172a');
-  y = drawWrappedText(doc, st.customer.name, margin, y, contentWidth);
-  doc.font('Regular').fontSize(8.5).fillColor('#475569');
-  if (st.customer.phone) y = drawWrappedText(doc, `Tel: ${st.customer.phone}`, margin, y, contentWidth);
-  if (st.customer.address) y = drawWrappedText(doc, st.customer.address, margin, y, contentWidth);
-  if (st.customer.nif) y = drawWrappedText(doc, `NIF: ${st.customer.nif}`, margin, y, contentWidth);
-  if (st.customer.rc) y = drawWrappedText(doc, `RC: ${st.customer.rc}`, margin, y, contentWidth);
+  doc.font('Bold').fontSize(thermal ? 10 : 14).fillColor('#1F5A3A');
+  drawText(doc, isCust ? 'كشف حساب زبون' : 'كشف حساب مورد', margin, y, { width: contentWidth, align: 'right' });
+  y += doc.currentLineHeight() + 3;
+  doc.font('Regular').fontSize(8).fillColor('#475569');
+  drawText(doc, `تاريخ الإصدار: ${st.generatedAt} · الفترة: ${st.dateRange}`, margin, y, { width: contentWidth, align: 'right' });
+  y += doc.currentLineHeight() + 6;
+
+  doc.font('Bold').fontSize(thermal ? 9.5 : 11).fillColor('#0f172a');
+  y = drawWrappedText(doc, `${ent.code ? `[${ent.code}] ` : ''}${ent.name}`, margin, y, contentWidth);
+  doc.font('Regular').fontSize(8).fillColor('#475569');
+  if (ent.phone) y = drawWrappedText(doc, `الهاتف: ${ent.phone}`, margin, y, contentWidth);
+  if (ent.contactPerson) y = drawWrappedText(doc, `المسؤول: ${ent.contactPerson}`, margin, y, contentWidth);
+  if (ent.address) y = drawWrappedText(doc, `العنوان: ${ent.address}`, margin, y, contentWidth);
+  if (ent.bankAccount) y = drawWrappedText(doc, `CCP / RIB: ${ent.bankAccount}`, margin, y, contentWidth);
+  if (ent.rc || ent.nif) y = drawWrappedText(doc, [ent.rc ? `RC: ${ent.rc}` : '', ent.nif ? `NIF: ${ent.nif}` : '', ent.nis ? `NIS: ${ent.nis}` : '', ent.ai ? `AI: ${ent.ai}` : ''].filter(Boolean).join(' · '), margin, y, contentWidth);
 
   y = drawDivider(doc, margin, y + 4, contentWidth, true);
-  y = drawKeyValueRow(doc, 'Total Credit', st.creditTotalFormatted, margin, y, contentWidth, false, 9.5);
-  y = drawKeyValueRow(doc, 'Total Paid', st.paidTotalFormatted, margin, y, contentWidth, false, 9.5);
-  y = drawKeyValueRow(doc, 'Balance Due', st.balanceDueFormatted, margin, y, contentWidth, true, 11);
+  y = drawKeyValueRow(doc, isCust ? 'إجمالي المشتريات' : 'إجمالي التوريدات', st.totalVolumeFormatted, margin, y, contentWidth, false, thermal ? 8 : 9);
+  y = drawKeyValueRow(doc, 'إجمالي الآجل', st.creditTotalFormatted, margin, y, contentWidth, false, thermal ? 8 : 9);
+  y = drawKeyValueRow(doc, 'إجمالي الدفعات', st.paidTotalFormatted, margin, y, contentWidth, false, thermal ? 8 : 9);
+  y = drawKeyValueRow(doc, st.netBalanceLabel, st.netBalanceAbsFormatted, margin, y, contentWidth, true, thermal ? 9 : 11);
   y = drawDivider(doc, margin, y + 4, contentWidth, false);
 
-  doc.font('Bold').fontSize(9).fillColor('#0f172a');
-  drawText(doc, 'Recent Credit / Invoices', margin, y, { width: contentWidth, align: 'left' });
-  y += doc.currentLineHeight() + 4;
-  for (const inv of (st.invoices || []).slice(0, 20)) {
-    if (y > spec.height - 90) { doc.addPage(); y = margin; }
-    y = drawKeyValueRow(doc, `${inv.invoiceNumber} (${inv.date.slice(0, 10)})`, `${inv.totalFormatted} / Cr: ${inv.creditFormatted}`, margin, y, contentWidth, false, 8);
+  const ledger = st.ledger || [];
+  doc.font('Bold').fontSize(thermal ? 8.5 : 10).fillColor('#0f172a');
+  drawText(doc, `سجل الحركات (${ledger.length})`, margin, y, { width: contentWidth, align: 'right' });
+  y += doc.currentLineHeight() + 5;
+
+  if (ledger.length === 0) {
+    doc.font('Regular').fontSize(8.5).fillColor('#64748b');
+    drawText(doc, 'لا توجد حركات مسجلة في هذه الفترة', margin, y, { width: contentWidth, align: 'center' });
+    return;
   }
 
-  y = drawDivider(doc, margin, y + 4, contentWidth, false);
-  doc.font('Bold').fontSize(9).fillColor('#0f172a');
-  drawText(doc, 'Payments Received', margin, y, { width: contentWidth, align: 'left' });
-  y += doc.currentLineHeight() + 4;
-  for (const pay of (st.payments || []).slice(0, 20)) {
-    if (y > spec.height - 60) { doc.addPage(); y = margin; }
-    y = drawKeyValueRow(doc, `${pay.date.slice(0, 10)} (${pay.method})`, pay.amountFormatted, margin, y, contentWidth, false, 8);
+  if (thermal) {
+    for (const row of ledger) {
+      if (y > spec.height - 60) { doc.addPage(); y = margin; }
+      doc.font('Bold').fontSize(7.5).fillColor('#0f172a');
+      drawText(doc, `${row.date} · ${row.typeLabel}`, margin, y, { width: contentWidth, align: 'right' });
+      y += doc.currentLineHeight() + 1;
+      doc.font('Regular').fontSize(7).fillColor('#334155');
+      const amtText = row.debit > 0 ? `مدين: ${row.debitFormatted}` : row.credit > 0 ? `دائن: ${row.creditFormatted}` : row.refNumber;
+      drawText(doc, `${amtText} | قبل: ${row.balanceBeforeFormatted} → بعد: ${row.balanceAfterFormatted}`, margin, y, { width: contentWidth, align: 'right' });
+      y += doc.currentLineHeight() + 4;
+    }
+    return;
+  }
+
+  // A4 tabular ledger (RTL right-to-left column order)
+  const cols = [
+    { key: 'balanceAfterFormatted', label: 'الرصيد بعد', w: 0.14 },
+    { key: 'balanceBeforeFormatted', label: 'الرصيد قبل', w: 0.14 },
+    { key: 'creditFormatted', label: 'دائن (-)', w: 0.13 },
+    { key: 'debitFormatted', label: 'مدين (+)', w: 0.13 },
+    { key: 'refNumber', label: 'المرجع', w: 0.16 },
+    { key: 'typeLabel', label: 'العملية', w: 0.15 },
+    { key: 'date', label: 'التاريخ', w: 0.15 },
+  ];
+
+  const drawHeader = () => {
+    doc.save();
+    doc.rect(margin, y, contentWidth, 20).fill('#EFE8DA');
+    doc.restore();
+    let cx = margin;
+    doc.font('Bold').fontSize(7.5).fillColor('#0F2A1D');
+    for (const c of cols) {
+      const cw = contentWidth * c.w;
+      drawText(doc, c.label, cx + 2, y + 5, { width: cw - 4, align: 'center', lineBreak: false });
+      cx += cw;
+    }
+    y += 22;
+  };
+
+  drawHeader();
+  ledger.forEach((row, idx) => {
+    if (y > spec.height - 55) {
+      doc.addPage();
+      y = margin;
+      drawHeader();
+    }
+    if (idx % 2 === 1) {
+      doc.save();
+      doc.rect(margin, y, contentWidth, 18).fill('#F7F5EF');
+      doc.restore();
+    }
+    let cx = margin;
+    doc.font('Regular').fontSize(7).fillColor('#0f172a');
+    for (const c of cols) {
+      const cw = contentWidth * c.w;
+      const val = String(row[c.key] || '');
+      if (c.key === 'debitFormatted' && row.debit > 0) doc.fillColor('#A63226');
+      else if (c.key === 'creditFormatted' && row.credit > 0) doc.fillColor('#2F5B31');
+      else doc.fillColor('#0f172a');
+      drawText(doc, val, cx + 2, y + 4.5, { width: cw - 4, align: 'center', lineBreak: false });
+      cx += cw;
+    }
+    y += 19;
+  });
+}
+
+function renderPaymentReceipt(doc, docModel, spec) {
+  const { width, margin, thermal } = spec;
+  const contentWidth = width - margin * 2;
+  const r = docModel.receipt;
+  let y = margin;
+
+  y = renderStoreHeader(doc, docModel.store, margin, y, contentWidth, thermal);
+  doc.font('Bold').fontSize(thermal ? 10 : 14).fillColor(r.status === 'voided' ? '#A63226' : '#1F5A3A');
+  drawText(doc, r.status === 'voided' ? `${r.titleAr} [ملغى]` : r.titleAr, margin, y, { width: contentWidth, align: 'center' });
+  y += doc.currentLineHeight() + 6;
+
+  y = drawDivider(doc, margin, y, contentWidth, true);
+  y = drawKeyValueRow(doc, 'رقم الوصل', r.receiptNumber, margin, y, contentWidth, true, thermal ? 8.5 : 10);
+  y = drawKeyValueRow(doc, 'التاريخ', r.date, margin, y, contentWidth, false, thermal ? 7.5 : 9);
+  y = drawKeyValueRow(doc, r.entityType === 'customer' ? 'الزبون' : 'المورد', `${r.entityCode ? `${r.entityCode} · ` : ''}${r.entityName}`, margin, y, contentWidth, true, thermal ? 8.5 : 10);
+  if (r.entityPhone) {
+    y = drawKeyValueRow(doc, 'الهاتف', r.entityPhone, margin, y, contentWidth, false, thermal ? 7.5 : 9);
+  }
+  y = drawKeyValueRow(doc, 'طريقة الدفع', r.methodLabel, margin, y, contentWidth, false, thermal ? 8 : 9.5);
+  y = drawDivider(doc, margin, y + 3, contentWidth, true);
+
+  y = drawKeyValueRow(doc, 'الرصيد قبل الدفع', r.balanceBeforeFormatted, margin, y, contentWidth, false, thermal ? 8.5 : 10);
+  y = drawKeyValueRow(doc, 'المبلغ المدفوع', r.amountFormatted, margin, y, contentWidth, true, thermal ? 10.5 : 13);
+  y = drawKeyValueRow(doc, 'الرصيد المتبقي بعد الدفع', r.balanceAfterFormatted, margin, y, contentWidth, true, thermal ? 9 : 11);
+
+  if (r.allocations && r.allocations.length > 0) {
+    y = drawDivider(doc, margin, y + 4, contentWidth, false);
+    doc.font('Bold').fontSize(thermal ? 8 : 9.5).fillColor('#0f172a');
+    drawText(doc, 'توزيع الدفعة على الفواتير', margin, y, { width: contentWidth, align: 'right' });
+    y += doc.currentLineHeight() + 3;
+    for (const a of r.allocations) {
+      y = drawKeyValueRow(doc, `${a.docNumber} (${a.modeLabel})`, a.amountFormatted, margin, y, contentWidth, false, thermal ? 7.5 : 8.5);
+    }
+  }
+
+  if (r.note) {
+    y = drawDivider(doc, margin, y + 4, contentWidth, false);
+    doc.font('Regular').fontSize(thermal ? 7.5 : 9).fillColor('#334155');
+    y = drawWrappedText(doc, `ملاحظة: ${r.note}`, margin, y, contentWidth);
+  }
+  if (r.status === 'voided' && r.voidReason) {
+    doc.font('Bold').fontSize(8).fillColor('#A63226');
+    y = drawWrappedText(doc, `سبب الإلغاء: ${r.voidReason}`, margin, y + 4, contentWidth);
+  }
+
+  y = drawDivider(doc, margin, y + 6, contentWidth, false);
+  if (!thermal) {
+    y += 18;
+    doc.font('Regular').fontSize(9).fillColor('#475569');
+    drawText(doc, 'إمضاء وختم المتجر', margin, y, { width: contentWidth * 0.45, align: 'center' });
+    drawText(doc, r.entityType === 'customer' ? 'إمضاء الزبون' : 'إمضاء المورد', margin + contentWidth * 0.55, y, { width: contentWidth * 0.45, align: 'center' });
+    y += 34;
+  }
+  if (r.createdBy) {
+    doc.font('Regular').fontSize(7).fillColor('#64748b');
+    drawText(doc, `المستخدم: ${r.createdBy}`, margin, y, { width: contentWidth, align: 'center' });
   }
 }
 
@@ -1297,8 +1430,10 @@ function generatePdfBuffer(docModel) {
       renderStockReport(doc, docModel, spec);
     } else if (docModel.kind === 'zreport') {
       renderZReport(doc, docModel, spec);
-    } else if (docModel.kind === 'customer_statement') {
-      renderCustomerStatement(doc, docModel, spec);
+    } else if (docModel.kind === 'customer_statement' || docModel.kind === 'supplier_statement') {
+      renderEntityStatement(doc, docModel, spec);
+    } else if (docModel.kind === 'payment_receipt') {
+      renderPaymentReceipt(doc, docModel, spec);
     } else {
       renderTest(doc, docModel, spec);
     }

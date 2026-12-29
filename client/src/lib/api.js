@@ -176,16 +176,54 @@ export const api = {
 
   suppliers: {
     list: (params = {}) => {
-      const qs = new URLSearchParams(params).toString();
-      return request(`/suppliers${qs ? `?${qs}` : ''}`);
+      const qs = new URLSearchParams();
+      Object.entries(params).forEach(([k, v]) => {
+        if (v !== undefined && v !== null && v !== '') qs.set(k, String(v));
+      });
+      const str = qs.toString();
+      return request(`/suppliers${str ? `?${str}` : ''}`);
     },
-    get: (id) => request(`/suppliers/${id}`),
+    get: (id) => request(`/suppliers/${encodeURIComponent(id)}`),
+    history: (id, params = {}) => {
+      const qs = new URLSearchParams();
+      Object.entries(params).forEach(([k, v]) => {
+        if (v !== undefined && v !== null && v !== '') qs.set(k, String(v));
+      });
+      const str = qs.toString();
+      return request(`/suppliers/${encodeURIComponent(id)}/history${str ? `?${str}` : ''}`);
+    },
     create: (body) => request('/suppliers', { method: 'POST', body: JSON.stringify(body) }),
-    update: (id, body) => request(`/suppliers/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
-    remove: (id) => request(`/suppliers/${id}`, { method: 'DELETE' }),
+    update: (id, body) => request(`/suppliers/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(body) }),
+    remove: (id) => request(`/suppliers/${encodeURIComponent(id)}`, { method: 'DELETE' }),
     purchases: () => request('/suppliers/purchases'),
     createPurchase: (body) => request('/suppliers/purchases', { method: 'POST', body: JSON.stringify(body) }),
-    settlePurchase: (id, amount) => request(`/suppliers/purchases/${id}/settle`, { method: 'POST', body: JSON.stringify({ amount }) }),
+    settlePurchase: (id, amount, extra = {}) =>
+      request(`/suppliers/purchases/${encodeURIComponent(id)}/settle`, {
+        method: 'POST',
+        body: JSON.stringify({ amount, ...extra }),
+      }),
+    recordPayment: (id, body) =>
+      request(`/suppliers/${encodeURIComponent(id)}/payments`, { method: 'POST', body: JSON.stringify(body) }),
+    editPayment: (id, paymentId, body) =>
+      request(`/suppliers/${encodeURIComponent(id)}/payments/${encodeURIComponent(paymentId)}`, {
+        method: 'PUT',
+        body: JSON.stringify(body),
+      }),
+    voidPayment: (id, paymentId, body) =>
+      request(`/suppliers/${encodeURIComponent(id)}/payments/${encodeURIComponent(paymentId)}/void`, {
+        method: 'POST',
+        body: JSON.stringify(body),
+      }),
+    recordAdjustment: (id, body) =>
+      request(`/suppliers/${encodeURIComponent(id)}/adjustments`, { method: 'POST', body: JSON.stringify(body) }),
+    statementPdfUrl: (id, download = true, extra = {}) => {
+      const qs = new URLSearchParams({ paper: extra.paper || 'a4', download: download ? '1' : '0' });
+      if (extra.from) qs.set('from', extra.from);
+      if (extra.to) qs.set('to', extra.to);
+      return `${API_BASE}/print/pdf/supplier/${encodeURIComponent(id)}?${qs.toString()}`;
+    },
+    paymentReceiptPdfUrl: (paymentId, paper = 'thermal_80', download = true) =>
+      `${API_BASE}/print/pdf/payment/supplier/${encodeURIComponent(paymentId)}?paper=${encodeURIComponent(paper)}&download=${download ? '1' : '0'}`,
   },
 
   expenses: {
@@ -212,17 +250,49 @@ export const api = {
 
   customers: {
     list: (params = {}) => {
-      const qs = new URLSearchParams(params).toString();
-      return request(`/customers${qs ? `?${qs}` : ''}`);
+      const qs = new URLSearchParams();
+      Object.entries(params).forEach(([k, v]) => {
+        if (v !== undefined && v !== null && v !== '') qs.set(k, String(v));
+      });
+      const str = qs.toString();
+      return request(`/customers${str ? `?${str}` : ''}`);
     },
-    get: (id) => request(`/customers/${id}`),
+    get: (id) => request(`/customers/${encodeURIComponent(id)}`),
+    history: (id, params = {}) => {
+      const qs = new URLSearchParams();
+      Object.entries(params).forEach(([k, v]) => {
+        if (v !== undefined && v !== null && v !== '') qs.set(k, String(v));
+      });
+      const str = qs.toString();
+      return request(`/customers/${encodeURIComponent(id)}/history${str ? `?${str}` : ''}`);
+    },
     create: (body) => request('/customers', { method: 'POST', body: JSON.stringify(body) }),
-    update: (id, body) => request(`/customers/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
-    remove: (id) => request(`/customers/${id}`, { method: 'DELETE' }),
-    recordPayment: (id, body) => request(`/customers/${id}/payments`, { method: 'POST', body: JSON.stringify(body) }),
-    redeemPoints: (id, body) => request(`/customers/${id}/redeem-points`, { method: 'POST', body: JSON.stringify(body) }),
-    statementPdfUrl: (id, download = true) =>
-      `${API_BASE}/print/pdf/customer/${encodeURIComponent(id)}?paper=a4&download=${download ? 1 : 0}`,
+    update: (id, body) => request(`/customers/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(body) }),
+    remove: (id) => request(`/customers/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+    recordPayment: (id, body) =>
+      request(`/customers/${encodeURIComponent(id)}/payments`, { method: 'POST', body: JSON.stringify(body) }),
+    editPayment: (id, paymentId, body) =>
+      request(`/customers/${encodeURIComponent(id)}/payments/${encodeURIComponent(paymentId)}`, {
+        method: 'PUT',
+        body: JSON.stringify(body),
+      }),
+    voidPayment: (id, paymentId, body) =>
+      request(`/customers/${encodeURIComponent(id)}/payments/${encodeURIComponent(paymentId)}/void`, {
+        method: 'POST',
+        body: JSON.stringify(body),
+      }),
+    recordAdjustment: (id, body) =>
+      request(`/customers/${encodeURIComponent(id)}/adjustments`, { method: 'POST', body: JSON.stringify(body) }),
+    redeemPoints: (id, body) =>
+      request(`/customers/${encodeURIComponent(id)}/redeem-points`, { method: 'POST', body: JSON.stringify(body) }),
+    statementPdfUrl: (id, download = true, extra = {}) => {
+      const qs = new URLSearchParams({ paper: extra.paper || 'a4', download: download ? '1' : '0' });
+      if (extra.from) qs.set('from', extra.from);
+      if (extra.to) qs.set('to', extra.to);
+      return `${API_BASE}/print/pdf/customer/${encodeURIComponent(id)}?${qs.toString()}`;
+    },
+    paymentReceiptPdfUrl: (paymentId, paper = 'thermal_80', download = true) =>
+      `${API_BASE}/print/pdf/payment/customer/${encodeURIComponent(paymentId)}?paper=${encodeURIComponent(paper)}&download=${download ? '1' : '0'}`,
   },
 
   templates: {

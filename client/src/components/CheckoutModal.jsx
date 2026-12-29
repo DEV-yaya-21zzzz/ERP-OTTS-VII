@@ -205,7 +205,7 @@ export default function CheckoutModal({
       <div className={`flex max-h-[92vh] w-full max-w-xl flex-col ${MODAL_PANEL_CLS}`}>
         {step === 'details' ? (
           <>
-            <div className="flex items-center justify-between border-b border-border px-6 py-4">
+            <div className="flex items-center justify-between border-b border-border px-4 py-3">
               <div>
                 <h2 className="text-lg font-bold text-foreground">تأكيد عملية البيع</h2>
                 <p className="num-tabular text-xs text-muted-foreground">
@@ -217,7 +217,7 @@ export default function CheckoutModal({
                 type="button"
                 onClick={onClose}
                 aria-label="إغلاق"
-                className="rounded-xl p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                className="rounded-[var(--radius-control)] p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
               >
                 <X className="h-5 w-5" strokeWidth={1.75} />
               </button>
@@ -246,7 +246,7 @@ export default function CheckoutModal({
                         key={id}
                         type="button"
                         onClick={() => setPaymentMethod(id)}
-                        className={`flex flex-col items-center justify-center gap-1.5 rounded-xl border px-2 py-2.5 text-xs font-semibold transition-all ${
+                        className={`flex flex-col items-center justify-center gap-1.5 rounded-[var(--radius-control)] border px-2 py-2.5 text-xs font-semibold transition-all ${
                           paymentMethod === id
                             ? 'border-primary bg-accent text-accent-foreground ring-2 ring-ring/25'
                             : 'border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground'
@@ -261,20 +261,33 @@ export default function CheckoutModal({
               </div>
 
               {isCredit && (
-                <div className="space-y-3 rounded-xl border border-border bg-muted/40 p-4">
+                <div className="space-y-3 rounded-[var(--radius-control)] border border-border bg-transparent p-4">
                   {!selectedCustomer ? (
                     <p className="text-xs font-medium text-destructive">
                       تنبيه: أغلق هذه النافذة وحدد زبوناً مسجّلاً في سلة المبيعات لتتمكن من تسجيل الآجل (الكارني).
                     </p>
                   ) : (
                     <>
-                      <div className="flex items-center justify-between text-xs">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                         <span className="text-muted-foreground">الزبون المحدّد:</span>
                         <span className="font-bold text-foreground">
-                          {selectedCustomer.name} (الرصيد الحالي: {currency(selectedCustomer.balance_due || 0)})
+                          {selectedCustomer.name}
+                          {selectedCustomer.code ? ` (${selectedCustomer.code})` : ''}
                         </span>
                       </div>
-                      <Field label="تسبيق / مبلغ مدفوع الآن (دج - اتركه 0 للدين الكامل)">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <span className="text-muted-foreground">الرصيد الحالي:</span>
+                        {(selectedCustomer.advance_balance || 0) > 0 ? (
+                          <span className="num-tabular font-bold text-success">
+                            تسبيق متاح: {currency(selectedCustomer.advance_balance)}
+                          </span>
+                        ) : (
+                          <span className="num-tabular font-bold text-destructive">
+                            دين: {currency(selectedCustomer.balance_due || 0)}
+                          </span>
+                        )}
+                      </div>
+                      <Field label="مبلغ مدفوع الآن (دج - اتركه 0 للدين الكامل)">
                         <input
                           type="number"
                           min="0"
@@ -286,16 +299,27 @@ export default function CheckoutModal({
                         />
                       </Field>
                       <div className="flex justify-between text-xs font-semibold">
-                        <span className="text-muted-foreground">المبلغ المضاف لدين الزبون (الكارني):</span>
+                        <span className="text-muted-foreground">المبلغ المضاف لحساب الزبون:</span>
                         <span className="num-tabular text-destructive">{currency(creditPart)}</span>
                       </div>
+                      {(() => {
+                        const projected = roundMoney((Number(selectedCustomer.net_balance) || 0) + creditPart);
+                        return (
+                          <div className="flex justify-between border-t border-border pt-2 text-xs font-bold">
+                            <span className="text-muted-foreground">صافي الرصيد بعد البيع:</span>
+                            <span className={`num-tabular ${projected > 0 ? 'text-destructive' : 'text-success'}`}>
+                              {projected < 0 ? `تسبيق: ${currency(Math.abs(projected))}` : currency(projected)}
+                            </span>
+                          </div>
+                        );
+                      })()}
                     </>
                   )}
                 </div>
               )}
 
               {!isOrder && !isCredit && (
-                <div className="flex items-start gap-3 rounded-xl border border-border bg-muted/50 px-4 py-3.5 text-sm text-muted-foreground">
+                <div className="flex items-start gap-3 rounded-[var(--radius-control)] border border-border bg-muted/50 px-4 py-3.5 text-sm text-muted-foreground">
                   <ShoppingBag className="mt-0.5 h-4 w-4 shrink-0 text-primary" strokeWidth={1.75} />
                   <p>بيع مباشر على الطاولة — إصدار وصل فوري بدون بيانات شحن أو توصيل.</p>
                 </div>
@@ -382,7 +406,7 @@ export default function CheckoutModal({
               )}
             </div>
 
-            <div className="border-t border-border px-6 py-4">
+            <div className="border-t border-border px-4 py-3">
               <div className="space-y-1.5 text-sm">
                 <div className="flex justify-between text-muted-foreground">
                   <span>المجموع الفرعي ({number(itemCount)} عناصر)</span>
@@ -446,7 +470,7 @@ export default function CheckoutModal({
           </>
         ) : (
           <>
-            <div className="flex items-center justify-between border-b border-border px-6 py-4">
+            <div className="flex items-center justify-between border-b border-border px-4 py-3">
               <div>
                 <h2 className="text-lg font-bold text-foreground">الدفع النقدي</h2>
                 <p className="text-xs text-muted-foreground">أدخل المبلغ المستلم من الزبون لحساب الباقي</p>
@@ -455,14 +479,14 @@ export default function CheckoutModal({
                 type="button"
                 onClick={onClose}
                 aria-label="إغلاق"
-                className="rounded-xl p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                className="rounded-[var(--radius-control)] p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
               >
                 <X className="h-5 w-5" strokeWidth={1.75} />
               </button>
             </div>
 
             <div className="min-h-0 flex-1 overflow-y-auto px-6 py-6">
-              <div className="mb-5 flex items-center justify-between rounded-xl border border-border bg-muted/50 px-4 py-3.5">
+              <div className="mb-5 flex items-center justify-between rounded-[var(--radius-control)] border border-border bg-muted/50 px-4 py-3.5">
                 <span className="text-sm font-medium text-muted-foreground">المبلغ المطلوب</span>
                 <span className="num-tabular text-2xl font-bold text-primary">{currency(total)}</span>
               </div>
@@ -494,7 +518,7 @@ export default function CheckoutModal({
                     key={v}
                     type="button"
                     onClick={() => setReceived(String(v))}
-                    className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                    className={`rounded-[var(--radius-control)] border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                       receivedNum === v
                         ? 'border-primary bg-primary text-primary-foreground'
                         : 'border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground'
@@ -506,7 +530,7 @@ export default function CheckoutModal({
               </div>
 
               <div
-                className={`mt-5 flex items-center justify-between rounded-xl border px-4 py-4 ${
+                className={`mt-5 flex items-center justify-between rounded-[var(--radius-control)] border px-4 py-4 ${
                   change >= 0
                     ? 'border-[var(--success-border)] bg-[var(--success-soft)]'
                     : 'border-[var(--destructive-border)] bg-[var(--destructive-soft)]'
@@ -532,7 +556,7 @@ export default function CheckoutModal({
               )}
             </div>
 
-            <div className="border-t border-border px-6 py-4">
+            <div className="border-t border-border px-4 py-3">
               <GlowButton
                 onClick={completeCash}
                 disabled={submitting || receivedNum < total}

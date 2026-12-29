@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
-  Barcode,
   CheckCircle2,
   Download,
   Loader2,
@@ -175,13 +174,12 @@ function LabelsGeneratorSubView({ products, onChanged }) {
       {error && <div className={ALERT_ERROR_CLS}><AlertTriangle className="h-4 w-4 shrink-0" /><span>{error}</span></div>}
       {notice && <div className={ALERT_SUCCESS_CLS}><CheckCircle2 className="h-4 w-4 shrink-0" /><span>{notice}</span></div>}
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <div className={`${CARD_CLS} space-y-4 p-5 lg:col-span-7`}>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <div className={`${CARD_CLS} space-y-4 p-4 lg:col-span-7`}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-sm font-bold text-foreground">اختيار المنتجات والنسخ</h3>
             {noBarcodeCount > 0 && (
               <button type="button" disabled={busy} onClick={generateMissingBarcodes} className={`${SECONDARY_BTN_CLS} min-h-9 px-3 py-1 text-xs`}>
-                <Barcode className="h-3.5 w-3.5" strokeWidth={1.75} />
                 توليد باركود EAN-13 ({number(noBarcodeCount)} بدون باركود)
               </button>
             )}
@@ -222,7 +220,7 @@ function LabelsGeneratorSubView({ products, onChanged }) {
           </div>
         </div>
 
-        <div className={`${CARD_CLS} space-y-5 p-5 lg:col-span-5`}>
+        <div className={`${CARD_CLS} space-y-5 p-4 lg:col-span-5`}>
           <div>
             <label className={LABEL_CLS}>مقاس الملصق</label>
             <div className="grid grid-cols-2 gap-2">
@@ -258,7 +256,7 @@ function LabelsGeneratorSubView({ products, onChanged }) {
           {/* True-proportion Label Preview */}
           <div>
             <label className={LABEL_CLS}>معاينة بالحجم النسبي الحقيقي ({previewWmm}×{previewHmm} مم)</label>
-            <div className="flex items-center justify-center rounded-[var(--radius-control)] border border-dashed border-border bg-muted/40 p-6">
+            <div className="flex items-center justify-center rounded-[var(--radius-control)] border border-dashed border-border bg-transparent p-4">
               {sampleProduct ? (
                 <div
                   className="flex flex-col justify-between overflow-hidden rounded border border-neutral-300 bg-white p-2 text-black shadow-sm"
@@ -398,10 +396,9 @@ function PromotionsAndPostersSubView({ products, onChanged }) {
       {error && <div className={ALERT_ERROR_CLS}><AlertTriangle className="h-4 w-4 shrink-0" /><span>{error}</span></div>}
       {notice && <div className={ALERT_SUCCESS_CLS}><CheckCircle2 className="h-4 w-4 shrink-0" /><span>{notice}</span></div>}
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <form onSubmit={createPromo} className={`${CARD_CLS} space-y-4 p-5 lg:col-span-6`}>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <form onSubmit={createPromo} className={`${CARD_CLS} space-y-4 p-4 lg:col-span-6`}>
           <h3 className="flex items-center gap-2 text-sm font-bold text-foreground">
-            <Megaphone className="h-4 w-4 text-primary" strokeWidth={1.75} />
             إنشاء عرض وتوليد بوستر (A4 / A5)
           </h3>
 
@@ -482,7 +479,7 @@ function PromotionsAndPostersSubView({ products, onChanged }) {
         </form>
 
         {/* Live Poster Preview */}
-        <div className={`${CARD_CLS} flex flex-col items-center justify-center p-5 lg:col-span-6`}>
+        <div className={`${CARD_CLS} flex flex-col items-center justify-center p-4 lg:col-span-6`}>
           <p className="mb-3 self-start text-xs font-bold text-muted-foreground">معاينة البوستر ({posterSize.toUpperCase()})</p>
           <div
             className="flex w-full max-w-[310px] flex-col overflow-hidden rounded-[var(--radius-card)] border border-border shadow-md"
@@ -510,7 +507,7 @@ function PromotionsAndPostersSubView({ products, onChanged }) {
                 </span>
               )}
               <p className="line-clamp-2 text-lg font-black text-[#0B0F0D]">{activeProd?.name || 'اسم المنتج'}</p>
-              <div className="w-full rounded-lg border-2 border-[#1F5A3A] bg-white p-3">
+              <div className="w-full rounded-[var(--radius-control)] border-2 border-[#1F5A3A] bg-white p-3">
                 {oldPriceNum > 0 && calcDiscount > 0 && (
                   <p className="num-tabular text-sm text-neutral-400 line-through">{currency(oldPriceNum)}</p>
                 )}
@@ -564,7 +561,7 @@ function PromotionsAndPostersSubView({ products, onChanged }) {
                         >
                           <Download className="h-3.5 w-3.5" /> بوستر
                         </button>
-                        <button type="button" onClick={() => deletePromo(pr.id)} className="rounded-lg p-1.5 text-destructive hover:bg-[var(--destructive-soft)]" aria-label="حذف العرض">
+                        <button type="button" onClick={() => deletePromo(pr.id)} className="rounded-[var(--radius-control)] p-1.5 text-destructive hover:bg-[var(--destructive-soft)]" aria-label="حذف العرض">
                           <Trash2 className="h-4 w-4" strokeWidth={1.75} />
                         </button>
                       </div>

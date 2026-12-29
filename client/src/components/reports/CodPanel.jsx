@@ -157,7 +157,7 @@ export default function CodPanel() {
                 (Number(inv.tax_amount) || 0) +
                 (Number(inv.delivery_fee) || 0);
               return (
-                <tr key={inv.id} className="hover:bg-muted/35">
+                <tr key={inv.id} className="hover:bg-transparent">
                   <td className="num-tabular px-4 py-3 text-xs">
                     <p className="font-mono font-semibold text-foreground">{inv.invoice_number}</p>
                     {inv.tracking_number && (
@@ -202,7 +202,7 @@ export default function CodPanel() {
                             type="button"
                             disabled={busyId === inv.id}
                             onClick={() => setReturnConfirm(inv)}
-                            className="inline-flex min-h-8 items-center gap-1 rounded-full border border-[var(--destructive-border)] bg-[var(--destructive-soft)] px-2.5 py-1 text-xs font-medium text-destructive"
+                            className="inline-flex min-h-8 items-center gap-1 rounded-[var(--radius-control)] border border-[var(--destructive-border)] bg-[var(--destructive-soft)] px-2.5 py-1 text-xs font-medium text-destructive"
                           >
                             <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} /> راجع
                           </button>
@@ -213,7 +213,7 @@ export default function CodPanel() {
                           type="button"
                           disabled={busyId === inv.id}
                           onClick={() => updateStatus(inv, { delivery_status: 'delivered', settled: true })}
-                          className="inline-flex min-h-8 items-center gap-1 rounded-full bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground"
+                          className="inline-flex min-h-8 items-center gap-1 rounded-[var(--radius-control)] bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground"
                         >
                           <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={1.75} /> تأكيد استلام المبلغ
                         </button>

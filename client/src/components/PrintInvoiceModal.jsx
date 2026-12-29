@@ -1138,7 +1138,7 @@ export default function PrintInvoiceModal({
                   <button
                     type="button"
                     onClick={() => setPendingOutsideFolder('')}
-                    className="rounded-lg border border-border bg-card px-2.5 py-1 text-xs font-medium text-foreground"
+                    className="rounded-[var(--radius-control)] border border-border bg-card px-2.5 py-1 text-xs font-medium text-foreground"
                   >
                     {t('settings.printer.cancelAction')}
                   </button>
@@ -1149,7 +1149,7 @@ export default function PrintInvoiceModal({
                       setPendingOutsideFolder('');
                       await persist({ invoicesFolder: next, invoicesFolderConfigured: true });
                     }}
-                    className="rounded-lg bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground"
+                    className="rounded-[var(--radius-control)] bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground"
                   >
                     {t('settings.printer.confirmContinue')}
                   </button>
