@@ -1,9 +1,9 @@
-import { memo, useEffect, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { Check, Infinity as InfinityIcon, Minus, Pencil, Plus, ShoppingCart, Trash2 } from 'lucide-react';
-import { currency } from '../../lib/format';
+import { currency, number } from '../../lib/format';
 import { CARD_CLS } from '../../lib/ui';
 
-function CartQtyInput({ productId, name, quantity, isFirst, onSetQty, onRefocusBarcode }) {
+function CartQtyInput({ productId, name, quantity, isFirst, onSelectRow, onSetQty, onOpenMultiply, onRefocusBarcode }) {
   const [draft, setDraft] = useState(String(quantity));
   const [focused, setFocused] = useState(false);
 
@@ -42,8 +42,10 @@ function CartQtyInput({ productId, name, quantity, isFirst, onSetQty, onRefocusB
       value={draft}
       onFocus={(e) => {
         setFocused(true);
+        onSelectRow?.(productId);
         e.target.select();
       }}
+      onDoubleClick={() => onOpenMultiply?.(productId)}
       onChange={(e) => {
         const cleaned = e.target.value.replace(/[^\d]/g, '');
         setDraft(cleaned);
@@ -53,7 +55,10 @@ function CartQtyInput({ productId, name, quantity, isFirst, onSetQty, onRefocusB
         commit();
       }}
       onKeyDown={(e) => {
-        if (e.key === 'Enter') {
+        if (e.key === '*' || e.key === '×' || e.code === 'NumpadMultiply') {
+          e.preventDefault();
+          onOpenMultiply?.(productId);
+        } else if (e.key === 'Enter') {
           e.preventDefault();
           commit();
           setFocused(false);
@@ -65,6 +70,7 @@ function CartQtyInput({ productId, name, quantity, isFirst, onSetQty, onRefocusB
           onRefocusBarcode?.();
         }
       }}
+      title="اضغط * لتحديد الكمية بسرعة"
       aria-label={`كمية ${name}`}
       className="num-tabular h-8 w-12 rounded-[var(--radius-control)] border border-input bg-card text-center text-xs font-bold text-foreground focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/35"
     />
@@ -74,14 +80,28 @@ function CartQtyInput({ productId, name, quantity, isFirst, onSetQty, onRefocusB
 function PosCartTable({
   cart,
   flashProductId,
+  selectedProductId = null,
+  onSelectRow,
   onChangeQty,
   onSetQty,
   onSetPrice,
   onRemove,
+  onOpenMultiply,
   onRefocusBarcode,
 }) {
   const [editingPriceId, setEditingPriceId] = useState(null);
   const [draftPrice, setDraftPrice] = useState('');
+  const rowRefs = useRef({});
+
+  const selectedIdx = cart.findIndex((l) => l.product_id === selectedProductId);
+
+  useEffect(() => {
+    if (!selectedProductId) return;
+    const el = rowRefs.current[selectedProductId];
+    if (el && typeof el.scrollIntoView === 'function') {
+      el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+  }, [selectedProductId, cart.length]);
 
   const startPriceEdit = (line) => {
     setEditingPriceId(line.product_id);
@@ -112,32 +132,42 @@ function PosCartTable({
           </p>
         </div>
       ) : (
-        <div className="min-h-0 flex-1 overflow-auto">
-          <table className="w-full min-w-[460px] border-collapse text-start">
-            <thead className="sticky top-0 z-10 border-b border-border bg-muted/95 text-xs font-semibold text-muted-foreground">
-              <tr>
-                <th scope="col" className="px-3.5 py-2.5 text-start">المنتج</th>
-                <th scope="col" className="w-28 px-2 py-2.5 text-end">السعر</th>
-                <th scope="col" className="w-32 px-2 py-2.5 text-center">الكمية</th>
-                <th scope="col" className="w-28 px-2 py-2.5 text-end">الإجمالي</th>
-                <th scope="col" className="w-11 px-2 py-2.5 text-center">
-                  <span className="sr-only">إزالة</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border text-sm">
-              {cart.map((l, rowIdx) => {
-                const isFlashing = flashProductId === l.product_id;
-                const isService = Boolean(l.is_service);
-                const isEditing = editingPriceId === l.product_id;
+        <>
+          <div className="min-h-0 flex-1 overflow-auto">
+            <table className="w-full min-w-[460px] border-collapse text-start">
+              <thead className="sticky top-0 z-10 border-b border-border bg-muted text-xs font-semibold text-muted-foreground">
+                <tr>
+                  <th scope="col" className="px-3.5 py-2.5 text-start">المنتج</th>
+                  <th scope="col" className="w-28 px-2 py-2.5 text-end">السعر</th>
+                  <th scope="col" className="w-32 px-2 py-2.5 text-center">الكمية</th>
+                  <th scope="col" className="w-28 px-2 py-2.5 text-end">الإجمالي</th>
+                  <th scope="col" className="w-11 px-2 py-2.5 text-center">
+                    <span className="sr-only">إزالة</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border text-sm">
+                {cart.map((l, rowIdx) => {
+                  const isFlashing = flashProductId === l.product_id;
+                  const isSelected = selectedProductId === l.product_id;
+                  const isService = Boolean(l.is_service);
+                  const isEditing = editingPriceId === l.product_id;
 
-                return (
-                  <tr
-                    key={l.product_id}
-                    className={`transition-colors duration-300 ${
-                      isFlashing ? 'bg-accent' : 'hover:bg-muted/45'
-                    }`}
-                  >
+                  return (
+                    <tr
+                      key={l.product_id}
+                      ref={(node) => {
+                        if (node) rowRefs.current[l.product_id] = node;
+                        else delete rowRefs.current[l.product_id];
+                      }}
+                      data-cart-row="1"
+                      data-product-id={l.product_id}
+                      aria-selected={isSelected}
+                      onClick={() => onSelectRow?.(l.product_id)}
+                      className={`scroll-mt-10 cursor-pointer transition-colors duration-200 ${
+                        isFlashing || isSelected ? 'bg-accent' : 'hover:bg-muted/45'
+                      } ${isSelected ? 'ring-1 ring-inset ring-primary/40' : ''}`}
+                    >
                     {/* Product name (NO image!) */}
                     <td className="px-3.5 py-2.5">
                       <div className="flex items-center gap-1.5">
@@ -230,7 +260,9 @@ function PosCartTable({
                           name={l.name}
                           quantity={l.quantity}
                           isFirst={rowIdx === 0}
+                          onSelectRow={onSelectRow}
                           onSetQty={onSetQty}
+                          onOpenMultiply={onOpenMultiply}
                           onRefocusBarcode={onRefocusBarcode}
                         />
                         <button
@@ -255,8 +287,11 @@ function PosCartTable({
                     <td className="px-2 py-2.5 text-center">
                       <button
                         type="button"
-                        onClick={() => onRemove(l.product_id)}
-                        title="حذف السطر"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onRemove(l.product_id);
+                        }}
+                        title="حذف السطر (Delete)"
                         aria-label={`حذف ${l.name}`}
                         className="inline-flex h-8 w-8 items-center justify-center rounded-[var(--radius-control)] text-muted-foreground transition-colors hover:bg-[var(--destructive-soft)] hover:text-destructive"
                       >
@@ -269,6 +304,29 @@ function PosCartTable({
             </tbody>
           </table>
         </div>
+
+        <div className="flex shrink-0 items-center justify-between gap-2 border-t border-border bg-muted/40 px-3.5 py-1.5 text-[11px] text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="inline-flex items-center gap-1">
+              <kbd dir="ltr" className="rounded border border-border bg-card px-1 py-px font-mono font-semibold text-foreground">↑↓</kbd>
+              تنقّل
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <kbd dir="ltr" className="rounded border border-border bg-card px-1 py-px font-mono font-semibold text-primary">*</kbd>
+              الكمية
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <kbd dir="ltr" className="rounded border border-border bg-card px-1 py-px font-mono font-semibold text-destructive">Del</kbd>
+              حذف
+            </span>
+          </div>
+          {selectedIdx >= 0 && (
+            <span dir="ltr" className="num-tabular font-semibold text-foreground">
+              {number(selectedIdx + 1)} / {number(cart.length)}
+            </span>
+          )}
+        </div>
+      </>
       )}
     </div>
   );

@@ -33,6 +33,7 @@ import QuickProductModal from '../components/QuickProductModal';
 import CustomerModal from '../components/CustomerModal';
 import ConfirmDialog from '../components/ConfirmDialog';
 import GlowButton from '../components/GlowButton';
+import MultiplyQtyModal from '../components/MultiplyQtyModal';
 import PosTotalCard from '../components/pos/PosTotalCard';
 import PosBarcodeBar from '../components/pos/PosBarcodeBar';
 import PosCartTable from '../components/pos/PosCartTable';
@@ -96,6 +97,7 @@ export default function POS() {
   const [pendingQty, setPendingQty] = useState(null);
   const [cart, setCart] = useState([]);
   const [flashProductId, setFlashProductId] = useState(null);
+  const [selectedProductId, setSelectedProductId] = useState(null);
   const [mobileTab, setMobileTab] = useState('cart');
 
   const [parkedCarts, setParkedCarts] = useState(() => {
@@ -127,6 +129,7 @@ export default function POS() {
   const [checkout, setCheckout] = useState(false);
   const [printInvoice, setPrintInvoice] = useState(null);
   const [confirmState, setConfirmState] = useState(null);
+  const [multiplyTarget, setMultiplyTarget] = useState(null); // { mode: 'line', productId } | { mode: 'pending' }
 
   const [templates, setTemplates] = useState([]);
   const [saveOpen, setSaveOpen] = useState(false);
@@ -164,6 +167,7 @@ export default function POS() {
       checkout ||
       printInvoice ||
       confirmState ||
+      multiplyTarget ||
       saveOpen ||
       tplOpen ||
       zopen
@@ -421,6 +425,7 @@ export default function POS() {
       });
 
       if (!blocked) {
+        setSelectedProductId(p.id);
         clearTimeout(completedTimerRef.current);
         setCompletedInvoice(null);
         flashRow(p.id);
@@ -514,18 +519,6 @@ export default function POS() {
     [cart, customer, settings.allowNegativeStock]
   );
 
-  const focusLastCartQty = useCallback(() => {
-    setMobileTab('cart');
-    requestAnimationFrame(() => {
-      const el = document.querySelector('[data-pos-qty-first="1"]');
-      if (el) {
-        el.scrollIntoView({ block: 'nearest' });
-        el.focus();
-        el.select?.();
-      }
-    });
-  }, []);
-
   const changeLineQty = useCallback(
     (productId, delta) => {
       const line = cart.find((l) => l.product_id === productId);
@@ -546,10 +539,22 @@ export default function POS() {
 
   const removeLine = useCallback(
     (productId) => {
-      setCart((c) => c.filter((x) => x.product_id !== productId));
+      const idx = cart.findIndex((x) => x.product_id === productId);
+      const removed = idx >= 0 ? cart[idx] : null;
+      const nextCart = cart.filter((x) => x.product_id !== productId);
+      setCart(nextCart);
+      setSelectedProductId((cur) => {
+        if (nextCart.length === 0) return null;
+        if (cur !== productId) return cur;
+        const fallback = nextCart[Math.min(Math.max(0, idx), nextCart.length - 1)];
+        return fallback ? fallback.product_id : null;
+      });
+      if (removed) {
+        showToast(`تمت إزالة: ${removed.name}`);
+      }
       refocusBarcode();
     },
-    [refocusBarcode]
+    [cart, showToast, refocusBarcode]
   );
 
   const clearCart = useCallback(() => {
@@ -561,6 +566,7 @@ export default function POS() {
       confirmLabel: 'تفريغ السلة',
       onConfirm: () => {
         setCart([]);
+        setSelectedProductId(null);
         setDiscountInput('');
         setError('');
         setMissingBarcode('');
@@ -903,7 +909,47 @@ export default function POS() {
     [addToCart, pendingQty, refocusBarcode]
   );
 
-  // Global Shortcuts: F1-F6, F8, Multiply (*) + Scanner Buffer outside inputs
+  const activeCartIndex = useMemo(() => {
+    if (cart.length === 0) return -1;
+    const idx = cart.findIndex((l) => l.product_id === selectedProductId);
+    return idx >= 0 ? idx : 0;
+  }, [cart, selectedProductId]);
+
+  const activeProductId = activeCartIndex >= 0 ? cart[activeCartIndex].product_id : null;
+
+  const openMultiplyModal = useCallback(
+    (productId = null) => {
+      if (typeof productId === 'string' && productId) {
+        setSelectedProductId(productId);
+        setMultiplyTarget({ mode: 'line', productId });
+        return;
+      }
+      if (activeProductId) {
+        setMultiplyTarget({ mode: 'line', productId: activeProductId });
+      } else {
+        setMultiplyTarget({ mode: 'pending' });
+      }
+    },
+    [activeProductId]
+  );
+
+  const handleConfirmMultiply = useCallback(
+    (qty) => {
+      if (!multiplyTarget) return;
+      if (multiplyTarget.mode === 'line' && multiplyTarget.productId) {
+        setLineQuantity(multiplyTarget.productId, qty);
+        setSelectedProductId(multiplyTarget.productId);
+        flashRow(multiplyTarget.productId);
+      } else {
+        setPendingQty(qty > 1 ? qty : null);
+      }
+      setMultiplyTarget(null);
+      refocusBarcode();
+    },
+    [multiplyTarget, setLineQuantity, flashRow, refocusBarcode]
+  );
+
+  // Global Shortcuts: F1-F6, F8, ↑↓ (Navigate cart), Delete (Remove selected), Multiply (*) + Scanner Buffer outside inputs
   useEffect(() => {
     const onKeyDown = (e) => {
       if (anyModalOpen) return;
@@ -946,28 +992,95 @@ export default function POS() {
         return;
       }
 
-      // Skip barcode wedge buffering when user is typing inside an input/select/textarea
-      const tag = document.activeElement?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      const now = Date.now();
+      const activeEl = document.activeElement;
+      const tag = activeEl?.tagName;
+      const isTextField = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+      const isBarcodeFocused = activeEl?.dataset?.posBarcode === '1';
+      const barcodeText = isBarcodeFocused ? (activeEl.value || '').trim() : '';
+      const suggestionsOpen = Boolean(
+        document.querySelector('[role="listbox"][aria-label="نتائج البحث السريع"]')
+      );
 
-      // Multiply key (*) outside inputs: "5*" sets pendingQty, lone "*" edits top cart item qty
-      if (e.key === '*' || e.key === '×' || e.code === 'NumpadMultiply') {
-        e.preventDefault();
-        const buffered = barcodeBuffer.current.trim();
-        barcodeBuffer.current = '';
-        lastKeyTime.current = 0;
-        if (/^\d{1,4}$/.test(buffered)) {
-          setPendingQty(Math.max(1, Math.min(9999, Number(buffered))));
-          refocusBarcode();
-        } else if (cart.length > 0) {
-          focusLastCartQty();
-        } else {
-          refocusBarcode();
+      // Cart table navigation: ArrowDown / ArrowUp (when search suggestions dropdown is closed)
+      if (
+        cart.length > 0 &&
+        !suggestionsOpen &&
+        !e.ctrlKey &&
+        !e.altKey &&
+        !e.metaKey &&
+        (!isTextField || isBarcodeFocused)
+      ) {
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          const nextIdx = Math.min(cart.length - 1, activeCartIndex + 1);
+          setSelectedProductId(cart[nextIdx].product_id);
+          return;
         }
+        if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          const prevIdx = Math.max(0, activeCartIndex - 1);
+          setSelectedProductId(cart[prevIdx].product_id);
+          return;
+        }
+      }
+
+      // Remove selected cart row: Delete (outside text inputs, or inside empty barcode bar)
+      if (
+        e.key === 'Delete' &&
+        activeProductId &&
+        !e.ctrlKey &&
+        !e.altKey &&
+        !e.metaKey &&
+        (!isTextField || (isBarcodeFocused && !barcodeText))
+      ) {
+        e.preventDefault();
+        removeLine(activeProductId);
         return;
       }
 
-      const now = Date.now();
+      // Multiply key (*, ×, NumpadMultiply): "5*" sets pendingQty, lone "*" opens MultiplyQtyModal for selected row (or pending)
+      const isMultiplyKey =
+        (e.key === '*' || e.key === '×' || e.code === 'NumpadMultiply') &&
+        !e.ctrlKey &&
+        !e.altKey &&
+        !e.metaKey;
+      const isRapidBurst =
+        e.code !== 'NumpadMultiply' &&
+        barcodeBuffer.current.length > 0 &&
+        now - lastKeyTime.current <= 75;
+
+      if (isMultiplyKey && !isRapidBurst) {
+        if (isBarcodeFocused) {
+          if (/^\d{1,4}$/.test(barcodeText)) {
+            e.preventDefault();
+            setPendingQty(Math.max(1, Math.min(9999, Number(barcodeText))));
+            setBarcodeInput('');
+            return;
+          }
+          if (!barcodeText) {
+            e.preventDefault();
+            openMultiplyModal();
+            return;
+          }
+        } else if (!isTextField) {
+          e.preventDefault();
+          const buffered = barcodeBuffer.current.trim();
+          barcodeBuffer.current = '';
+          lastKeyTime.current = 0;
+          if (/^\d{1,4}$/.test(buffered)) {
+            setPendingQty(Math.max(1, Math.min(9999, Number(buffered))));
+            refocusBarcode();
+          } else {
+            openMultiplyModal();
+          }
+          return;
+        }
+      }
+
+      // Skip barcode wedge buffering when user is typing inside an input/select/textarea
+      if (isTextField) return;
+
       if (now - lastKeyTime.current > 75) {
         barcodeBuffer.current = '';
       }
@@ -1008,14 +1121,17 @@ export default function POS() {
     anyModalOpen,
     barcodeInput,
     missingBarcode,
-    cart.length,
+    cart,
+    activeCartIndex,
+    activeProductId,
     pendingQty,
     barcodeMap,
     skuMap,
     addToCart,
+    removeLine,
     handleQuickSave,
     parkCurrentCart,
-    focusLastCartQty,
+    openMultiplyModal,
     refocusBarcode,
   ]);
 
@@ -1185,7 +1301,7 @@ export default function POS() {
             pendingQty={pendingQty}
             onSetPendingQty={setPendingQty}
             hasCartItems={cart.length > 0}
-            onMultiplyLastItem={focusLastCartQty}
+            onMultiplyLastItem={() => openMultiplyModal()}
           />
 
           {error && (
@@ -1206,10 +1322,13 @@ export default function POS() {
           <PosCartTable
             cart={cart}
             flashProductId={flashProductId}
+            selectedProductId={activeProductId}
+            onSelectRow={setSelectedProductId}
             onChangeQty={changeLineQty}
             onSetQty={setLineQuantity}
             onSetPrice={setLinePrice}
             onRemove={removeLine}
+            onOpenMultiply={openMultiplyModal}
             onRefocusBarcode={refocusBarcode}
           />
 
@@ -1239,6 +1358,7 @@ export default function POS() {
             onOpenShift={handleOpenShift}
             hasOpenShift={Boolean(shift)}
             onOpenZReport={handleOpenZ}
+            onOpenMultiply={() => openMultiplyModal()}
             onClearCart={clearCart}
           />
         </section>
@@ -1541,6 +1661,30 @@ export default function POS() {
           }}
         />
       )}
+
+      {multiplyTarget && (() => {
+        const line =
+          multiplyTarget.mode === 'line'
+            ? cart.find((l) => l.product_id === multiplyTarget.productId) || null
+            : null;
+        const isPending = !line;
+        return (
+          <MultiplyQtyModal
+            productName={line?.name || ''}
+            stockQuantity={line?.stock_quantity ?? null}
+            isService={Boolean(line?.is_service)}
+            isBundle={Boolean(line?.is_bundle)}
+            pendingMode={isPending}
+            allowNegativeStock={Boolean(settings.allowNegativeStock)}
+            initialQty={isPending ? pendingQty || '' : line?.quantity || ''}
+            onConfirm={handleConfirmMultiply}
+            onClose={() => {
+              setMultiplyTarget(null);
+              refocusBarcode();
+            }}
+          />
+        );
+      })()}
 
       {confirmState && (
         <ConfirmDialog open {...confirmState} onCancel={() => setConfirmState(null)} />

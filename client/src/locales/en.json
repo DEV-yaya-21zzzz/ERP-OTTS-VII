@@ -238,7 +238,7 @@
       "resetSettings": "Reset Settings",
       "about": "About",
       "aboutDesc": "System information.",
-      "version": "Version 1.0.3",
+      "version": "Version 1.0.4",
       "offlineMode": "Offline Mode",
       "offlineDesc": "Local SQLite · no internet needed",
       "printNote": "Invoice printing uses the store name, logo, address, phone and VAT ID above."

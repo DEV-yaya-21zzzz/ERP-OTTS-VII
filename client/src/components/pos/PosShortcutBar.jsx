@@ -40,6 +40,7 @@ function PosShortcutBar({
   onOpenShift,
   hasOpenShift,
   onOpenZReport,
+  onOpenMultiply,
   onClearCart,
 }) {
   return (
@@ -127,6 +128,19 @@ function PosShortcutBar({
 
         {/* Secondary shortcut chips + utility icons */}
         <div className="flex flex-wrap items-center gap-1.5">
+          {onOpenMultiply && (
+            <button
+              type="button"
+              onClick={onOpenMultiply}
+              title="ضرب / تحديد الكمية (*)"
+              aria-label="تحديد الكمية (*)"
+              className="inline-flex min-h-8 items-center gap-1 rounded-[var(--radius-control)] border border-border bg-card px-2 py-1 text-xs font-medium text-foreground hover:bg-muted"
+            >
+              <span className="hidden xl:inline">الكمية</span>
+              <kbd className="rounded bg-muted px-1.5 font-mono text-xs font-bold text-primary" dir="ltr">*</kbd>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={onOpenAddCustomer}
