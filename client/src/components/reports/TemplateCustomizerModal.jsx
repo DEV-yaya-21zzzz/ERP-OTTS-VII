@@ -70,7 +70,7 @@ export default function TemplateCustomizerModal({ sourceTemplate, editMode = fal
   };
 
   return (
-    <div className={MODAL_OVERLAY_CLS} onClick={() => !busy && onClose?.()}>
+    <div role="presentation" className={MODAL_OVERLAY_CLS} onClick={() => !busy && onClose?.()}>
       <form
         onSubmit={handleSave}
         onClick={(e) => e.stopPropagation()}

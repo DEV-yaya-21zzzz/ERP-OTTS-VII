@@ -1361,7 +1361,7 @@ export default function POS() {
 
       {/* Sale Success Modal */}
       {success && (
-        <div className={MODAL_OVERLAY_CLS}>
+        <div role="presentation" className={MODAL_OVERLAY_CLS}>
           <div className={`w-full max-w-sm p-8 text-center ${MODAL_PANEL_CLS}`}>
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-[var(--success-border)] bg-[var(--success-soft)]">
               <CheckCircle2 className="h-8 w-8 text-success" strokeWidth={1.75} />
@@ -1452,7 +1452,7 @@ export default function POS() {
       )}
 
       {quickCustModal && (
-        <div className={MODAL_OVERLAY_CLS} onClick={() => setQuickCustModal(null)}>
+        <div role="presentation" className={MODAL_OVERLAY_CLS} onClick={() => setQuickCustModal(null)}>
           <form
             onSubmit={submitQuickCustomer}
             onClick={(e) => e.stopPropagation()}
@@ -1478,7 +1478,7 @@ export default function POS() {
       )}
 
       {saveOpen && (
-        <div className={MODAL_OVERLAY_CLS}>
+        <div role="presentation" className={MODAL_OVERLAY_CLS}>
           <div className={`w-full max-w-sm p-6 ${MODAL_PANEL_CLS}`}>
             <h3 className="text-lg font-bold text-foreground">حفظ السلة كقالب</h3>
             <p className="num-tabular mt-1 text-xs text-muted-foreground">
@@ -1511,7 +1511,7 @@ export default function POS() {
       )}
 
       {tplOpen && (
-        <div className={MODAL_OVERLAY_CLS}>
+        <div role="presentation" className={MODAL_OVERLAY_CLS}>
           <div className={`flex max-h-[85vh] w-full max-w-lg flex-col ${MODAL_PANEL_CLS}`}>
             <div className="flex items-center gap-3 border-b border-border px-6 py-4">
               <h3 className="text-lg font-bold text-foreground">قوالب الفواتير المحفوظة</h3>
@@ -1571,7 +1571,7 @@ export default function POS() {
 
       {/* Z-Report Modal */}
       {zopen && (
-        <div className={MODAL_OVERLAY_CLS}>
+        <div role="presentation" className={MODAL_OVERLAY_CLS}>
           <div className={`flex h-[90vh] w-full max-w-2xl flex-col ${MODAL_PANEL_CLS}`}>
             <div className="flex flex-wrap items-center gap-2 border-b border-border px-6 py-4">
               <h3 className="text-lg font-bold text-foreground">تقرير إقفال اليومية (Z)</h3>

@@ -390,7 +390,7 @@ export default function InvoiceTemplatesPanel() {
 
       {/* Full Preview Modal */}
       {previewTarget && (
-        <div className={MODAL_OVERLAY_CLS} onClick={() => setPreviewTarget(null)}>
+        <div role="presentation" className={MODAL_OVERLAY_CLS} onClick={() => setPreviewTarget(null)}>
           <div onClick={(e) => e.stopPropagation()} className={`flex max-h-[92vh] w-full max-w-4xl flex-col ${MODAL_PANEL_CLS}`}>
             <div className="flex items-center justify-between border-b border-border px-6 py-4">
               <div className="flex items-center gap-2">

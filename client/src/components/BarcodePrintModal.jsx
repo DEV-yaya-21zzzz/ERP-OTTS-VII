@@ -61,7 +61,7 @@ export default function BarcodePrintModal({ products, onClose }) {
   };
 
   return (
-    <div className={MODAL_OVERLAY_CLS} onClick={() => !busy && onClose?.()}>
+    <div role="presentation" className={MODAL_OVERLAY_CLS} onClick={() => !busy && onClose?.()}>
       <div
         onClick={(e) => e.stopPropagation()}
         className={`flex max-h-[88vh] w-full max-w-xl flex-col ${MODAL_PANEL_CLS}`}

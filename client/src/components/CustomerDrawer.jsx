@@ -124,7 +124,7 @@ export default function CustomerDrawer({ customerId, onClose, onUpdated }) {
   const c = data?.customer;
 
   return (
-    <div className={MODAL_OVERLAY_CLS} onClick={onClose}>
+    <div role="presentation" className={MODAL_OVERLAY_CLS} onClick={onClose}>
       <div
         onClick={(e) => e.stopPropagation()}
         className={`flex max-h-[92vh] w-full max-w-3xl flex-col ${MODAL_PANEL_CLS}`}

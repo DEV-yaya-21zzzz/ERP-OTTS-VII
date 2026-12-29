@@ -50,7 +50,7 @@ export default function ManagerConfirmModal({
   };
 
   return (
-    <div className={MODAL_OVERLAY_CLS} onClick={() => !busy && onCancel?.()}>
+    <div role="presentation" className={MODAL_OVERLAY_CLS} onClick={() => !busy && onCancel?.()}>
       <form
         onSubmit={submit}
         onClick={(e) => e.stopPropagation()}

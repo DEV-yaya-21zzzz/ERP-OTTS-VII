@@ -569,7 +569,7 @@ export function ProductFormFields({
 
 export default function ProductFormModal({ product, onClose, onSaved }) {
   return (
-    <div className={MODAL_OVERLAY_CLS} onClick={onClose}>
+    <div role="presentation" className={MODAL_OVERLAY_CLS} onClick={onClose}>
       <div
         onClick={(e) => e.stopPropagation()}
         className={`max-h-[90vh] w-full max-w-2xl overflow-y-auto ${MODAL_PANEL_CLS}`}

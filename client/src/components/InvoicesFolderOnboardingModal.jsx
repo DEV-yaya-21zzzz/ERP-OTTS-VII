@@ -68,7 +68,7 @@ export default function InvoicesFolderOnboardingModal() {
   };
 
   return (
-    <div className={MODAL_OVERLAY_CLS}>
+    <div role="presentation" className={MODAL_OVERLAY_CLS}>
       <div
         role="dialog"
         aria-modal="true"

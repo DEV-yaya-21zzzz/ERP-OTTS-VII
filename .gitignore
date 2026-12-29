@@ -128,3 +128,6 @@ client/dist/
 server/dist/
 out/
 
+
+# Packaging outputs
+release/

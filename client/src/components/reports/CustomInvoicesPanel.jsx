@@ -534,7 +534,7 @@ export default function CustomInvoicesPanel() {
 
       {/* Wholesale Checklist Drawer/Modal */}
       {checklistDoc && (
-        <div className={MODAL_OVERLAY_CLS} onClick={() => setChecklistDoc(null)}>
+        <div role="presentation" className={MODAL_OVERLAY_CLS} onClick={() => setChecklistDoc(null)}>
           <div onClick={(e) => e.stopPropagation()} className={`flex max-h-[85vh] w-full max-w-lg flex-col ${MODAL_PANEL_CLS}`}>
             <div className="flex items-center justify-between border-b border-border px-5 py-4">
               <div>
@@ -588,7 +588,7 @@ export default function CustomInvoicesPanel() {
 
       {/* Conversion Modal */}
       {convertDialog && (
-        <div className={MODAL_OVERLAY_CLS} onClick={() => !converting && setConvertDialog(null)}>
+        <div role="presentation" className={MODAL_OVERLAY_CLS} onClick={() => !converting && setConvertDialog(null)}>
           <div onClick={(e) => e.stopPropagation()} className={`w-full max-w-md space-y-4 p-6 ${MODAL_PANEL_CLS}`}>
             <h3 className="text-base font-bold text-foreground">
               {convertDialog.target === 'invoice'

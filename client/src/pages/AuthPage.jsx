@@ -5,7 +5,6 @@ import {
   Lock,
   Phone,
   MapPin,
-  Sparkles,
   KeyRound,
   ShieldCheck,
   ArrowRight,
@@ -207,8 +206,8 @@ export default function AuthPage() {
       >
         <div dir="rtl" className="mx-auto mb-2 max-w-xl text-center lg:mb-3">
           <div className="mb-1.5 inline-flex items-center gap-2 rounded-full border border-border/80 bg-card/75 px-3.5 py-1 text-xs font-medium text-foreground shadow-sm backdrop-blur-md">
-            <Sparkles className="h-3.5 w-3.5 text-primary" strokeWidth={1.75} />
-            <span>ERPOTTS by OTTSgroup</span>
+            <span aria-hidden="true" className="inline-block h-2.5 w-4 bg-primary" style={{ transform: 'skewX(-30.5deg)' }} />
+            <span dir="ltr">ERP-OTTS by OTTS Groupe</span>
           </div>
           <h2 className="text-base font-semibold tracking-tight text-foreground sm:text-lg lg:text-xl">
             نظام إدارة المبيعات والمخزون المحلي بسرعة واستقرار تام
@@ -257,11 +256,11 @@ export default function AuthPage() {
         >
           {/* Logo & Header */}
           <div className="mb-6 flex flex-col items-center text-center">
-            <div className="apple-product-shadow mb-4 flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl border border-border bg-card p-1.5">
+            <div className="mb-3 flex h-[76px] w-[76px] items-center justify-center">
               <img
-                src="/favicon.png"
+                src="/logo.svg"
                 alt="شعار ERP-OTTS"
-                className="h-full w-full rounded-xl object-cover"
+                className="h-full w-full object-contain"
               />
             </div>
 
@@ -617,7 +616,7 @@ export default function AuthPage() {
                   </>
                 ) : (
                   <>
-                    <Sparkles className="h-4 w-4" strokeWidth={1.75} /> تسجيل الدخول
+                    <ArrowLeft className="h-4 w-4" strokeWidth={1.75} /> تسجيل الدخول
                   </>
                 )}
               </GlowButton>

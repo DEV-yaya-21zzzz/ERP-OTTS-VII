@@ -6,7 +6,7 @@ import {
   QUICK_ITEMS,
   matchRoute,
 } from './sidebarNav';
-import { OttsLogoMark, SolidLogOut, SolidStore } from './SolidSidebarIcons';
+import { ErpOttsLogo, SolidLogOut, SolidStore } from './SolidSidebarIcons';
 import SidebarFlyoutCard from './SidebarFlyoutCard';
 
 /**
@@ -100,14 +100,14 @@ export default function FloatingMiniRail({
       aria-label={t('sidebar.expandSidebar')}
       className={`grid size-10 shrink-0 place-items-center overflow-hidden rounded-[13px] outline-none transition-transform active:scale-95 focus-visible:ring-2 focus-visible:ring-ring ${
         palette === 'otts' && !storeLogo
-          ? 'bg-[#0F2A1D] text-[#F7F5EF] p-1'
+          ? 'bg-transparent'
           : 'bg-primary text-primary-foreground'
       }`}
     >
       {storeLogo ? (
         <img src={storeLogo} alt={storeTitle} className="h-full w-full object-cover" />
       ) : palette === 'otts' ? (
-        <OttsLogoMark className="w-7 h-auto" />
+        <ErpOttsLogo className="size-10" />
       ) : (
         <SolidStore className="size-5" />
       )}

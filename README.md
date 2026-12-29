@@ -147,8 +147,8 @@ ERP-OTTS-VII/
 
 | العنصر | القيمة المعتمدة في النظام |
 | :--- | :--- |
-| الخط العربي الأساسي | `Thmanyah` (مستضاف محلياً `/fonts/thmanyah.otf`) |
-| خط اللاتينية والأرقام | `Vend Sans` + `tabular-nums` لمحاذاة الأسعار والكميات |
+| الخط العربي الأساسي | `Rubik` (مستضاف محلياً `/fonts/rubik.ttf` — `Variable TTF 300–900`) |
+| خط اللاتينية والأرقام | `Archivo` (مستضاف محلياً `/fonts/archivo.ttf`) + `tabular-nums` لمحاذاة الأسعار والكميات |
 | مقاييس الخط (`data-font-scale`) | `sm: 14.5px` · `md: 16px` · `lg: 17px` |
 | زوايا البطاقات (`data-radius`) | `sharp: 6/5px` · `medium: 12/8px` · `pill: 18/11px` |
 | الأيقونات | `lucide-react` بسمك موحّد `strokeWidth=1.75` |

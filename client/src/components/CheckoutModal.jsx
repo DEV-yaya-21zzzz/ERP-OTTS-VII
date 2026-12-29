@@ -201,7 +201,7 @@ export default function CheckoutModal({
     .slice(0, 4);
 
   return (
-    <div className={MODAL_OVERLAY_CLS}>
+    <div role="presentation" className={MODAL_OVERLAY_CLS}>
       <div className={`flex max-h-[92vh] w-full max-w-xl flex-col ${MODAL_PANEL_CLS}`}>
         {step === 'details' ? (
           <>

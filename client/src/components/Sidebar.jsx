@@ -29,7 +29,7 @@ import {
   matchRoute,
 } from './sidebar/sidebarNav';
 import {
-  OttsLogoMark,
+  ErpOttsLogo,
   SolidLogOut,
   SolidStore,
 } from './sidebar/SolidSidebarIcons';
@@ -102,10 +102,10 @@ export default function Sidebar({ mode = 'mini', onExpand }) {
           <AnimatedSidebarHeader className="border-b border-border p-3.5">
             <div className="flex min-h-11 items-center gap-3 overflow-hidden px-1">
               <div
-                className={`grid size-9 shrink-0 place-items-center overflow-hidden rounded-[var(--radius-control)] border ${
+                className={`grid size-9 shrink-0 place-items-center overflow-hidden rounded-[var(--radius-control)] ${
                   settings.palette === 'otts' && !storeLogo
-                    ? 'border-primary/30 bg-[#0F2A1D] p-1 text-[#F7F5EF]'
-                    : 'border-primary/20 bg-accent text-primary'
+                    ? 'bg-transparent'
+                    : 'border border-primary/20 bg-accent text-primary'
                 }`}
               >
                 {storeLogo ? (
@@ -115,7 +115,7 @@ export default function Sidebar({ mode = 'mini', onExpand }) {
                     className="h-full w-full object-cover"
                   />
                 ) : settings.palette === 'otts' ? (
-                  <OttsLogoMark className="w-7 h-auto" />
+                  <ErpOttsLogo className="size-9" />
                 ) : useSolidIcons ? (
                   <SolidStore className="size-4" />
                 ) : (

@@ -70,7 +70,7 @@ export default function QuickProductModal({ initialBarcode = '', onClose, onCrea
   };
 
   return (
-    <div className={MODAL_OVERLAY_CLS} onClick={() => !saving && onClose?.()}>
+    <div role="presentation" className={MODAL_OVERLAY_CLS} onClick={() => !saving && onClose?.()}>
       <form
         onSubmit={save}
         onClick={(e) => e.stopPropagation()}

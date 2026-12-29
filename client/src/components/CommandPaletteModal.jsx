@@ -136,7 +136,7 @@ export default function CommandPaletteModal({ open, onClose }) {
   if (!open) return null;
 
   return (
-    <div className={MODAL_OVERLAY_CLS} onClick={onClose}>
+    <div role="presentation" className={MODAL_OVERLAY_CLS} onClick={onClose}>
       <div
         role="dialog"
         aria-modal="true"

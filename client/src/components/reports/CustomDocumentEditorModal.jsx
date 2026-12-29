@@ -323,7 +323,7 @@ export default function CustomDocumentEditorModal({
   };
 
   return (
-    <div className={MODAL_OVERLAY_CLS} onClick={() => !busy && onClose?.()}>
+    <div role="presentation" className={MODAL_OVERLAY_CLS} onClick={() => !busy && onClose?.()}>
       <form
         onSubmit={handleSubmit}
         onClick={(e) => e.stopPropagation()}

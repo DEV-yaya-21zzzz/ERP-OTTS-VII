@@ -648,8 +648,9 @@
   flex: 0 0 40px;
   height: 48px;
   border: none;
-  border-left: 1px solid rgba(255, 255, 255, 0.24);
-  border-radius: 0 10px 10px 0;
+  border-inline-start: 1px solid rgba(255, 255, 255, 0.24);
+  border-start-end-radius: 10px;
+  border-end-end-radius: 10px;
   background: transparent;
   color: inherit;
   display: inline-flex;

@@ -51,7 +51,7 @@ export default function SupplierModal({ supplier, onClose, onSaved }) {
   };
 
   return (
-    <div className={MODAL_OVERLAY_CLS} onClick={() => !busy && onClose?.()}>
+    <div role="presentation" className={MODAL_OVERLAY_CLS} onClick={() => !busy && onClose?.()}>
       <form
         onSubmit={submit}
         onClick={(e) => e.stopPropagation()}

@@ -93,7 +93,7 @@ export default function ShiftModal({ shift, onClose, onUpdated }) {
   const variance = Math.round(((Number(countedCash) || 0) - expected) * 100) / 100;
 
   return (
-    <div className={MODAL_OVERLAY_CLS} onClick={onClose}>
+    <div role="presentation" className={MODAL_OVERLAY_CLS} onClick={onClose}>
       <div
         onClick={(e) => e.stopPropagation()}
         className={`flex max-h-[90vh] w-full max-w-lg flex-col ${MODAL_PANEL_CLS}`}

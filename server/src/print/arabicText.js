@@ -9,7 +9,8 @@ const FONT_CANDIDATES = {
     'C:\\Windows\\Fonts\\arial.ttf',
     '/usr/share/fonts/truetype/noto/NotoSansArabic-Regular.ttf',
     '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',
-    path.join(__dirname, '..', '..', '..', 'client', 'public', 'fonts', 'thmanyah.otf'),
+    path.join(__dirname, '..', '..', '..', 'client', 'dist', 'fonts', 'rubik.ttf'),
+    path.join(__dirname, '..', '..', '..', 'client', 'public', 'fonts', 'rubik.ttf'),
   ],
   bold: [
     'C:\\Windows\\Fonts\\tahomabd.ttf',
@@ -18,7 +19,8 @@ const FONT_CANDIDATES = {
     'C:\\Windows\\Fonts\\arial.ttf',
     '/usr/share/fonts/truetype/noto/NotoSansArabic-Bold.ttf',
     '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',
-    path.join(__dirname, '..', '..', '..', 'client', 'public', 'fonts', 'thmanyah.otf'),
+    path.join(__dirname, '..', '..', '..', 'client', 'dist', 'fonts', 'rubik.ttf'),
+    path.join(__dirname, '..', '..', '..', 'client', 'public', 'fonts', 'rubik.ttf'),
   ],
 };
 

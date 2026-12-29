@@ -40,7 +40,7 @@ export default function StockLedgerDrawer({ product, onClose }) {
   }, [product.id]);
 
   return (
-    <div className={MODAL_OVERLAY_CLS} onClick={onClose}>
+    <div role="presentation" className={MODAL_OVERLAY_CLS} onClick={onClose}>
       <div
         onClick={(e) => e.stopPropagation()}
         className={`flex max-h-[88vh] w-full max-w-3xl flex-col ${MODAL_PANEL_CLS}`}
