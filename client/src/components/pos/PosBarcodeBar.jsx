@@ -1,7 +1,9 @@
-import { forwardRef, memo, useState } from 'react';
-import { AlertTriangle, Infinity as InfinityIcon, PackagePlus, ScanBarcode, Search } from 'lucide-react';
+import { forwardRef, memo, useEffect, useRef, useState } from 'react';
+import { AlertTriangle, Infinity as InfinityIcon, PackagePlus, ScanBarcode, Search, X } from 'lucide-react';
 import { currency, number } from '../../lib/format';
 import { ALERT_ERROR_CLS, INPUT_CLS } from '../../lib/ui';
+
+const QTY_PREFIX_ONLY_RE = /^(\d{1,4})\s*[*×]$/;
 
 const PosBarcodeBar = forwardRef(function PosBarcodeBar(
   {
@@ -13,13 +15,38 @@ const PosBarcodeBar = forwardRef(function PosBarcodeBar(
     missingBarcode,
     onCreateMissingBarcode,
     allowNegativeStock,
+    pendingQty,
+    onSetPendingQty,
+    hasCartItems,
+    onMultiplyLastItem,
   },
   inputRef
 ) {
   const [open, setOpen] = useState(false);
   const [activeIdx, setActiveIdx] = useState(0);
+  const [qtyOpen, setQtyOpen] = useState(false);
+  const [qtyDraft, setQtyDraft] = useState('');
+  const qtyInputRef = useRef(null);
+
+  useEffect(() => {
+    if (qtyOpen) {
+      setQtyDraft(pendingQty && pendingQty > 1 ? String(pendingQty) : '');
+      requestAnimationFrame(() => qtyInputRef.current?.focus());
+    }
+  }, [qtyOpen, pendingQty]);
 
   const showDropdown = open && value.trim().length > 0 && suggestions.length > 0;
+
+  const commitQtyPicker = () => {
+    const parsed = Math.round(Number(qtyDraft));
+    if (Number.isFinite(parsed) && parsed >= 1) {
+      onSetPendingQty?.(Math.min(9999, parsed));
+    } else {
+      onSetPendingQty?.(null);
+    }
+    setQtyOpen(false);
+    inputRef?.current?.focus({ preventScroll: true });
+  };
 
   const handleKeyDown = (e) => {
     if (showDropdown) {
@@ -36,6 +63,33 @@ const PosBarcodeBar = forwardRef(function PosBarcodeBar(
       if (e.key === 'Escape') {
         e.preventDefault();
         setOpen(false);
+        return;
+      }
+    }
+    if (e.key === 'Escape' && pendingQty) {
+      e.preventDefault();
+      onSetPendingQty?.(null);
+      return;
+    }
+    if (e.key === '*' || e.key === '×' || e.code === 'NumpadMultiply') {
+      const trimmed = value.trim();
+      const numMatch = /^\d{1,4}$/.exec(trimmed);
+      if (numMatch) {
+        const parsed = Math.max(1, Math.min(9999, Number(numMatch[0])));
+        e.preventDefault();
+        onSetPendingQty?.(parsed);
+        onChange('');
+        setActiveIdx(0);
+        setOpen(false);
+        return;
+      }
+      if (!trimmed) {
+        e.preventDefault();
+        if (hasCartItems && onMultiplyLastItem) {
+          onMultiplyLastItem();
+        } else {
+          setQtyOpen(true);
+        }
         return;
       }
     }
@@ -64,7 +118,17 @@ const PosBarcodeBar = forwardRef(function PosBarcodeBar(
             spellCheck={false}
             value={value}
             onChange={(e) => {
-              onChange(e.target.value);
+              const nextVal = e.target.value;
+              const prefixMatch = QTY_PREFIX_ONLY_RE.exec(nextVal.trim());
+              if (prefixMatch) {
+                const parsed = Math.max(1, Math.min(9999, Number(prefixMatch[1])));
+                onSetPendingQty?.(parsed);
+                onChange('');
+                setActiveIdx(0);
+                setOpen(false);
+                return;
+              }
+              onChange(nextVal);
               setActiveIdx(0);
               setOpen(true);
             }}
@@ -73,7 +137,11 @@ const PosBarcodeBar = forwardRef(function PosBarcodeBar(
             }}
             onBlur={() => setTimeout(() => setOpen(false), 140)}
             onKeyDown={handleKeyDown}
-            placeholder="مربع الباركود — امسح الرمز أو اكتب اسم المنتج واضغط Enter"
+            placeholder={
+              pendingQty && pendingQty > 1
+                ? `الكمية المضاعفة ×${number(pendingQty)} — امسح الباركود أو اكتب اسم المنتج`
+                : 'مربع الباركود — امسح الرمز أو اكتب 5* ثم الباركود'
+            }
             aria-label="مربع الباركود"
             data-pos-barcode="1"
             className={`${INPUT_CLS} min-h-12 pe-11 ps-10 text-sm font-medium sm:text-base`}
@@ -155,6 +223,74 @@ const PosBarcodeBar = forwardRef(function PosBarcodeBar(
             </div>
           )}
         </div>
+
+        {/* Compact Multiply (×) Quantity Button / Active Multiplier Badge */}
+        {qtyOpen ? (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              commitQtyPicker();
+            }}
+            className="flex shrink-0 items-center gap-1"
+          >
+            <input
+              ref={qtyInputRef}
+              type="text"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              value={qtyDraft}
+              onChange={(e) => setQtyDraft(e.target.value.replace(/[^\d]/g, ''))}
+              onBlur={commitQtyPicker}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') {
+                  e.preventDefault();
+                  setQtyOpen(false);
+                  inputRef?.current?.focus({ preventScroll: true });
+                }
+              }}
+              placeholder="الكمية"
+              aria-label="الكمية القادمة (ضرب)"
+              className="num-tabular h-12 w-16 rounded-[var(--radius-control)] border border-ring bg-card px-2 text-center text-sm font-bold text-primary focus:outline-none focus:ring-2 focus:ring-ring/35"
+            />
+          </form>
+        ) : pendingQty && pendingQty > 1 ? (
+          <div className="flex h-12 shrink-0 items-center overflow-hidden rounded-[var(--radius-control)] border border-primary bg-primary text-primary-foreground">
+            <button
+              type="button"
+              onClick={() => setQtyOpen(true)}
+              title="تعديل الكمية المضاعفة (*)"
+              aria-label={`الكمية المضاعفة ${pendingQty}`}
+              className="num-tabular flex h-full items-center px-3 font-mono text-sm font-bold hover:opacity-90"
+              dir="ltr"
+            >
+              ×{number(pendingQty)}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                onSetPendingQty?.(null);
+                inputRef?.current?.focus({ preventScroll: true });
+              }}
+              title="إلغاء الضرب (العودة إلى ×1)"
+              aria-label="إلغاء الكمية المضاعفة"
+              className="flex h-full items-center border-s border-primary-foreground/25 px-2 hover:opacity-80"
+            >
+              <X className="h-3.5 w-3.5" strokeWidth={2} />
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            tabIndex={-1}
+            onClick={() => setQtyOpen(true)}
+            title="ضرب الكمية (*) — حدد الكمية قبل المسح أو اضغط * لتعديل آخر منتج"
+            aria-label="ضرب الكمية"
+            className="inline-flex h-12 shrink-0 items-center justify-center gap-1 rounded-[var(--radius-control)] border border-border bg-card px-3 font-mono text-sm font-bold text-foreground transition-colors hover:bg-muted hover:text-primary"
+            dir="ltr"
+          >
+            <span>×</span>
+          </button>
+        )}
       </div>
 
       {missingBarcode && (

@@ -630,7 +630,7 @@ export default function AdvancedTab({
 
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="num-tabular text-xs text-muted-foreground">
-            الإصدار الحالي: <span className="font-mono font-semibold text-foreground">v{updaterState?.currentVersion || '1.0.2'}</span>
+            الإصدار الحالي: <span className="font-mono font-semibold text-foreground">v{updaterState?.currentVersion || '1.0.3'}</span>
           </p>
           <div className="flex flex-wrap items-center gap-2">
             {window.electronApp?.checkForUpdates && (

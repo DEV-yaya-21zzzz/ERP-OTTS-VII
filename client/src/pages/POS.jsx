@@ -93,6 +93,7 @@ export default function POS() {
 
   const [products, setProducts] = useState([]);
   const [barcodeInput, setBarcodeInput] = useState('');
+  const [pendingQty, setPendingQty] = useState(null);
   const [cart, setCart] = useState([]);
   const [flashProductId, setFlashProductId] = useState(null);
   const [mobileTab, setMobileTab] = useState('cart');
@@ -357,6 +358,7 @@ export default function POS() {
       }
 
       const qtyOverride = opts.quantity != null ? Math.max(1, Math.round(Number(opts.quantity) || 1)) : null;
+      const qtyDelta = opts.addQuantity != null ? Math.max(1, Math.round(Number(opts.addQuantity) || 1)) : 1;
       const priceOverride =
         opts.price != null && Number.isFinite(Number(opts.price)) && Number(opts.price) >= 0
           ? Number(opts.price)
@@ -366,7 +368,7 @@ export default function POS() {
       setCart((c) => {
         const existingIdx = c.findIndex((l) => l.product_id === p.id);
         const existing = existingIdx >= 0 ? c[existingIdx] : null;
-        const nextQty = qtyOverride != null ? qtyOverride : existing ? existing.quantity + 1 : 1;
+        const nextQty = qtyOverride != null ? qtyOverride : existing ? existing.quantity + qtyDelta : qtyDelta;
 
         if (
           !settings.allowNegativeStock &&
@@ -458,11 +460,13 @@ export default function POS() {
     async (svc) => {
       const p = await ensureQuickService(svc);
       if (p) {
-        addToCart(p, { beep: false });
+        const mult = pendingQty && pendingQty > 1 ? pendingQty : 1;
+        addToCart(p, { addQuantity: mult, beep: false });
+        if (pendingQty) setPendingQty(null);
         refocusBarcode();
       }
     },
-    [ensureQuickService, addToCart, refocusBarcode]
+    [ensureQuickService, addToCart, pendingQty, refocusBarcode]
   );
 
   const handleSaveCustomServiceLine = useCallback(
@@ -480,11 +484,11 @@ export default function POS() {
   const setLineQuantity = useCallback(
     (productId, rawQty) => {
       const line = cart.find((l) => l.product_id === productId);
-      if (!line) return;
+      if (!line) return false;
       const qty = Math.round(Number(rawQty) || 0);
       if (qty <= 0) {
         setCart((c) => c.filter((l) => l.product_id !== productId));
-        return;
+        return true;
       }
       if (
         !settings.allowNegativeStock &&
@@ -493,7 +497,7 @@ export default function POS() {
         qty > (line.stock_quantity || 0)
       ) {
         setError(`الكمية المتوفرة لـ "${line.name}" هي ${line.stock_quantity} فقط`);
-        return;
+        return false;
       }
       setError('');
       setCart((c) =>
@@ -505,9 +509,22 @@ export default function POS() {
           return { ...l, quantity: qty, sell_price: nextPrice };
         })
       );
+      return true;
     },
     [cart, customer, settings.allowNegativeStock]
   );
+
+  const focusLastCartQty = useCallback(() => {
+    setMobileTab('cart');
+    requestAnimationFrame(() => {
+      const el = document.querySelector('[data-pos-qty-first="1"]');
+      if (el) {
+        el.scrollIntoView({ block: 'nearest' });
+        el.focus();
+        el.select?.();
+      }
+    });
+  }, []);
 
   const changeLineQty = useCallback(
     (productId, delta) => {
@@ -547,6 +564,7 @@ export default function POS() {
         setDiscountInput('');
         setError('');
         setMissingBarcode('');
+        setPendingQty(null);
         setConfirmState(null);
       },
     });
@@ -722,6 +740,7 @@ export default function POS() {
 
       setCart([]);
       setDiscountInput('');
+      setPendingQty(null);
       setCustomer(null);
       setPayment('cash');
       setSubmitting(false);
@@ -806,43 +825,85 @@ export default function POS() {
     ]
   );
 
-  // Barcode Enter / Dropdown Pick
+  // Barcode Enter / Dropdown Pick (supports 5*barcode, 5*, and *5)
   const handleBarcodeSubmit = useCallback(
     (raw, pickedSuggestion) => {
-      const code = raw.trim();
+      const trimmed = raw.trim();
+      if (!trimmed) return;
+
+      // 1) "5*" -> set pending multiplier for next scan
+      const prefixOnly = /^(\d{1,4})\s*[*×]$/.exec(trimmed);
+      if (prefixOnly) {
+        setPendingQty(Math.max(1, Math.min(9999, Number(prefixOnly[1]))));
+        setBarcodeInput('');
+        refocusBarcode();
+        return;
+      }
+
+      // 2) "*5" -> set quantity of the most recent cart line to 5
+      const postfixOnly = /^[*×]\s*(\d{1,4})$/.exec(trimmed);
+      if (postfixOnly) {
+        const nextQty = Math.max(1, Math.min(9999, Number(postfixOnly[1])));
+        if (cart.length > 0) {
+          const ok = setLineQuantity(cart[0].product_id, nextQty);
+          if (ok) flashRow(cart[0].product_id);
+        } else {
+          setPendingQty(nextQty);
+        }
+        setBarcodeInput('');
+        refocusBarcode();
+        return;
+      }
+
+      // 3) "5*6131234567890" -> add 5 units immediately
+      let inlineMult = null;
+      let code = trimmed;
+      const combined = /^(\d{1,4})\s*[*×]\s*(.+)$/.exec(trimmed);
+      if (combined) {
+        inlineMult = Math.max(1, Math.min(9999, Number(combined[1])));
+        code = combined[2].trim();
+      }
+
       const key = code.toLowerCase();
-      if (!code) return;
+      const mult = inlineMult ?? (pendingQty && pendingQty > 1 ? pendingQty : 1);
 
       const exact = barcodeMap.get(key) || skuMap.get(key);
       if (exact) {
-        addToCart(exact);
+        addToCart(exact, { addQuantity: mult });
+        if (pendingQty) setPendingQty(null);
         setBarcodeInput('');
         refocusBarcode();
         return;
       }
       if (pickedSuggestion) {
-        addToCart(pickedSuggestion);
+        addToCart(pickedSuggestion, { addQuantity: mult });
+        if (pendingQty) setPendingQty(null);
         setBarcodeInput('');
         refocusBarcode();
         return;
+      }
+      if (inlineMult) {
+        setPendingQty(inlineMult);
       }
       setMissingBarcode(code);
       setBarcodeInput('');
       refocusBarcode();
     },
-    [barcodeMap, skuMap, addToCart, refocusBarcode]
+    [barcodeMap, skuMap, addToCart, cart, pendingQty, setLineQuantity, flashRow, refocusBarcode]
   );
 
   const handlePickSuggestion = useCallback(
     (p) => {
-      addToCart(p);
+      const mult = pendingQty && pendingQty > 1 ? pendingQty : 1;
+      addToCart(p, { addQuantity: mult });
+      if (pendingQty) setPendingQty(null);
       setBarcodeInput('');
       refocusBarcode();
     },
-    [addToCart, refocusBarcode]
+    [addToCart, pendingQty, refocusBarcode]
   );
 
-  // Global Shortcuts: F1-F6, F8 + Scanner Buffer outside inputs
+  // Global Shortcuts: F1-F6, F8, Multiply (*) + Scanner Buffer outside inputs
   useEffect(() => {
     const onKeyDown = (e) => {
       if (anyModalOpen) return;
@@ -889,18 +950,43 @@ export default function POS() {
       const tag = document.activeElement?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
 
+      // Multiply key (*) outside inputs: "5*" sets pendingQty, lone "*" edits top cart item qty
+      if (e.key === '*' || e.key === '×' || e.code === 'NumpadMultiply') {
+        e.preventDefault();
+        const buffered = barcodeBuffer.current.trim();
+        barcodeBuffer.current = '';
+        lastKeyTime.current = 0;
+        if (/^\d{1,4}$/.test(buffered)) {
+          setPendingQty(Math.max(1, Math.min(9999, Number(buffered))));
+          refocusBarcode();
+        } else if (cart.length > 0) {
+          focusLastCartQty();
+        } else {
+          refocusBarcode();
+        }
+        return;
+      }
+
       const now = Date.now();
       if (now - lastKeyTime.current > 75) {
         barcodeBuffer.current = '';
       }
 
       if (e.key === 'Enter') {
-        const code = barcodeBuffer.current.trim();
-        if (code.length >= 2) {
+        const rawCode = barcodeBuffer.current.trim();
+        if (rawCode.length >= 2) {
           e.preventDefault();
+          const combined = /^(\d{1,4})\s*[*×]\s*(.+)$/.exec(rawCode);
+          const code = combined ? combined[2].trim() : rawCode;
+          const mult = combined
+            ? Math.max(1, Math.min(9999, Number(combined[1])))
+            : pendingQty && pendingQty > 1
+              ? pendingQty
+              : 1;
           const hit = barcodeMap.get(code.toLowerCase()) || skuMap.get(code.toLowerCase());
           if (hit) {
-            addToCart(hit);
+            addToCart(hit, { addQuantity: mult });
+            if (pendingQty) setPendingQty(null);
           } else {
             setMissingBarcode(code);
           }
@@ -923,11 +1009,14 @@ export default function POS() {
     barcodeInput,
     missingBarcode,
     cart.length,
+    pendingQty,
     barcodeMap,
     skuMap,
     addToCart,
     handleQuickSave,
     parkCurrentCart,
+    focusLastCartQty,
+    refocusBarcode,
   ]);
 
   // Templates
@@ -1093,6 +1182,10 @@ export default function POS() {
               setMissingBarcode('');
             }}
             allowNegativeStock={settings.allowNegativeStock}
+            pendingQty={pendingQty}
+            onSetPendingQty={setPendingQty}
+            hasCartItems={cart.length > 0}
+            onMultiplyLastItem={focusLastCartQty}
           />
 
           {error && (

@@ -1,7 +1,75 @@
-import { memo, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 import { Check, Infinity as InfinityIcon, Minus, Pencil, Plus, ShoppingCart, Trash2 } from 'lucide-react';
 import { currency } from '../../lib/format';
 import { CARD_CLS } from '../../lib/ui';
+
+function CartQtyInput({ productId, name, quantity, isFirst, onSetQty, onRefocusBarcode }) {
+  const [draft, setDraft] = useState(String(quantity));
+  const [focused, setFocused] = useState(false);
+
+  useEffect(() => {
+    if (!focused) {
+      setDraft(String(quantity));
+    }
+  }, [quantity, focused]);
+
+  const commit = () => {
+    const trimmed = draft.trim();
+    if (!trimmed) {
+      setDraft(String(quantity));
+      return;
+    }
+    const parsed = Math.round(Number(trimmed));
+    if (!Number.isFinite(parsed) || parsed <= 0) {
+      setDraft(String(quantity));
+      return;
+    }
+    if (parsed !== quantity) {
+      const ok = onSetQty(productId, parsed);
+      if (ok === false) {
+        setDraft(String(quantity));
+      }
+    }
+  };
+
+  return (
+    <input
+      type="text"
+      inputMode="numeric"
+      pattern="[0-9]*"
+      data-pos-qty-input={productId}
+      data-pos-qty-first={isFirst ? '1' : undefined}
+      value={draft}
+      onFocus={(e) => {
+        setFocused(true);
+        e.target.select();
+      }}
+      onChange={(e) => {
+        const cleaned = e.target.value.replace(/[^\d]/g, '');
+        setDraft(cleaned);
+      }}
+      onBlur={() => {
+        setFocused(false);
+        commit();
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          commit();
+          setFocused(false);
+          onRefocusBarcode?.();
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          setDraft(String(quantity));
+          setFocused(false);
+          onRefocusBarcode?.();
+        }
+      }}
+      aria-label={`كمية ${name}`}
+      className="num-tabular h-8 w-12 rounded-[var(--radius-control)] border border-input bg-card text-center text-xs font-bold text-foreground focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/35"
+    />
+  );
+}
 
 function PosCartTable({
   cart,
@@ -58,7 +126,7 @@ function PosCartTable({
               </tr>
             </thead>
             <tbody className="divide-y divide-border text-sm">
-              {cart.map((l) => {
+              {cart.map((l, rowIdx) => {
                 const isFlashing = flashProductId === l.product_id;
                 const isService = Boolean(l.is_service);
                 const isEditing = editingPriceId === l.product_id;
@@ -157,19 +225,13 @@ function PosCartTable({
                         >
                           <Minus className="h-3.5 w-3.5" strokeWidth={1.75} />
                         </button>
-                        <input
-                          type="number"
-                          min="1"
-                          value={l.quantity}
-                          onChange={(e) => onSetQty(l.product_id, e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter') {
-                              e.preventDefault();
-                              onRefocusBarcode?.();
-                            }
-                          }}
-                          aria-label={`كمية ${l.name}`}
-                          className="num-tabular h-8 w-12 rounded-[var(--radius-control)] border border-input bg-card text-center text-xs font-bold text-foreground focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/35"
+                        <CartQtyInput
+                          productId={l.product_id}
+                          name={l.name}
+                          quantity={l.quantity}
+                          isFirst={rowIdx === 0}
+                          onSetQty={onSetQty}
+                          onRefocusBarcode={onRefocusBarcode}
                         />
                         <button
                           type="button"
