@@ -31,6 +31,7 @@ import {
   resolveDefaultInvoicesPath,
 } from '../lib/invoicesFolder';
 import GlowButton from '../components/GlowButton';
+import ManualPathDialog from '../components/ManualPathDialog';
 import EdgeBlurCarousel from '@/components/ui/edge-blur-carousel';
 
 const LOGIN_CAROUSEL_IMAGES = [
@@ -92,6 +93,7 @@ export default function AuthPage() {
 
   const [defaultInvoicesPath, setDefaultInvoicesPath] = useState('');
   const [pendingOutsideFolder, setPendingOutsideFolder] = useState('');
+  const [manualPathOpen, setManualPathOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -189,10 +191,7 @@ export default function AuthPage() {
   const handlePickInvoicesFolder = async () => {
     const picked = await pickInvoicesDirectory(formData.invoices_folder || defaultInvoicesPath);
     if (picked?.unsupportedNativePicker) {
-      const manual = window.prompt('مسار مجلد الفواتير', formData.invoices_folder || defaultInvoicesPath);
-      if (manual && manual.trim()) {
-        setFormData((f) => ({ ...f, invoices_folder: manual.trim(), invoices_folder_configured: true }));
-      }
+      setManualPathOpen(true);
       return;
     }
     if (!picked || picked.canceled || !picked.path) return;
@@ -559,6 +558,15 @@ export default function AuthPage() {
             <span>ERP-OTTS by OTTS Groupe · بعد إكمال الإعداد الأول ستظهر شاشة الدخول مع العرض التفاعلي</span>
           </footer>
         </div>
+        <ManualPathDialog
+          open={manualPathOpen}
+          initialValue={formData.invoices_folder || defaultInvoicesPath}
+          onCancel={() => setManualPathOpen(false)}
+          onConfirm={(manual) => {
+            setFormData((f) => ({ ...f, invoices_folder: manual, invoices_folder_configured: true }));
+            setManualPathOpen(false);
+          }}
+        />
       </div>
     );
   }

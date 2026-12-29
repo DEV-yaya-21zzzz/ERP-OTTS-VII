@@ -145,8 +145,12 @@ function createInvoiceInTx(payload = {}, actorUser = null) {
       if (product.is_frozen) throw new Error(`المنتج "${product.name}" مجمد ولا يمكن بيعه`);
 
       let unitBuy = Number(product.buy_price);
+      const allowCustomPrice = Boolean(product.is_service) || actorUser?.role === 'admin' || !actorUser;
       const customPrice =
-        item.unit_sell_price != null && Number.isFinite(Number(item.unit_sell_price)) && Number(item.unit_sell_price) >= 0
+        allowCustomPrice &&
+        item.unit_sell_price != null &&
+        Number.isFinite(Number(item.unit_sell_price)) &&
+        Number(item.unit_sell_price) >= 0
           ? Number(item.unit_sell_price)
           : null;
       const unitSell = customPrice !== null ? customPrice : resolveCustomerPrice(product, customerRow, qty);
@@ -523,9 +527,11 @@ exports.returnInvoice = (req, res) => {
       `SELECT * FROM product_relations WHERE parent_product_id = ? AND relation_type = 'bundle_item'`
     );
     const incStock = db.prepare('UPDATE products SET stock_quantity = stock_quantity + ? WHERE id = ?');
+    const actorId = req.user?.id || null;
+    const actorName = req.user?.full_name || req.user?.username || '';
     const insertMov = db.prepare(
-      `INSERT INTO stock_movements (id, product_id, delta, prev_qty, new_qty, reason, ref_id, note, created_at)
-       VALUES (?, ?, ?, ?, ?, 'return', ?, ?, datetime('now', 'localtime'))`
+      `INSERT INTO stock_movements (id, product_id, delta, prev_qty, new_qty, reason, ref_id, note, user_id, user_name, created_at)
+       VALUES (?, ?, ?, ?, ?, 'return', ?, ?, ?, ?, datetime('now', 'localtime'))`
     );
 
     const returnNumber = nextInvoiceNumber('RET');
@@ -573,7 +579,9 @@ exports.returnInvoice = (req, res) => {
                   prevQty,
                   prevQty + addQty,
                   returnNumber,
-                  `مرتجع حزمة من ${orig.invoice_number}`
+                  `مرتجع حزمة من ${orig.invoice_number}`,
+                  actorId,
+                  actorName
                 );
               }
             }
@@ -587,7 +595,9 @@ exports.returnInvoice = (req, res) => {
               prevQty,
               prevQty + qty,
               returnNumber,
-              `مرتجع من ${orig.invoice_number}`
+              `مرتجع من ${orig.invoice_number}`,
+              actorId,
+              actorName
             );
           }
         }

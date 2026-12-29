@@ -4,10 +4,23 @@ const path = require('path');
 const { execFile } = require('child_process');
 const { randomUUID } = require('crypto');
 
-const PS_SCRIPT = path.join(__dirname, 'winprint.ps1');
+function resolvePsScript() {
+  const raw = path.join(__dirname, 'winprint.ps1');
+  const asarToken = `app.asar${path.sep}`;
+  if (raw.includes(asarToken)) {
+    const unpacked = raw.replace(asarToken, `app.asar.unpacked${path.sep}`);
+    if (fs.existsSync(unpacked)) return unpacked;
+  }
+  return raw;
+}
+
+const PS_SCRIPT = resolvePsScript();
 
 function runPowerShell(args) {
   return new Promise((resolve, reject) => {
+    if (!fs.existsSync(PS_SCRIPT)) {
+      return reject(new Error(`تعذّر العثور على ملف الطباعة winprint.ps1 (${PS_SCRIPT})`));
+    }
     execFile(
       'powershell.exe',
       ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', PS_SCRIPT, ...args],

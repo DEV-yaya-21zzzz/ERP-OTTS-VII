@@ -31,6 +31,7 @@ import {
   segmentBtnCls,
 } from '../../lib/ui';
 import GlowButton from '../GlowButton';
+import ManualPathDialog from '../ManualPathDialog';
 
 const JOB_STATUS_META = {
   completed: { label: 'مكتملة', cls: BADGE_SUCCESS_CLS },
@@ -69,6 +70,7 @@ export default function PrinterTab({ t, showToast }) {
   const { settings, persist } = useSettings();
   const [defaultFolder, setDefaultFolder] = useState('');
   const [pendingOutsideFolder, setPendingOutsideFolder] = useState('');
+  const [manualPathOpen, setManualPathOpen] = useState(false);
   const [config, setConfig] = useState({
     engine: 'pdf',
     printer_name: '',
@@ -100,11 +102,7 @@ export default function PrinterTab({ t, showToast }) {
   const chooseInvoicesFolder = async () => {
     const res = await pickInvoicesDirectory(settings.invoicesFolder || defaultFolder);
     if (res?.unsupportedNativePicker) {
-      const next = window.prompt(t('settings.printer.invoicesFolder'), settings.invoicesFolder || defaultFolder);
-      if (next !== null && next.trim()) {
-        await persist({ invoicesFolder: next.trim(), invoicesFolderConfigured: true });
-        showToast?.(t('settings.printer.saved'));
-      }
+      setManualPathOpen(true);
       return;
     }
     if (!res || res.canceled || !res.path) return;
@@ -527,6 +525,17 @@ export default function PrinterTab({ t, showToast }) {
           </div>
         )}
       </div>
+      <ManualPathDialog
+        open={manualPathOpen}
+        title={t('settings.printer.invoicesFolder')}
+        initialValue={settings.invoicesFolder || defaultFolder}
+        onCancel={() => setManualPathOpen(false)}
+        onConfirm={async (next) => {
+          setManualPathOpen(false);
+          await persist({ invoicesFolder: next, invoicesFolderConfigured: true });
+          showToast?.(t('settings.printer.saved'));
+        }}
+      />
     </div>
   );
 }
