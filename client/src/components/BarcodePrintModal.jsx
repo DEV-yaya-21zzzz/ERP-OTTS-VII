@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Barcode, Download, Loader2, X } from 'lucide-react';
+import { Barcode, CheckCircle2, Download, Loader2, Printer, X } from 'lucide-react';
 import { api } from '../lib/api';
 import { currency, number } from '../lib/format';
 import {
   ALERT_ERROR_CLS,
+  ALERT_SUCCESS_CLS,
   INPUT_CLS,
   MODAL_OVERLAY_CLS,
   MODAL_PANEL_CLS,
@@ -31,13 +32,44 @@ export default function BarcodePrintModal({ products, onClose }) {
   });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
 
   const totalLabels = Object.values(counts).reduce((s, n) => s + Math.max(0, Number(n) || 0), 0);
 
-  const downloadPdf = async () => {
-    const spec = products
+  const buildItems = () =>
+    products
       .filter((p) => (Number(counts[p.id]) || 0) > 0)
-      .map((p) => `${p.id}:${Math.min(200, Math.round(Number(counts[p.id]) || 1))}`)
+      .map((p) => ({
+        product_id: p.id,
+        quantity: Math.min(200, Math.round(Number(counts[p.id]) || 1)),
+      }));
+
+  const printDirect = async () => {
+    const items = buildItems();
+    if (items.length === 0) {
+      setError('حدد ملصقاً واحداً على الأقل');
+      return;
+    }
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      const job = await api.print.printLabels({
+        items,
+        paperSize: paper,
+        ...(paper === 'custom' ? { widthMm: Number(customW) || 50, heightMm: Number(customH) || 30 } : {}),
+      });
+      setNotice(`تم إرسال ${number(totalLabels)} ملصق إلى الطابعة (${job.printer_target || job.engine}).`);
+    } catch (err) {
+      setError(err.message || 'تعذرت الطباعة المباشرة للملصقات');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const downloadPdf = async () => {
+    const spec = buildItems()
+      .map((it) => `${it.product_id}:${it.quantity}`)
       .join(',');
     if (!spec) {
       setError('حدد ملصقاً واحداً على الأقل');
@@ -45,6 +77,7 @@ export default function BarcodePrintModal({ products, onClose }) {
     }
     setBusy(true);
     setError('');
+    setNotice('');
     try {
       const url = api.print.labelsPdfUrl(
         spec,
@@ -80,6 +113,12 @@ export default function BarcodePrintModal({ products, onClose }) {
 
         <div className="flex-1 space-y-4 overflow-y-auto p-4">
           {error && <div className={ALERT_ERROR_CLS}>{error}</div>}
+          {notice && (
+            <div className={ALERT_SUCCESS_CLS}>
+              <CheckCircle2 className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+              <span>{notice}</span>
+            </div>
+          )}
 
           <div className="space-y-2">
             <span className="text-sm font-semibold text-foreground">مقاس ورق الملصقات:</span>
@@ -133,15 +172,24 @@ export default function BarcodePrintModal({ products, onClose }) {
           </div>
         </div>
 
-        <div className="flex items-center justify-between border-t border-border px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-3">
           <span className="num-tabular text-xs font-medium text-muted-foreground">
             إجمالي الملصقات: {number(totalLabels)}
           </span>
-          <div className="flex gap-2.5">
+          <div className="flex flex-wrap gap-2">
             <button type="button" onClick={onClose} className={SECONDARY_BTN_CLS}>إغلاق</button>
-            <GlowButton disabled={busy || totalLabels === 0} onClick={downloadPdf}>
-              {busy ? <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} /> : <Download className="h-4 w-4" strokeWidth={1.75} />}
-              تنزيل ملف PDF
+            <button
+              type="button"
+              disabled={busy || totalLabels === 0}
+              onClick={downloadPdf}
+              className={SECONDARY_BTN_CLS}
+            >
+              <Download className="h-4 w-4" strokeWidth={1.75} />
+              تنزيل PDF
+            </button>
+            <GlowButton disabled={busy || totalLabels === 0} onClick={printDirect}>
+              {busy ? <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.75} /> : <Printer className="h-4 w-4" strokeWidth={1.75} />}
+              طباعة مباشرة
             </GlowButton>
           </div>
         </div>

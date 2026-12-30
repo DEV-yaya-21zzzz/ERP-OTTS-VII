@@ -352,6 +352,7 @@ export const api = {
     printInvoices: (body) => request('/print/invoice', { method: 'POST', body: JSON.stringify(body) }),
     printCustomDocument: (body) => request('/print/custom', { method: 'POST', body: JSON.stringify(body) }),
     printZReport: (body) => request('/print/zreport', { method: 'POST', body: JSON.stringify(body) }),
+    printLabels: (body) => request('/print/labels', { method: 'POST', body: JSON.stringify(body) }),
     testPrint: (body = {}) => request('/print/test', { method: 'POST', body: JSON.stringify(body) }),
     previewSavePath: (params = {}) => {
       const qs = new URLSearchParams();

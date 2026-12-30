@@ -7,6 +7,7 @@ import {
   Megaphone,
   Percent,
   Plus,
+  Printer,
   RefreshCw,
   Tag,
   Trash2,
@@ -145,6 +146,32 @@ function LabelsGeneratorSubView({ products, onChanged }) {
       onChanged?.();
     } catch (err) {
       setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const printDirect = async () => {
+    if (chosenProducts.length === 0) {
+      setError('اختر منتجاً واحداً على الأقل لطباعة الملصقات.');
+      return;
+    }
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      const items = chosenProducts.map((x) => ({
+        product_id: x.product.id,
+        quantity: Math.min(200, Math.round(x.qty)),
+      }));
+      const job = await api.print.printLabels({
+        items,
+        paperSize: paper,
+        ...(paper === 'custom' ? { widthMm: Number(customW) || 50, heightMm: Number(customH) || 30 } : {}),
+      });
+      setNotice(`تم إرسال ${number(totalLabels)} ملصق مباشرة إلى الطابعة (${job.printer_target || job.engine}).`);
+    } catch (err) {
+      setError(err.message || 'تعذرت الطباعة المباشرة للملصقات');
     } finally {
       setBusy(false);
     }
@@ -292,10 +319,21 @@ function LabelsGeneratorSubView({ products, onChanged }) {
             </p>
           </div>
 
-          <GlowButton onClick={downloadPdf} disabled={busy || totalLabels === 0} className="w-full">
-            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" strokeWidth={1.75} />}
-            توليد وتحميل PDF ({number(totalLabels)} ملصق)
-          </GlowButton>
+          <div className="flex flex-col gap-2">
+            <GlowButton onClick={printDirect} disabled={busy || totalLabels === 0} className="w-full">
+              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Printer className="h-4 w-4" strokeWidth={1.75} />}
+              طباعة مباشرة ({number(totalLabels)} ملصق)
+            </GlowButton>
+            <button
+              type="button"
+              onClick={downloadPdf}
+              disabled={busy || totalLabels === 0}
+              className={`${SECONDARY_BTN_CLS} w-full justify-center`}
+            >
+              <Download className="h-4 w-4" strokeWidth={1.75} />
+              توليد وتحميل PDF
+            </button>
+          </div>
         </div>
       </div>
     </div>

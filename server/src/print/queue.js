@@ -5,6 +5,7 @@ const db = require('../db');
 const {
   buildCustomDocumentModel,
   buildInvoicesDocument,
+  buildLabelsDocument,
   buildTestDocument,
   buildZReportDocument,
 } = require('./documentBuilder');
@@ -15,7 +16,11 @@ const { printEscPos } = require('./escposEngine');
 const PRINTS_DIR = path.join(db.DATA_DIR, 'prints');
 
 const VALID_ENGINES = new Set(['pdf', 'windows_gdi', 'escpos_win', 'escpos_net']);
-const VALID_PAPERS = new Set(['a4', 'a5', 'a6', 'letter', 'thermal_80', 'thermal_58', 'label_58x30']);
+const VALID_PAPERS = new Set([
+  'a4', 'a5', 'a6', 'letter',
+  'thermal_80', 'thermal_58',
+  'label_40x30', 'label_50x30', 'label_58x30', 'label_58x40', 'custom',
+]);
 
 function normalizePaperSize(raw) {
   const clean = String(raw || '').trim().toLowerCase();
@@ -148,6 +153,13 @@ function buildDocumentForJob(job, payload) {
   if (job.job_type === 'zreport') {
     return buildZReportDocument(payload.date || job.target_id, { paperSize });
   }
+  if (job.job_type === 'labels') {
+    return buildLabelsDocument(payload.items || [], {
+      paperSize: payload.paperSize || job.paper_size || 'label_58x40',
+      widthMm: payload.widthMm,
+      heightMm: payload.heightMm,
+    });
+  }
   return buildTestDocument({ paperSize });
 }
 
@@ -185,9 +197,17 @@ async function executeJob(job) {
   }
 
   if (engine === 'escpos_win' || engine === 'escpos_net') {
+    let printerName = payload.printerName || settings.printer_name;
+    if (engine === 'escpos_win' && !printerName) {
+      const printers = await listPrinters();
+      printerName = printers.find((p) => p.isDefault)?.name || '';
+      if (!printerName) {
+        throw new Error('لم يتم تحديد طابعة حرارية افتراضية في ويندوز — اختر الطابعة من الإعدادات > الطابعة');
+      }
+    }
     await printEscPos(docModel, {
       mode: engine,
-      printerName: payload.printerName || settings.printer_name,
+      printerName,
       networkHost: payload.networkHost || settings.network_host,
       networkPort: payload.networkPort || settings.network_port,
       copies: job.copies,

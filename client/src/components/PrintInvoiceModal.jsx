@@ -162,6 +162,7 @@ export default function PrintInvoiceModal({
   );
   const [printers, setPrinters] = useState([]);
   const [selectedPrinter, setSelectedPrinter] = useState(initialPrefs.printerName ?? '');
+  const [printEngine, setPrintEngine] = useState('');
   const [loadingPrinters, setLoadingPrinters] = useState(false);
   const [paperSize, setPaperSize] = useState(() =>
     customDoc ? 'a4' : normalizePaperSize(initialPrefs.paperSize)
@@ -349,6 +350,9 @@ export default function PrintInvoiceModal({
       ]);
       const list = Array.isArray(prnRes?.printers) ? prnRes.printers : [];
       setPrinters(list);
+      if (srvPrintCfg?.engine) {
+        setPrintEngine(srvPrintCfg.engine);
+      }
       if (!selectedPrinter && srvPrintCfg?.printer_name) {
         setSelectedPrinter(srvPrintCfg.printer_name);
       }
@@ -489,10 +493,16 @@ export default function PrintInvoiceModal({
     setMenuOpen(false);
     setStatusFeedback(null);
     try {
+      const wantsPdfPrinter = (selectedPrinter || '').toLowerCase().includes('print to pdf');
+      const effectiveEngine =
+        selectedPrinter && !wantsPdfPrinter && printEngine === 'pdf'
+          ? (isThermal ? 'escpos_win' : 'windows_gdi')
+          : undefined;
       const job = isCustom
         ? await api.print.printCustomDocument({
             documentId: customDoc.id,
             paperSize,
+            engine: effectiveEngine,
             printerName: selectedPrinter || undefined,
             copies,
             orientation: effectiveOrientation,
@@ -505,6 +515,7 @@ export default function PrintInvoiceModal({
         : await api.print.printInvoices({
             invoiceIds,
             paperSize,
+            engine: effectiveEngine,
             printerName: selectedPrinter || undefined,
             copies,
             orientation: effectiveOrientation,
@@ -535,8 +546,10 @@ export default function PrintInvoiceModal({
     effectiveTemplateId,
     invoiceIds,
     isCustom,
+    isThermal,
     marginsPayload,
     paperSize,
+    printEngine,
     scalePayload,
     selectedPrinter,
     title,

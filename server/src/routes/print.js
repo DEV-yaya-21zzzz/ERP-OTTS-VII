@@ -15,6 +15,7 @@ router.get('/jobs/:id/file', ctrl.downloadJobFile);
 router.post('/invoice', ctrl.printInvoice);
 router.post('/custom', ctrl.printCustomDocument);
 router.post('/zreport', ctrl.printZReport);
+router.post('/labels', ctrl.printLabels);
 router.post('/test', requireRole('admin'), ctrl.printTest);
 router.get('/save-preview', ctrl.previewSavePath);
 router.get('/save-preview-custom', ctrl.previewCustomSavePath);

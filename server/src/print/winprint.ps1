@@ -75,22 +75,37 @@ function Draw-KeyVal(
     return [Math]::Max($h1, $h2)
 }
 
-function Render-DocumentToGraphics([System.Drawing.Graphics]$g, $doc, [float]$pageWidth, [float]$margin, [bool]$isThermal, [int]$invoiceIdx = -1) {
-    $g.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::AntiAliasGridFit
+function Render-DocumentToGraphics([System.Drawing.Graphics]$g, $doc, [float]$pageWidth, [float]$margin, [bool]$isThermal, [int]$invoiceIdx = -1, [bool]$isRaster = $false) {
+    $g.TextRenderingHint = if ($isRaster) {
+        [System.Drawing.Text.TextRenderingHint]::SingleBitPerPixelGridFit
+    } else {
+        [System.Drawing.Text.TextRenderingHint]::AntiAliasGridFit
+    }
     $cw = $pageWidth - ($margin * 2)
     $y = $margin
 
     $fontFamily = "Tahoma"
-    $baseSize = if ($doc.paperSize -eq "thermal_58") { 8.0 } elseif ($isThermal) { 9.0 } else { 10.0 }
-    $fTitle = New-Object System.Drawing.Font($fontFamily, ($baseSize + 3.0), [System.Drawing.FontStyle]::Bold)
+    $baseSize = if ($isRaster) {
+        if ($doc.paperSize -eq "thermal_58") { 13.0 } else { 16.5 }
+    } elseif ($doc.paperSize -eq "thermal_58") {
+        8.0
+    } elseif ($isThermal) {
+        9.0
+    } else {
+        10.0
+    }
+    $titleBoost = if ($isRaster) { 5.0 } else { 3.0 }
+    $smallDrop = if ($isRaster) { 2.5 } else { 1.5 }
+    $fTitle = New-Object System.Drawing.Font($fontFamily, ($baseSize + $titleBoost), [System.Drawing.FontStyle]::Bold)
     $fBold  = New-Object System.Drawing.Font($fontFamily, $baseSize, [System.Drawing.FontStyle]::Bold)
     $fReg   = New-Object System.Drawing.Font($fontFamily, $baseSize, [System.Drawing.FontStyle]::Regular)
-    $fSmall = New-Object System.Drawing.Font($fontFamily, ($baseSize - 1.5), [System.Drawing.FontStyle]::Regular)
+    $fSmall = New-Object System.Drawing.Font($fontFamily, [Math]::Max(6.5, ($baseSize - $smallDrop)), [System.Drawing.FontStyle]::Regular)
 
     $bBlack = [System.Drawing.Brushes]::Black
-    $bGray  = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(71, 85, 105))
-    $pThick = New-Object System.Drawing.Pen([System.Drawing.Color]::Black, 1.5)
-    $pThin  = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(203, 213, 225), 0.75)
+    $bGray  = if ($isRaster) { [System.Drawing.Brushes]::Black } else { New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(71, 85, 105)) }
+    $disposeGray = (-not $isRaster)
+    $pThick = New-Object System.Drawing.Pen([System.Drawing.Color]::Black, $(if ($isRaster) { 2.5 } else { 1.5 }))
+    $pThin  = New-Object System.Drawing.Pen($(if ($isRaster) { [System.Drawing.Color]::Black } else { [System.Drawing.Color]::FromArgb(203, 213, 225) }), $(if ($isRaster) { 1.0 } else { 0.75 }))
 
     try {
         # Store header
@@ -202,6 +217,67 @@ function Render-DocumentToGraphics([System.Drawing.Graphics]$g, $doc, [float]$pa
             $y += (Draw-KeyVal $g "Cash received" $zr.cashReceivedFormatted $fReg $bBlack $margin $y $cw) + 2
             $y += (Draw-KeyVal $g "Change given" $zr.cashChangeFormatted $fReg $bBlack $margin $y $cw) + 2
             $y += (Draw-KeyVal $g "Cash in drawer" $zr.cashDrawerFormatted $fTitle $bBlack $margin $y $cw) + 8
+        } elseif ($doc.kind -eq "labels") {
+            $patterns = @(
+                "11011001100","11001101100","11001100110","10010011000","10010001100","10001001100",
+                "10011001000","10011000100","10001100100","11001001000","11001000100","11000100100",
+                "10110011100","10011011100","10011001110","10111001100","10011101100","10011100110",
+                "11001110010","11001011100","11001001110","11011100100","11001110100","11101101110",
+                "11101001100","11100101100","11100100110","11101100100","11100110100","11100110010",
+                "11011011000","11011000110","11000110110","10100011000","10001011000","10001000110",
+                "10110001000","10001101000","10001100010","11010001000","11000101000","11000100010",
+                "10110111000","10110001110","10001101110","10111011000","10111000110","10001110110",
+                "11101110110","11010001110","11000101110","11011101000","11011100010","11011101110",
+                "11101011000","11101000110","11100010110","11101101000","11101100010","11100011010",
+                "11101111010","11001000010","11110001010","10100110000","10100001100","10010110000",
+                "10010000110","10000101100","10000100110","10110010000","10110000100","10011010000",
+                "10011000010","10000110100","10000110010","11000010010","11001010000","11110111010",
+                "11000010100","10001111010","10100111100","10010111100","10010011110","10111100100",
+                "10011110100","10011110010","11110100100","11110010100","11110010010","11011011110",
+                "11011110110","11110110110","10101111000","10100011110","10001011110","10111101000",
+                "10111100010","11110101000","11110100010","10111011110","10111101110","11101011110",
+                "11110101110","11010000100","11010010000","11010011100","1100011101011"
+            )
+            $labels = if ($invoiceIdx -ge 0 -and $invoiceIdx -lt $doc.labels.Count) { @($doc.labels[$invoiceIdx]) } else { $doc.labels }
+            foreach ($lbl in $labels) {
+                $y += (Draw-AlignedText $g $lbl.name $fBold $bBlack $margin $y $cw "center") + 2
+                $y += (Draw-AlignedText $g $lbl.priceFormatted $fTitle $bBlack $margin $y $cw "center") + 2
+                if ($lbl.hasPromo -and $lbl.oldPriceFormatted) {
+                    $y += (Draw-AlignedText $g ("Was: " + $lbl.oldPriceFormatted) $fSmall $bGray $margin $y $cw "center") + 2
+                }
+                $codeStr = [string]$lbl.code
+                if (-not [string]::IsNullOrWhiteSpace($codeStr)) {
+                    $vals = @(104) # START B
+                    $sum = 104
+                    $pos = 1
+                    foreach ($ch in $codeStr.ToCharArray()) {
+                        $v = [int]$ch - 32
+                        if ($v -lt 0 -or $v -gt 95) { continue }
+                        $vals += $v
+                        $sum += $v * $pos
+                        $pos += 1
+                    }
+                    $vals += ($sum % 103)
+                    $vals += 106 # STOP
+                    $bits = ($vals | ForEach-Object { $patterns[$_] }) -join ""
+                    $barAreaW = $cw * 0.92
+                    $modW = [Math]::Max(1.0, ($barAreaW / [Math]::Max(1, $bits.Length)))
+                    $drawW = $modW * $bits.Length
+                    $bx = $margin + (($cw - $drawW) / 2.0)
+                    $barH = if ($isRaster) { 78.0 } else { 36.0 }
+                    for ($i = 0; $i -lt $bits.Length; $i++) {
+                        if ($bits[$i] -eq '1') {
+                            $g.FillRectangle($bBlack, ($bx + ($i * $modW)), $y, ([float]$modW + 0.15), $barH)
+                        }
+                    }
+                    $y += $barH + 3
+                    $y += (Draw-AlignedText $g $codeStr $fSmall $bBlack $margin $y $cw "center") + 4
+                }
+                if ($labels.Count -gt 1) {
+                    $g.DrawLine($pThin, $margin, $y, ($margin + $cw), $y)
+                    $y += 10
+                }
+            }
         } else {
             $tst = $doc.test
             $g.DrawLine($pThick, $margin, $y, ($margin + $cw), $y)
@@ -222,7 +298,8 @@ function Render-DocumentToGraphics([System.Drawing.Graphics]$g, $doc, [float]$pa
         return [int][Math]::Ceiling($y + $margin)
     } finally {
         $fTitle.Dispose(); $fBold.Dispose(); $fReg.Dispose(); $fSmall.Dispose()
-        $bGray.Dispose(); $pThick.Dispose(); $pThin.Dispose()
+        if ($disposeGray) { $bGray.Dispose() }
+        $pThick.Dispose(); $pThin.Dispose()
     }
 }
 
@@ -272,10 +349,34 @@ if ($Action -eq "gdi") {
         $pd.PrinterSettings.PrintFileName = $OutputPath
     }
 
-    if ($doc.paperSize -eq "thermal_58") {
-        $pd.DefaultPageSettings.PaperSize = New-Object System.Drawing.Printing.PaperSize("Thermal58", 228, 1200)
+    if ($doc.paperSize -eq "label_40x30") {
+        $pd.DefaultPageSettings.PaperSize = New-Object System.Drawing.Printing.PaperSize("Label40x30", 157, 118)
+    } elseif ($doc.paperSize -eq "label_50x30") {
+        $pd.DefaultPageSettings.PaperSize = New-Object System.Drawing.Printing.PaperSize("Label50x30", 197, 118)
+    } elseif ($doc.paperSize -eq "label_58x30") {
+        $pd.DefaultPageSettings.PaperSize = New-Object System.Drawing.Printing.PaperSize("Label58x30", 228, 118)
+    } elseif ($doc.paperSize -eq "label_58x40") {
+        $pd.DefaultPageSettings.PaperSize = New-Object System.Drawing.Printing.PaperSize("Label58x40", 228, 157)
+    } elseif ($doc.paperSize -eq "custom" -and $doc.kind -eq "labels") {
+        $lw = [int][Math]::Round(([double]$doc.customWidthMm) / 25.4 * 100.0)
+        $lh = [int][Math]::Round(([double]$doc.customHeightMm) / 25.4 * 100.0)
+        $pd.DefaultPageSettings.PaperSize = New-Object System.Drawing.Printing.PaperSize("LabelCustom", [Math]::Max(80, $lw), [Math]::Max(60, $lh))
+    } elseif ($doc.paperSize -eq "thermal_58") {
+        $probeW = 228
+        $probeBmp = New-Object System.Drawing.Bitmap($probeW, 4000, [System.Drawing.Imaging.PixelFormat]::Format24bppRgb)
+        $probeG = [System.Drawing.Graphics]::FromImage($probeBmp)
+        $measuredH = Render-DocumentToGraphics $probeG $doc ([float]$probeW) 11.0 $true -1 $false
+        $probeG.Dispose(); $probeBmp.Dispose()
+        $paperH = [Math]::Max(250, [Math]::Min(4000, $measuredH + 24))
+        $pd.DefaultPageSettings.PaperSize = New-Object System.Drawing.Printing.PaperSize("Thermal58", $probeW, $paperH)
     } elseif ($doc.paperSize -eq "thermal_80") {
-        $pd.DefaultPageSettings.PaperSize = New-Object System.Drawing.Printing.PaperSize("Thermal80", 315, 1400)
+        $probeW = 315
+        $probeBmp = New-Object System.Drawing.Bitmap($probeW, 4000, [System.Drawing.Imaging.PixelFormat]::Format24bppRgb)
+        $probeG = [System.Drawing.Graphics]::FromImage($probeBmp)
+        $measuredH = Render-DocumentToGraphics $probeG $doc ([float]$probeW) 11.0 $true -1 $false
+        $probeG.Dispose(); $probeBmp.Dispose()
+        $paperH = [Math]::Max(250, [Math]::Min(4000, $measuredH + 24))
+        $pd.DefaultPageSettings.PaperSize = New-Object System.Drawing.Printing.PaperSize("Thermal80", $probeW, $paperH)
     } elseif ($doc.paperSize -eq "a5") {
         $pd.DefaultPageSettings.PaperSize = New-Object System.Drawing.Printing.PaperSize("A5", 583, 827)
     } elseif ($doc.paperSize -eq "a6") {
@@ -286,16 +387,23 @@ if ($Action -eq "gdi") {
         $pd.DefaultPageSettings.PaperSize = New-Object System.Drawing.Printing.PaperSize("A4", 827, 1169)
     }
 
-    if ((-not $isThermal) -and ($doc.orientation -eq "landscape")) {
+    $isLabel = ($doc.kind -eq "labels")
+    if ((-not $isThermal) -and (-not $isLabel) -and ($doc.orientation -eq "landscape")) {
         $pd.DefaultPageSettings.Landscape = $true
     }
 
     $script:pageCursor = 0
-    $totalPages = if ($doc.kind -eq "invoices" -and $doc.invoices.Count -gt 1) { $doc.invoices.Count } else { 1 }
+    $totalPages = if ($doc.kind -eq "invoices" -and $doc.invoices.Count -gt 1) {
+        $doc.invoices.Count
+    } elseif ($isLabel -and $doc.labels.Count -gt 1) {
+        $doc.labels.Count
+    } else {
+        1
+    }
     $pd.add_PrintPage({
         param($sender, $e)
         $pw = [float]$e.PageBounds.Width
-        $mg = if ($isThermal) { 11.0 } else { 38.0 }
+        $mg = if ($isLabel) { 6.0 } elseif ($isThermal) { 11.0 } else { 38.0 }
         if ($null -ne $doc.margins) {
             if ($doc.margins.mode -eq "none") {
                 $mg = 0.0
@@ -303,7 +411,7 @@ if ($Action -eq "gdi") {
                 $mg = [float](([double]$doc.margins.left) * 96.0 / 25.4)
             }
         }
-        $idx = if ($doc.kind -eq "invoices") { $script:pageCursor } else { -1 }
+        $idx = if ($doc.kind -eq "invoices" -or $isLabel) { $script:pageCursor } else { -1 }
         $state = $e.Graphics.Save()
         if ($null -ne $doc.scale -and $doc.scale.mode -eq "custom" -and $null -ne $doc.scale.percent) {
             $sf = [Math]::Max(0.25, [Math]::Min(2.0, ([double]$doc.scale.percent) / 100.0))
@@ -311,7 +419,7 @@ if ($Action -eq "gdi") {
                 $e.Graphics.ScaleTransform([float]$sf, [float]$sf)
             }
         }
-        [void](Render-DocumentToGraphics $e.Graphics $doc $pw $mg $isThermal $idx)
+        [void](Render-DocumentToGraphics $e.Graphics $doc $pw $mg $isThermal $idx $false)
         $e.Graphics.Restore($state)
         $script:pageCursor += 1
         $e.HasMorePages = ($script:pageCursor -lt $totalPages)
@@ -323,38 +431,67 @@ if ($Action -eq "gdi") {
 }
 
 if ($Action -eq "raster") {
+    $rasterCs = @'
+using System;
+using System.Drawing;
+using System.Drawing.Imaging;
+using System.Runtime.InteropServices;
+
+public class ThermalRasterHelper {
+    public static byte[] ToMonochrome(Bitmap bmp, int widthBytes, int threshold) {
+        int w = bmp.Width;
+        int h = bmp.Height;
+        byte[] output = new byte[widthBytes * h];
+        Rectangle rect = new Rectangle(0, 0, w, h);
+        BitmapData data = bmp.LockBits(rect, ImageLockMode.ReadOnly, PixelFormat.Format24bppRgb);
+        try {
+            int stride = Math.Abs(data.Stride);
+            byte[] pixels = new byte[stride * h];
+            Marshal.Copy(data.Scan0, pixels, 0, pixels.Length);
+            for (int y = 0; y < h; y++) {
+                int rowOffset = y * stride;
+                int outRow = y * widthBytes;
+                for (int x = 0; x < w; x++) {
+                    int idx = rowOffset + (x * 3);
+                    byte b = pixels[idx];
+                    byte g = pixels[idx + 1];
+                    byte r = pixels[idx + 2];
+                    int lum = (r * 299 + g * 587 + b * 114) / 1000;
+                    if (lum < threshold) {
+                        output[outRow + (x >> 3)] |= (byte)(1 << (7 - (x & 7)));
+                    }
+                }
+            }
+        } finally {
+            bmp.UnlockBits(data);
+        }
+        return output;
+    }
+}
+'@
+    Add-Type -TypeDefinition $rasterCs -Language CSharp -ReferencedAssemblies System.Drawing
+
     $rawJson = [System.IO.File]::ReadAllText($PayloadPath, [System.Text.Encoding]::UTF8)
     $doc = $rawJson | ConvertFrom-Json
     $widthPx = if ($doc.paperSize -eq "thermal_58") { 384 } else { 576 }
 
     # First pass on temporary graphics to compute exact height
-    $probeBmp = New-Object System.Drawing.Bitmap($widthPx, 2400, [System.Drawing.Imaging.PixelFormat]::Format24bppRgb)
+    $probeBmp = New-Object System.Drawing.Bitmap($widthPx, 4000, [System.Drawing.Imaging.PixelFormat]::Format24bppRgb)
     $probeG = [System.Drawing.Graphics]::FromImage($probeBmp)
     $probeG.Clear([System.Drawing.Color]::White)
-    $exactH = Render-DocumentToGraphics $probeG $doc ([float]$widthPx) 12.0 $true -1
+    $exactH = Render-DocumentToGraphics $probeG $doc ([float]$widthPx) 16.0 $true -1 $true
     $probeG.Dispose()
     $probeBmp.Dispose()
 
-    $finalH = [Math]::Min(2400, [Math]::Max(80, $exactH))
+    $finalH = [Math]::Min(4000, [Math]::Max(80, $exactH))
     $bmp = New-Object System.Drawing.Bitmap($widthPx, $finalH, [System.Drawing.Imaging.PixelFormat]::Format24bppRgb)
     $g = [System.Drawing.Graphics]::FromImage($bmp)
     $g.Clear([System.Drawing.Color]::White)
-    [void](Render-DocumentToGraphics $g $doc ([float]$widthPx) 12.0 $true -1)
+    [void](Render-DocumentToGraphics $g $doc ([float]$widthPx) 16.0 $true -1 $true)
     $g.Dispose()
 
     $widthBytes = [int][Math]::Ceiling($widthPx / 8.0)
-    $rasterBytes = New-Object byte[] ($widthBytes * $finalH)
-    for ($py = 0; $py -lt $finalH; $py++) {
-        for ($px = 0; $px -lt $widthPx; $px++) {
-            $c = $bmp.GetPixel($px, $py)
-            $lum = ($c.R * 0.299) + ($c.G * 0.587) + ($c.B * 0.114)
-            if ($lum -lt 160) {
-                $byteIdx = ($py * $widthBytes) + [int][Math]::Floor($px / 8)
-                $bitIdx = 7 - ($px % 8)
-                $rasterBytes[$byteIdx] = $rasterBytes[$byteIdx] -bor (1 -shl $bitIdx)
-            }
-        }
-    }
+    $rasterBytes = [ThermalRasterHelper]::ToMonochrome($bmp, $widthBytes, 175)
     $bmp.Dispose()
 
     # Header: 2 bytes widthBytes (LE), 4 bytes height (LE), followed by raw raster bits
@@ -413,21 +550,39 @@ public class RawPrinterHelper {
         try {
             DOCINFO di = new DOCINFO { pDocName = "ERP-OTTS RAW Print", pDataType = "RAW" };
             if (!StartDocPrinter(hPrinter, 1, di)) {
-                throw new Exception("StartDocPrinter failed (Win32 error " + Marshal.GetLastWin32Error() + ")");
+                int err = Marshal.GetLastWin32Error();
+                string hint = (err == 1804)
+                    ? " - Driver does not accept RAW datatype (use Xprinter V3 driver or switch engine to windows_gdi)."
+                    : "";
+                throw new Exception("StartDocPrinter failed (Win32 error " + err + ")" + hint);
             }
             try {
                 if (!StartPagePrinter(hPrinter)) {
                     throw new Exception("StartPagePrinter failed (Win32 error " + Marshal.GetLastWin32Error() + ")");
                 }
-                IntPtr pUnmanaged = Marshal.AllocCoTaskMem(bytes.Length);
                 try {
-                    Marshal.Copy(bytes, 0, pUnmanaged, bytes.Length);
-                    int written = 0;
-                    if (!WritePrinter(hPrinter, pUnmanaged, bytes.Length, out written)) {
-                        throw new Exception("WritePrinter failed (Win32 error " + Marshal.GetLastWin32Error() + ")");
+                    const int chunkSize = 4096;
+                    byte[] chunk = new byte[chunkSize];
+                    IntPtr pUnmanaged = Marshal.AllocCoTaskMem(chunkSize);
+                    try {
+                        int offset = 0;
+                        while (offset < bytes.Length) {
+                            int len = Math.Min(chunkSize, bytes.Length - offset);
+                            Buffer.BlockCopy(bytes, offset, chunk, 0, len);
+                            Marshal.Copy(chunk, 0, pUnmanaged, len);
+                            int written = 0;
+                            if (!WritePrinter(hPrinter, pUnmanaged, len, out written)) {
+                                throw new Exception("WritePrinter failed (Win32 error " + Marshal.GetLastWin32Error() + ")");
+                            }
+                            if (written <= 0) {
+                                throw new Exception("WritePrinter wrote 0 bytes at offset " + offset);
+                            }
+                            offset += written;
+                        }
+                    } finally {
+                        Marshal.FreeCoTaskMem(pUnmanaged);
                     }
                 } finally {
-                    Marshal.FreeCoTaskMem(pUnmanaged);
                     EndPagePrinter(hPrinter);
                 }
             } finally {

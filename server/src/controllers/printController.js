@@ -265,6 +265,64 @@ exports.printZReport = async (req, res) => {
   }
 };
 
+exports.printLabels = async (req, res) => {
+  try {
+    const {
+      items,
+      paperSize,
+      widthMm,
+      heightMm,
+      engine,
+      printerName,
+      networkHost,
+      networkPort,
+      copies,
+    } = req.body || {};
+
+    if (!Array.isArray(items) || items.length === 0) {
+      return res.status(400).json({ error: 'items array is required' });
+    }
+
+    const settings = getPrintSettings();
+    const targetPaper = paperSize || 'label_58x40';
+    const effectiveEngine =
+      engine ||
+      (settings.engine === 'pdf'
+        ? (targetPaper === 'a4' ? 'windows_gdi' : 'escpos_win')
+        : settings.engine);
+
+    const totalCount = items.reduce((s, it) => s + Math.max(1, Math.min(200, Math.round(Number(it.quantity) || 1))), 0);
+    const job = await enqueueAndProcess({
+      jobType: 'labels',
+      targetId: `labels-${totalCount}`,
+      title: `Barcode Labels (${totalCount})`,
+      paperSize: targetPaper,
+      engine: effectiveEngine,
+      printerName,
+      networkHost,
+      networkPort,
+      copies: copies || 1,
+      openDrawer: false,
+      payload: {
+        items,
+        paperSize: targetPaper,
+        widthMm,
+        heightMm,
+        printerName,
+        networkHost,
+        networkPort,
+      },
+    });
+
+    if (job.status === 'failed') {
+      return res.status(500).json({ error: job.error || 'Label print failed', job });
+    }
+    res.json(job);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+};
+
 exports.printTest = async (req, res) => {
   try {
     const { paperSize, engine, printerName, networkHost, networkPort, openDrawer } = req.body || {};
