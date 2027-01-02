@@ -1,0 +1,14 @@
+Contrat d'utilisation ERP-OTTS — OTTS Groupe
+
+1. Nature du logiciel
+ERP-OTTS s'installe comme application de bureau locale (Offline-First) fonctionnant sans connexion Internet permanente.
+
+2. Protection des données et disque secondaire
+Afin d'éviter toute perte de données en cas de panne ou de réinstallation de Windows, l'installateur recherche automatiquement un disque secondaire ou externe (ex. D: ou E:) pour y installer l'application et stocker la base de données SQLite hors du disque système (C:).
+Lors d'une mise à jour ou d'une désinstallation, le dossier des données et la base SQLite ne sont jamais supprimés automatiquement.
+
+3. Sauvegardes
+Il est recommandé d'activer la sauvegarde externe dans les paramètres de l'application et de conserver régulièrement une copie supplémentaire sur un support externe.
+
+4. Mises à jour et support
+Les versions officielles sont publiées via ottsgroup.online selon les conditions commerciales convenues avec OTTS Groupe.

@@ -7,7 +7,21 @@ function resolveDataDir() {
   if (process.versions.electron) {
     try {
       const { app } = require('electron');
-      if (app && app.isPackaged) return app.getPath('userData');
+      if (app && app.isPackaged) {
+        const userDataDir = app.getPath('userData');
+        const legacyDb = path.join(userDataDir, 'database.sqlite');
+        if (!fs.existsSync(legacyDb)) {
+          const markerFile = path.join(path.dirname(process.execPath), 'data-location.txt');
+          if (fs.existsSync(markerFile)) {
+            const customDir = fs.readFileSync(markerFile, 'utf8').trim();
+            if (customDir && path.isAbsolute(customDir)) {
+              fs.mkdirSync(customDir, { recursive: true });
+              return customDir;
+            }
+          }
+        }
+        return userDataDir;
+      }
     } catch {
       /* not running inside Electron Main — fall through */
     }

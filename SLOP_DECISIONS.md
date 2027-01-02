@@ -23,3 +23,12 @@ Skill: `ai-slop-inspector` (v2)
 | `S12` | نديروها | `Layout.jsx`, `SettingsContext.jsx`, `server/src/utils/fiscal.js`, `GeneralTab.jsx`, `ar/fr/en.json`, dead files/fonts | 2026-12-26 | Change `"التنبيهات الذكية"` to `"التنبيهات"`, simplify palette subtitle, remove dead `quickDirectSale` toggle, delete unused `CustomerDrawer.jsx`, `ImportCsvModal.jsx`, and unused italic font files (`vend-sans-italic-*.woff2`). |
 | `S13` | غير مشمول حالياً | `Dashboard.jsx` uniform KPI card rows | 2026-12-26 | Deferred; outside approved scope for this cleanup pass. |
 | `KEEP` | نخليوها | `AuthPage.jsx`, `index.css` brand palettes & fonts, `InvoiceTemplateRenderer.jsx` thermal print | 2026-12-26 | Explicitly preserved as approved by user. |
+| `I01` | نديروها | Installer mockup & upcoming NSIS assets | 2027-01-02 | Raise interactive control borders to `#7B8D82` (`3.22:1` on `#F7F5EF`, up from `1.42:1`). |
+| `I02` | نديروها | Installer mockup sidebar & header | 2027-01-02 | Remove decorative `Growth Lime` bars; keep `Growth Lime` strictly inside the official 59.5° logo mark (`<= 3%`). Use `1px` `#1F5A3A` divider. |
+| `I03` | نديروها | Installer mockup badges & dots | 2027-01-02 | Remove pill badge (`نظام أوفلاين متكامل`), redundant welcome chip, and decorative footer/info dots; use plain metadata (`x64 · v1.0.6`). |
+| `I04` | نديروها | Installer mockup Welcome/Directory/Finish | 2027-01-02 | Flatten nested cards, tinted checkmark circles, and tinted SQLite box into hairline `border-t`/`border-b` list dividers and clean prose. |
+| `I05` | نديروها | Installer mockup header & progress bar | 2027-01-02 | Replace gradient header with solid `Forest Deep #0F2A1D` and animated striped progress bar with solid `Canopy Green #1F5A3A`. |
+| `I06` | نديروها | Installer mockup sidebar scrim | 2027-01-02 | Apply uniform dark scrim (`rgba(15,42,29,0.80–0.92)`) over real POS screenshot for crisp AAA legibility (`11.05:1` on `#0F2A1D`). |
+| `I07` | نديروها | Installer mockup copy & micro-text | 2027-01-02 | Remove exclamation marks (`!`) and enforce `12px` minimum text size across all screens including comparison preview. |
+| `I08` | نديروها | Installer mockup radii | 2027-01-02 | Unify radii strictly to `8px` (window/panels) and `4px` (buttons/inputs/progress bar). |
+

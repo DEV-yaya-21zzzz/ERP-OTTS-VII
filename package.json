@@ -64,7 +64,8 @@
       "!audit/**/*",
       "!founder/**/*",
       "!SLOP_DECISIONS.md",
-      "!.agents/**/*"
+      "!.agents/**/*",
+      "!build/**/*"
     ],
     "asar": true,
     "asarUnpack": [
@@ -97,6 +98,16 @@
       "installerIcon": "app.ico",
       "uninstallerIcon": "app.ico",
       "installerHeaderIcon": "app.ico",
+      "installerSidebar": "build/installerSidebar.bmp",
+      "uninstallerSidebar": "build/uninstallerSidebar.bmp",
+      "installerHeader": "build/installerHeader.bmp",
+      "license": "build/license_ar.txt",
+      "include": "build/installer.nsh",
+      "installerLanguages": [
+        "ar",
+        "fr"
+      ],
+      "displayLanguageSelector": true,
       "deleteAppDataOnUninstall": false
     }
   }
