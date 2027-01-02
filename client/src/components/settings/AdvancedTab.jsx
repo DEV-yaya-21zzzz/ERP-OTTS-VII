@@ -536,6 +536,34 @@ export default function AdvancedTab({
             />
           </label>
 
+          <div className="space-y-2 rounded-[var(--radius-control)] border border-border bg-transparent px-4 py-3.5">
+            <label className="flex items-center justify-between gap-4 cursor-pointer">
+              <div className="flex items-start gap-3">
+                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" strokeWidth={1.75} />
+                <div>
+                  <p className="text-sm font-medium text-foreground">السماح بالوصول عبر الشبكة المحلية (LAN)</p>
+                  <p className="text-xs text-muted-foreground">
+                    الوضع الافتراضي آمن (محلي فقط <code dir="ltr">127.0.0.1</code>). فعّل هذا الخيار فقط إن كنت تربط أجهزة أخرى على نفس شبكة Wi-Fi/LAN. يتطلب إعادة تشغيل البرنامج.
+                  </p>
+                </div>
+              </div>
+              <input
+                type="checkbox"
+                checked={draft.enableLanAccess === true}
+                onChange={(e) => onUpdateSetting?.({ enableLanAccess: e.target.checked })}
+                className="h-4 w-4 accent-primary"
+              />
+            </label>
+            {draft.enableLanAccess === true && (
+              <div className="flex items-start gap-2 rounded-[var(--radius-control)] border border-[var(--warning-border)] bg-[var(--warning-soft)] px-3 py-2 text-xs text-warning">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} />
+                <span>
+                  تحذير أمني: الوصول عبر الشبكة المحلية يستخدم اتصال HTTP غير مشفّر. استخدمه فقط داخل شبكة موثوقة ومحميّة بكلمة مرور، وتأكد من تفعيل حسابات الكاشير ورمز PIN المدير.
+                </span>
+              </div>
+            )}
+          </div>
+
           <div className="flex flex-wrap items-center justify-between gap-4 rounded-[var(--radius-control)] border border-border bg-transparent px-4 py-3.5">
             <div>
               <p className="text-sm font-medium text-foreground">الاحتفاظ بالنسخ التلقائية الدورية لقاعدة SQLite</p>

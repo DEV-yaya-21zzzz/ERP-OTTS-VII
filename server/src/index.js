@@ -21,7 +21,18 @@ const inventoryRouter = require('./routes/inventory');
 
 const app = express();
 const PORT = Number(process.env.PORT) || 5050;
-const HOST = process.env.HOST || '0.0.0.0';
+const HOST = process.env.HOST || '127.0.0.1';
+
+function isLanAccessEnabled() {
+  if (process.env.HOST === '0.0.0.0' || process.env.ENABLE_LAN_ACCESS === '1') return true;
+  try {
+    const row = db.prepare("SELECT config_json FROM app_settings WHERE id = 'default'").get();
+    const cfg = row ? JSON.parse(row.config_json || '{}') : {};
+    return cfg.enableLanAccess === true;
+  } catch {
+    return false;
+  }
+}
 
 app.disable('x-powered-by');
 
@@ -37,8 +48,10 @@ function isAllowedOrigin(origin) {
     const { protocol, hostname } = new URL(origin);
     if (!['http:', 'https:'].includes(protocol)) return false;
     if (hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '::1') return true;
-    // Allow private LAN ranges for local Wi-Fi POS/mobile terminals
-    if (/^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(hostname)) return true;
+    // Allow private LAN ranges only when LAN access is explicitly enabled
+    if (isLanAccessEnabled() && /^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(hostname)) {
+      return true;
+    }
     return false;
   } catch {
     return false;
@@ -129,10 +142,10 @@ let activeServer = null;
 function startServer(options = {}) {
   if (activeServer) return Promise.resolve(activeServer);
   const listenPort = options.port !== undefined ? Number(options.port) : PORT;
-  const listenHost = options.host || HOST;
+  const listenHost = options.host || process.env.HOST || (isLanAccessEnabled() ? '0.0.0.0' : HOST);
   return new Promise((resolve, reject) => {
     const srv = app.listen(listenPort, listenHost, () => {
-      console.log(`ERP-OTTS server running on http://localhost:${listenPort}`);
+      console.log(`ERP-OTTS server running on http://${listenHost}:${listenPort}`);
       activeServer = srv;
       resolve(srv);
     });
@@ -147,4 +160,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { app, startServer };
+module.exports = { app, startServer, isAllowedOrigin, isLanAccessEnabled };

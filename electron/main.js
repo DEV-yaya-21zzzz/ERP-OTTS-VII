@@ -29,7 +29,7 @@ const {
 const updater = require('./updater');
 
 const PORT = Number(process.env.PORT) || 5050;
-const HOST = process.env.HOST || '0.0.0.0';
+const HOST = process.env.HOST || '127.0.0.1';
 const APP_ORIGIN = `http://127.0.0.1:${PORT}`;
 const SMOKE_EXIT = process.argv.includes('--smoke-exit');
 
@@ -463,7 +463,7 @@ app.whenReady().then(async () => {
   });
 
   try {
-    httpServer = await startServer({ port: PORT, host: HOST });
+    httpServer = await startServer({ port: PORT, host: process.env.HOST || undefined });
     setupTray();
     createWindow();
     updater.init({
