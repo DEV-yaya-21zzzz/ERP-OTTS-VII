@@ -84,7 +84,7 @@ FunctionEnd
       StrCpy $INSTDIR "$BestDataDrive\ERP-OTTS"
     ${Else}
       ; No secondary drive found — warn the merchant gently
-      ${If} $LANGUAGE == ${LANG_ARABIC}
+      ${If} $LANGUAGE == 1025
         MessageBox MB_OK|MB_ICONINFORMATION "لم يتم العثور على قرص ثانوي أو خارجي بمساحة كافية (500 ميغابايت على الأقل).$\r$\nسيتم اقتراح القرص الافتراضي، ويُنصح بتفعيل النسخ الاحتياطي الخارجي بانتظام داخل إعدادات ERP-OTTS."
       ${Else}
         MessageBox MB_OK|MB_ICONINFORMATION "Aucun disque secondaire ou externe avec suffisamment d'espace libre (500 Mo minimum) n'a ete detecte.$\r$\nL'emplacement par defaut sera propose. Il est recommande d'activer la sauvegarde externe dans les parametres ERP-OTTS."
@@ -98,7 +98,7 @@ Function _VerifyNonSystemDrive
   ${If} $HasSecondaryDrive == "1"
     StrCpy $ChosenDrive $INSTDIR 2
     ${If} $ChosenDrive == $SystemDrive
-      ${If} $LANGUAGE == ${LANG_ARABIC}
+      ${If} $LANGUAGE == 1025
         MessageBox MB_YESNO|MB_ICONEXCLAMATION|MB_DEFBUTTON2 "تنبيه لحماية البيانات: لقد اخترت قرص النظام ($SystemDrive) للتثبيت.$\r$\nفي حال تعطل Windows أو إعادة تثبيته قد تضيع البيانات المحلية.$\r$\nهل تريد المتابعة على ($SystemDrive)؟ اختر «لا» للتحويل تلقائياً إلى ($BestDataDrive\ERP-OTTS)." IDYES _KeepSystemDrive
         StrCpy $INSTDIR "$BestDataDrive\ERP-OTTS"
         MessageBox MB_OK|MB_ICONINFORMATION "تم تغيير مسار التثبيت تلقائياً إلى القرص الثانوي:$\r$\n$INSTDIR"
