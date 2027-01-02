@@ -10,6 +10,7 @@ import {
   Settings2,
   SlidersHorizontal,
   Store,
+  Users,
 } from 'lucide-react';
 import { api } from '../lib/api';
 import { SETTINGS_DEFAULTS, useSettings } from '../context/SettingsContext';
@@ -20,20 +21,26 @@ import GeneralTab from '../components/settings/GeneralTab';
 import AppearanceTab from '../components/settings/AppearanceTab';
 import StoreTab from '../components/settings/StoreTab';
 import PrinterTab from '../components/settings/PrinterTab';
+import UsersTab from '../components/settings/UsersTab';
 import AdvancedTab from '../components/settings/AdvancedTab';
 
-const TABS = [
+const BASE_TABS = [
   { id: 'general', tKey: 'settings.tabs.general', icon: SlidersHorizontal },
   { id: 'appearance', tKey: 'settings.tabs.appearance', icon: Palette },
   { id: 'store', tKey: 'settings.tabs.store', icon: Store },
   { id: 'printer', tKey: 'settings.tabs.printer', icon: Printer },
+  { id: 'users', label: 'المستخدمون', description: 'إدارة حسابات المدراء والكاشير وصلاحيات الوصول.', icon: Users, adminOnly: true },
   { id: 'advanced', tKey: 'settings.tabs.advanced', icon: Settings2 },
 ];
 
 export default function Settings() {
   const { settings, persist, reset, refreshFromServer } = useSettings();
-  const { updateStoreState } = useAuth();
+  const { user, updateStoreState } = useAuth();
   const { t } = useTranslation();
+  const TABS = useMemo(
+    () => BASE_TABS.filter((x) => !x.adminOnly || user?.role === 'admin'),
+    [user?.role]
+  );
   const [searchParams, setSearchParams] = useSearchParams();
   const paramTab = searchParams.get('tab');
   const tab = TABS.some((x) => x.id === paramTab) ? paramTab : 'store';
@@ -124,7 +131,7 @@ export default function Settings() {
     <div className="space-y-4">
       {/* Apple Frosted Horizontal Sub-Nav */}
       <div className="apple-frosted sticky top-0 z-20 -mx-1 flex items-center gap-1.5 overflow-x-auto rounded-full border border-border p-1.5">
-        {TABS.map(({ id, tKey, icon: Icon }) => {
+        {TABS.map(({ id, tKey, label, icon: Icon }) => {
           const active = tab === id;
           return (
             <button
@@ -138,7 +145,7 @@ export default function Settings() {
               }`}
             >
               <Icon className="h-4 w-4" strokeWidth={1.75} />
-              <span>{t(tKey)}</span>
+              <span>{tKey ? t(tKey) : label}</span>
             </button>
           );
         })}
@@ -146,8 +153,8 @@ export default function Settings() {
 
       <div className="min-w-0 space-y-4">
         <div>
-          <h2 className="text-xl font-semibold text-foreground">{t(activeTab.tKey)}</h2>
-          <p className="mt-1 text-sm text-muted-foreground">{t(`settings.descriptions.${tab}`)}</p>
+          <h2 className="text-xl font-semibold text-foreground">{activeTab.tKey ? t(activeTab.tKey) : activeTab.label}</h2>
+          <p className="mt-1 text-sm text-muted-foreground">{activeTab.tKey ? t(`settings.descriptions.${tab}`) : activeTab.description}</p>
         </div>
 
         {tab === 'general' && <GeneralTab draft={draft} setDraft={setDraft} t={t} />}
@@ -163,6 +170,7 @@ export default function Settings() {
         )}
         {tab === 'store' && <StoreTab draft={draft} setDraft={setDraft} t={t} />}
         {tab === 'printer' && <PrinterTab t={t} showToast={showToast} />}
+        {tab === 'users' && user?.role === 'admin' && <UsersTab showToast={showToast} />}
         {tab === 'advanced' && (
           <AdvancedTab
             draft={draft}

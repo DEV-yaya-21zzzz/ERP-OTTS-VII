@@ -23,6 +23,7 @@ const {
   getCustomerBalanceSummary,
   recomputeCustomerAllocations,
 } = require('../utils/ledger');
+const { verifyManagerConfirmation } = require('../middleware/auth');
 
 function getAppConfig() {
   try {
@@ -238,12 +239,23 @@ function createInvoiceInTx(payload = {}, actorUser = null) {
       throw new Error('قيمة التخفيض غير صالحة');
     }
 
-    const maxAllowedDiscount = roundMoney((totalSell * (cfg.maxDiscountPercent ?? 100)) / 100);
+    const maxPct = Number.isFinite(Number(cfg.maxDiscountPercent)) ? Number(cfg.maxDiscountPercent) : 10;
+    const maxAllowedDiscount = roundMoney((totalSell * maxPct) / 100);
+    let discountAmount = roundMoney(Math.min(Math.max(rawDiscount || 0, 0), totalSell));
     if (rawDiscount > maxAllowedDiscount + 0.01) {
-      throw new Error(`التخفيض يتجاوز الحد الأقصى المسموح (${cfg.maxDiscountPercent}%)`);
+      const mPin = payload?.manager_pin || '';
+      const mPwd = payload?.manager_password || '';
+      if (mPin || mPwd) {
+        const check = verifyManagerConfirmation({ user: actorUser }, { pin: mPin, password: mPwd });
+        if (!check.ok) {
+          throw new Error(check.error || `التخفيض يتجاوز الحد الأقصى المسموح (${maxPct}%)`);
+        }
+      } else {
+        throw new Error(`التخفيض يتجاوز الحد الأقصى المسموح (${maxPct}%) — يلزم رمز PIN المدير`);
+      }
+    } else {
+      discountAmount = roundMoney(Math.min(Math.max(rawDiscount || 0, 0), maxAllowedDiscount, totalSell));
     }
-
-    const discountAmount = roundMoney(Math.min(Math.max(rawDiscount || 0, 0), maxAllowedDiscount, totalSell));
     totalSell = roundMoney(totalSell - discountAmount);
 
     let effectiveTaxRate = 0;
@@ -481,6 +493,19 @@ exports.create = (req, res) => {
 };
 
 exports.returnInvoice = (req, res) => {
+  if (req.user?.role !== 'admin') {
+    const check = verifyManagerConfirmation(req, {
+      pin: req.body?.manager_pin,
+      password: req.body?.manager_password,
+    });
+    if (!check.ok) {
+      return res.status(403).json({
+        error: check.error || 'عملية الإرجاع تتطلب رمز PIN المدير',
+        code: 'MANAGER_PIN_REQUIRED',
+      });
+    }
+  }
+
   const orig = db.prepare('SELECT * FROM invoices WHERE id = ?').get(req.params.id);
   if (!orig) return res.status(404).json({ error: 'الفاتورة غير موجودة' });
   if (orig.doc_type === 'return') {

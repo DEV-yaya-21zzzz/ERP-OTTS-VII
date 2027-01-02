@@ -68,6 +68,10 @@ export const api = {
     login: (body) => request('/auth/login', { method: 'POST', body: JSON.stringify(body) }),
     me: () => request('/auth/me'),
     updateCredentials: (body) => request('/auth/credentials', { method: 'PUT', body: JSON.stringify(body) }),
+    listUsers: () => request('/auth/users'),
+    createUser: (body) => request('/auth/users', { method: 'POST', body: JSON.stringify(body) }),
+    updateUser: (id, body) => request(`/auth/users/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
+    deleteUser: (id) => request(`/auth/users/${id}`, { method: 'DELETE' }),
   },
 
   settings: {

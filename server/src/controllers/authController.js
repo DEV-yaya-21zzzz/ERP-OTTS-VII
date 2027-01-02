@@ -291,3 +291,170 @@ exports.updateCredentials = (req, res) => {
     res.status(500).json({ error: 'تعذر تحديث بيانات الأمان' });
   }
 };
+
+const VALID_ROLES = new Set(['admin', 'cashier']);
+
+function toSafeUserRow(row) {
+  return {
+    id: row.id,
+    username: row.username,
+    full_name: row.full_name || '',
+    role: row.role,
+    has_pin: !!(row.pin_hash || row.pin_code),
+    created_at: row.created_at,
+  };
+}
+
+function assertUniquePin(cleanPin, excludeUserId = '') {
+  const others = excludeUserId
+    ? db.prepare("SELECT id, salt, pin_hash FROM users WHERE id != ? AND pin_hash != ''").all(excludeUserId)
+    : db.prepare("SELECT id, salt, pin_hash FROM users WHERE pin_hash != ''").all();
+  for (const o of others) {
+    if (verifySecret(cleanPin, o.salt, o.pin_hash)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+exports.listUsers = (req, res) => {
+  try {
+    const rows = db
+      .prepare('SELECT id, username, full_name, role, pin_hash, pin_code, created_at FROM users ORDER BY created_at ASC')
+      .all();
+    res.json(rows.map(toSafeUserRow));
+  } catch (err) {
+    console.error('List users error:', err);
+    res.status(500).json({ error: 'تعذر جلب قائمة المستخدمين' });
+  }
+};
+
+exports.createUser = (req, res) => {
+  const { username, password, full_name = '', role = 'cashier', pin_code = '' } = req.body || {};
+  const cleanUsername = String(username || '').trim().toLowerCase();
+  const cleanRole = String(role || 'cashier').trim().toLowerCase();
+  const cleanPin = String(pin_code || '').trim();
+
+  if (!cleanUsername || !/^[a-z0-9._-]{2,40}$/.test(cleanUsername)) {
+    return res.status(400).json({ error: 'اسم المستخدم غير صالح (أحرف إنجليزية أو أرقام، 2 إلى 40 خانة)' });
+  }
+  if (!password || String(password).length < 4) {
+    return res.status(400).json({ error: 'كلمة المرور يجب أن لا تقل عن 4 خانات' });
+  }
+  if (!VALID_ROLES.has(cleanRole)) {
+    return res.status(400).json({ error: 'الدور يجب أن يكون admin أو cashier' });
+  }
+  if (cleanPin && !/^\d{4,8}$/.test(cleanPin)) {
+    return res.status(400).json({ error: 'رمز PIN يجب أن يتكون من 4 إلى 8 أرقام' });
+  }
+
+  const existing = db.prepare('SELECT id FROM users WHERE username = ?').get(cleanUsername);
+  if (existing) {
+    return res.status(409).json({ error: 'اسم المستخدم مستخدم بالفعل' });
+  }
+  if (cleanPin && !assertUniquePin(cleanPin)) {
+    return res.status(400).json({ error: 'رمز PIN مستخدم بالفعل لحساب آخر' });
+  }
+
+  try {
+    const id = crypto.randomUUID();
+    const salt = crypto.randomBytes(16).toString('hex');
+    const passwordHash = hashSecret(password, salt);
+    const pinHash = cleanPin ? hashSecret(cleanPin, salt) : '';
+
+    db.prepare(
+      `INSERT INTO users (id, username, password_hash, salt, full_name, role, pin_code, pin_hash)
+       VALUES (?, ?, ?, ?, ?, ?, '', ?)`
+    ).run(id, cleanUsername, passwordHash, salt, String(full_name || '').trim() || cleanUsername, cleanRole, pinHash);
+
+    const created = db
+      .prepare('SELECT id, username, full_name, role, pin_hash, pin_code, created_at FROM users WHERE id = ?')
+      .get(id);
+    res.status(201).json(toSafeUserRow(created));
+  } catch (err) {
+    console.error('Create user error:', err);
+    res.status(500).json({ error: 'تعذر إنشاء الحساب' });
+  }
+};
+
+exports.updateUser = (req, res) => {
+  const target = db.prepare('SELECT * FROM users WHERE id = ?').get(req.params.id);
+  if (!target) {
+    return res.status(404).json({ error: 'المستخدم غير موجود' });
+  }
+
+  const { full_name, role, password, pin_code, clear_pin } = req.body || {};
+  const nextFullName = full_name !== undefined ? String(full_name || '').trim() || target.username : target.full_name;
+  const nextRole = role !== undefined ? String(role || '').trim().toLowerCase() : target.role;
+
+  if (!VALID_ROLES.has(nextRole)) {
+    return res.status(400).json({ error: 'الدور يجب أن يكون admin أو cashier' });
+  }
+
+  if (target.role === 'admin' && nextRole !== 'admin') {
+    const adminCount = db.prepare("SELECT COUNT(*) AS count FROM users WHERE role = 'admin'").get().count;
+    if (adminCount <= 1) {
+      return res.status(400).json({ error: 'لا يمكن تغيير دور آخر مدير في النظام' });
+    }
+  }
+
+  let nextPasswordHash = target.password_hash;
+  if (password !== undefined && String(password).length > 0) {
+    if (String(password).length < 4) {
+      return res.status(400).json({ error: 'كلمة المرور يجب أن لا تقل عن 4 خانات' });
+    }
+    nextPasswordHash = hashSecret(password, target.salt);
+  }
+
+  let nextPinHash = target.pin_hash || '';
+  if (clear_pin) {
+    nextPinHash = '';
+  } else if (pin_code !== undefined && String(pin_code).trim() !== '') {
+    const cleanPin = String(pin_code).trim();
+    if (!/^\d{4,8}$/.test(cleanPin)) {
+      return res.status(400).json({ error: 'رمز PIN يجب أن يتكون من 4 إلى 8 أرقام' });
+    }
+    if (!assertUniquePin(cleanPin, target.id)) {
+      return res.status(400).json({ error: 'رمز PIN مستخدم بالفعل لحساب آخر' });
+    }
+    nextPinHash = hashSecret(cleanPin, target.salt);
+  }
+
+  try {
+    db.prepare(
+      "UPDATE users SET full_name = ?, role = ?, password_hash = ?, pin_hash = ?, pin_code = '' WHERE id = ?"
+    ).run(nextFullName, nextRole, nextPasswordHash, nextPinHash, target.id);
+
+    const updated = db
+      .prepare('SELECT id, username, full_name, role, pin_hash, pin_code, created_at FROM users WHERE id = ?')
+      .get(target.id);
+    res.json(toSafeUserRow(updated));
+  } catch (err) {
+    console.error('Update user error:', err);
+    res.status(500).json({ error: 'تعذر تحديث بيانات المستخدم' });
+  }
+};
+
+exports.deleteUser = (req, res) => {
+  const target = db.prepare('SELECT * FROM users WHERE id = ?').get(req.params.id);
+  if (!target) {
+    return res.status(404).json({ error: 'المستخدم غير موجود' });
+  }
+  if (target.id === req.user.id) {
+    return res.status(400).json({ error: 'لا يمكنك حذف حسابك الحالي' });
+  }
+  if (target.role === 'admin') {
+    const adminCount = db.prepare("SELECT COUNT(*) AS count FROM users WHERE role = 'admin'").get().count;
+    if (adminCount <= 1) {
+      return res.status(400).json({ error: 'لا يمكن حذف آخر مدير في النظام' });
+    }
+  }
+
+  try {
+    db.prepare('DELETE FROM users WHERE id = ?').run(target.id);
+    res.json({ success: true, id: target.id });
+  } catch (err) {
+    console.error('Delete user error:', err);
+    res.status(500).json({ error: 'تعذر حذف المستخدم' });
+  }
+};

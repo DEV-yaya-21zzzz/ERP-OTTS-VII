@@ -11,12 +11,12 @@ router.get('/report.csv', ctrl.stockReportCsv);
 
 // Inventory Counts (الجرد)
 router.get('/counts', ctrl.listCounts);
-router.post('/counts', ctrl.createCount);
+router.post('/counts', requireRole('admin'), ctrl.createCount);
 router.get('/counts/:id', ctrl.getCount);
 router.post('/counts/:id/scan', ctrl.scanCountItem);
-router.post('/counts/:id/pause', ctrl.pauseCount);
-router.post('/counts/:id/resume', ctrl.resumeCount);
-router.post('/counts/:id/cancel', ctrl.cancelCount);
+router.post('/counts/:id/pause', requireRole('admin'), ctrl.pauseCount);
+router.post('/counts/:id/resume', requireRole('admin'), ctrl.resumeCount);
+router.post('/counts/:id/cancel', requireRole('admin'), ctrl.cancelCount);
 router.post('/counts/:id/apply', requireRole('admin'), ctrl.applyCount);
 
 // Movement Analytics
@@ -30,7 +30,7 @@ router.delete('/promotions/:id', requireRole('admin'), ctrl.deletePromotion);
 
 // Label Reprint Queue
 router.get('/reprints', ctrl.listReprints);
-router.post('/reprints/mark-printed', ctrl.markReprintsPrinted);
-router.post('/reprints/dismiss', ctrl.dismissReprints);
+router.post('/reprints/mark-printed', requireRole('admin'), ctrl.markReprintsPrinted);
+router.post('/reprints/dismiss', requireRole('admin'), ctrl.dismissReprints);
 
 module.exports = router;
