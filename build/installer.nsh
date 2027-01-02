@@ -93,19 +93,29 @@ FunctionEnd
   ${EndIf}
 !macroend
 
-; Hook into the Directory page leave check to warn if user picks OS drive when another exists
-!macro customPageAfterChangeDir
+; Hook placed after Directory page (top-level scope): register a custom verification step
+Function _VerifyNonSystemDrive
   ${If} $HasSecondaryDrive == "1"
     StrCpy $ChosenDrive $INSTDIR 2
     ${If} $ChosenDrive == $SystemDrive
       ${If} $LANGUAGE == ${LANG_ARABIC}
-        MessageBox MB_YESNO|MB_ICONEXCLAMATION|MB_DEFBUTTON2 "تنبيه لحماية البيانات: لقد اخترت قرص النظام ($SystemDrive) للتثبيت.$\r$\nفي حال تعطل Windows أو إعادة تثبيته قد تضيع البيانات المحلية.$\r$\nهل تريد المتابعة على ($SystemDrive)؟ يُفضّل اختيار ($BestDataDrive\ERP-OTTS)." IDYES +2
+        MessageBox MB_YESNO|MB_ICONEXCLAMATION|MB_DEFBUTTON2 "تنبيه لحماية البيانات: لقد اخترت قرص النظام ($SystemDrive) للتثبيت.$\r$\nفي حال تعطل Windows أو إعادة تثبيته قد تضيع البيانات المحلية.$\r$\nهل تريد المتابعة على ($SystemDrive)؟ اختر «لا» للتحويل تلقائياً إلى ($BestDataDrive\ERP-OTTS)." IDYES _KeepSystemDrive
+        StrCpy $INSTDIR "$BestDataDrive\ERP-OTTS"
+        MessageBox MB_OK|MB_ICONINFORMATION "تم تغيير مسار التثبيت تلقائياً إلى القرص الثانوي:$\r$\n$INSTDIR"
       ${Else}
-        MessageBox MB_YESNO|MB_ICONEXCLAMATION|MB_DEFBUTTON2 "Avertissement de protection des donnees : vous avez choisi le disque systeme ($SystemDrive).$\r$\nEn cas de panne ou de reinstallation de Windows, les donnees locales pourraient etre perdues.$\r$\nSouhaitez-vous continuer sur ($SystemDrive) ? Il est recommande d'utiliser ($BestDataDrive\ERP-OTTS)." IDYES +2
+        MessageBox MB_YESNO|MB_ICONEXCLAMATION|MB_DEFBUTTON2 "Avertissement de protection des donnees : vous avez choisi le disque systeme ($SystemDrive).$\r$\nEn cas de panne ou de reinstallation de Windows, les donnees locales pourraient etre perdues.$\r$\nContinuer sur ($SystemDrive) ? Cliquez sur Non pour utiliser automatiquement ($BestDataDrive\ERP-OTTS)." IDYES _KeepSystemDrive
+        StrCpy $INSTDIR "$BestDataDrive\ERP-OTTS"
+        MessageBox MB_OK|MB_ICONINFORMATION "Le dossier d'installation a ete change vers le disque secondaire :$\r$\n$INSTDIR"
       ${EndIf}
-      Abort
+      _KeepSystemDrive:
     ${EndIf}
   ${EndIf}
+  ; Always skip rendering a blank custom page after verification
+  Abort
+FunctionEnd
+
+!macro customPageAfterChangeDir
+  Page custom _VerifyNonSystemDrive
 !macroend
 
 !macro customInstall
