@@ -85,27 +85,13 @@ function resolveWindowIcon() {
   return undefined;
 }
 
-function runRotatingAutoBackup(keepCount) {
+function runRotatingAutoBackup(keepCount, externalBackupFolder = '') {
   try {
     if (!db || !db.open || SMOKE_EXIT || !keepCount || keepCount <= 0) return;
-    const backupDir = path.join(db.DATA_DIR, 'backups');
-    fs.mkdirSync(backupDir, { recursive: true });
-    const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-    const dest = path.join(backupDir, `auto-${stamp}.sqlite`);
-    db.exec(`VACUUM INTO '${dest.replace(/'/g, "''")}'`);
-
-    const autoFiles = fs
-      .readdirSync(backupDir)
-      .filter((name) => name.startsWith('auto-') && name.endsWith('.sqlite'))
-      .sort()
-      .reverse();
-
-    for (const stale of autoFiles.slice(keepCount)) {
-      try {
-        fs.unlinkSync(path.join(backupDir, stale));
-      } catch {
-        /* ignore stale file cleanup error */
-      }
+    const { runBackup } = require('../server/src/utils/backupService');
+    const result = runBackup(db, { keepCount, externalBackupFolder });
+    if (result.externalWarning) {
+      console.warn('External backup warning:', result.externalWarning);
     }
   } catch (err) {
     console.warn('Auto-backup warning:', err.message);
@@ -512,7 +498,7 @@ app.on('before-quit', () => {
 
   try {
     const cfg = readDesktopConfig();
-    runRotatingAutoBackup(cfg.autoBackupCount ?? 7);
+    runRotatingAutoBackup(cfg.autoBackupCount ?? 7, cfg.externalBackupFolder || '');
   } catch {
     /* ignore */
   }

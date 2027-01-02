@@ -82,6 +82,8 @@ export const api = {
     clearPrintsCache: () => request('/settings/prints-cache', { method: 'DELETE' }),
     exportBackup: () => request('/settings/backup'),
     restoreBackup: (body) => request('/settings/restore', { method: 'POST', body: JSON.stringify(body) }),
+    backupNow: (body = {}) => request('/settings/backup-now', { method: 'POST', body: JSON.stringify(body) }),
+    externalBackupStatus: () => request('/settings/external-backup-status'),
     downloadSqliteBackup: () =>
       downloadAuthorizedFile(
         `${API_BASE}/settings/sqlite-backup`,

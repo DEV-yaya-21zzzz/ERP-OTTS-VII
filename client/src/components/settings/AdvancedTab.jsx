@@ -581,6 +581,48 @@ export default function AdvancedTab({
             </select>
           </div>
 
+          <div className="space-y-2 rounded-[var(--radius-control)] border border-border bg-transparent px-4 py-3.5">
+            <div>
+              <p className="text-sm font-medium text-foreground">مجلد النسخ الاحتياطي الخارجي (قرص آخر أو USB)</p>
+              <p className="text-xs text-muted-foreground">
+                لحماية البيانات من تلف القرص الرئيسي، تُنسخ كل نسخة تلقائية (مع فحص سلامتها) إلى هذا المجلد مع الإبقاء على النسخة المحلية.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <input
+                dir="ltr"
+                value={draft.externalBackupFolder || ''}
+                onChange={(e) => onUpdateSetting?.({ externalBackupFolder: e.target.value })}
+                placeholder="D:\ERP-OTTS-Backups"
+                className={`${INPUT_CLS} min-w-0 flex-1 font-mono text-xs`}
+              />
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    const res = await api.settings.backupNow({
+                      externalBackupFolder: draft.externalBackupFolder || '',
+                    });
+                    if (res.externalWarning) {
+                      showToast?.(`نسخة محلية سليمة — تحذير: ${res.externalWarning}`);
+                    } else {
+                      showToast?.(
+                        res.externalPath
+                          ? 'تم إنشاء النسخة المحلية والخارجية والتحقق من سلامتهما'
+                          : 'تم إنشاء النسخة المحلية والتحقق من سلامتها'
+                      );
+                    }
+                  } catch (err) {
+                    showToast?.(err.message || 'تعذر تنفيذ النسخ الاحتياطي');
+                  }
+                }}
+                className={SECONDARY_BTN_CLS}
+              >
+                نسخ احتياطي الآن والتحقق
+              </button>
+            </div>
+          </div>
+
           <div className="flex justify-end">
             <button
               type="button"

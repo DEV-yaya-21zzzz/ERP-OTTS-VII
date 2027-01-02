@@ -1066,5 +1066,31 @@ exports.restoreBackup = (req, res) => {
   }
 };
 
+exports.backupNow = (req, res) => {
+  try {
+    const cfg = readAppSettings();
+    const { runBackup } = require('../utils/backupService');
+    const result = runBackup(db, {
+      keepCount: cfg.autoBackupCount ?? 7,
+      externalBackupFolder: req.body?.externalBackupFolder !== undefined
+        ? String(req.body.externalBackupFolder || '').trim()
+        : (cfg.externalBackupFolder || ''),
+    });
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({ error: err.message || 'تعذر تنفيذ النسخ الاحتياطي' });
+  }
+};
+
+exports.externalBackupStatus = (req, res) => {
+  try {
+    const cfg = readAppSettings();
+    const { checkExternalBackupFolder } = require('../utils/backupService');
+    res.json(checkExternalBackupFolder(cfg.externalBackupFolder || ''));
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};
+
 exports.readAppSettings = readAppSettings;
 exports.DEFAULT_APP_SETTINGS = DEFAULT_APP_SETTINGS;

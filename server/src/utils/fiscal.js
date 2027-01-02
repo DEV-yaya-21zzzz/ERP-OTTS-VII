@@ -81,6 +81,7 @@ const DEFAULT_APP_SETTINGS = {
   enableCustomerDisplay: true,
   enableLanAccess: false,
   autoBackupCount: 7,
+  externalBackupFolder: '',
   invoicesFolder: '',
   invoicesFolderConfigured: false,
   defaultInvoiceTemplates: {
@@ -193,6 +194,7 @@ function sanitizeAppSettings(raw = {}, current = DEFAULT_APP_SETTINGS) {
     enableCustomerDisplay: merged.enableCustomerDisplay !== false,
     enableLanAccess: merged.enableLanAccess === true,
     autoBackupCount,
+    externalBackupFolder: String(merged.externalBackupFolder || '').trim().slice(0, 512),
     invoicesFolder: rawInvoicesFolder,
     invoicesFolderConfigured,
     defaultInvoiceTemplates,
