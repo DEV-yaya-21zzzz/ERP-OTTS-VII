@@ -1,6 +1,6 @@
 {
   "name": "erp-otts",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "description": "ERP-OTTS Desktop & Offline POS Application",
   "main": "electron/main.js",
   "author": "OTTS Groupe <https://ottsgroup.online>",
@@ -45,7 +45,7 @@
       {
         "provider": "github",
         "owner": "DEV-yaya-21zzzz",
-        "repo": "ERP-OTTS-VII",
+        "repo": "ERP-OTTS-releases",
         "releaseType": "release"
       }
     ],

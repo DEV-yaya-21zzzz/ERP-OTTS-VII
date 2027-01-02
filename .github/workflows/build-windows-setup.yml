@@ -53,10 +53,41 @@ jobs:
             release/latest.yml
           if-no-files-found: error
 
-      - name: Attach Setup.exe & update metadata to GitHub Release (on tag push)
+      - name: Attach Setup.exe & update metadata to ERP-OTTS-VII Release (migration)
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
+          body_path: RELEASE_NOTES_${{ github.ref_name }}.md
+          fail_on_unmatched_files: false
+          files: |
+            release/*.exe
+            release/*.blockmap
+            release/latest.yml
+
+      - name: Check RELEASES_REPO_TOKEN secret
+        if: startsWith(github.ref, 'refs/tags/v')
+        id: check_releases_token
+        shell: pwsh
+        env:
+          RELEASES_REPO_TOKEN: ${{ secrets.RELEASES_REPO_TOKEN }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:RELEASES_REPO_TOKEN)) {
+            Write-Warning "RELEASES_REPO_TOKEN secret is not configured; skipping upload to DEV-yaya-21zzzz/ERP-OTTS-releases."
+            "present=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          } else {
+            "present=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          }
+
+      - name: Publish Setup.exe & update metadata to public ERP-OTTS-releases repo
+        if: startsWith(github.ref, 'refs/tags/v') && steps.check_releases_token.outputs.present == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          repository: DEV-yaya-21zzzz/ERP-OTTS-releases
+          token: ${{ secrets.RELEASES_REPO_TOKEN }}
+          tag_name: ${{ github.ref_name }}
+          name: ERP-OTTS ${{ github.ref_name }}
+          body_path: RELEASE_NOTES_${{ github.ref_name }}.md
+          make_latest: "true"
           files: |
             release/*.exe
             release/*.blockmap
