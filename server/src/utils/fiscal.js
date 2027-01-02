@@ -63,7 +63,7 @@ const DEFAULT_APP_SETTINGS = {
   enableTimbreFiscal: false,
   invoiceDocLang: 'ar',
   barcodeSound: true,
-  maxDiscountPercent: 100,
+  maxDiscountPercent: 10,
   allowNegativeStock: false,
   requireOpenShift: false,
   showQuickServicesBar: true,

@@ -628,7 +628,7 @@ export default function POS() {
   );
   const itemCount = useMemo(() => cart.reduce((s, l) => s + l.quantity, 0), [cart]);
 
-  const maxDiscountPct = Math.min(100, Math.max(0, Number(settings.maxDiscountPercent ?? 100)));
+  const maxDiscountPct = Math.min(100, Math.max(0, Number(settings.maxDiscountPercent ?? 10)));
   const taxRate =
     settings.taxRegime === 'ifu' ? 0 : Math.min(100, Math.max(0, Number(settings.taxRate) || 0));
 
