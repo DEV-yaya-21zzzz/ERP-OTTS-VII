@@ -2,7 +2,7 @@
 
 const router = require('express').Router();
 const ctrl = require('../controllers/customDocumentController');
-const { requireAuth } = require('../middleware/auth');
+const { requireAuth, requireRole } = require('../middleware/auth');
 
 router.use(requireAuth);
 
@@ -15,7 +15,7 @@ router.patch('/:id/status', ctrl.updateStatus);
 router.patch('/:id/items/:itemId/check', ctrl.toggleItemCheck);
 router.post('/:id/duplicate', ctrl.duplicate);
 router.post('/:id/convert-to-invoice', ctrl.convertToInvoice);
-router.post('/:id/convert-to-purchase', ctrl.convertToPurchase);
-router.delete('/:id', ctrl.remove);
+router.post('/:id/convert-to-purchase', requireRole('admin'), ctrl.convertToPurchase);
+router.delete('/:id', requireRole('admin'), ctrl.remove);
 
 module.exports = router;

@@ -76,7 +76,7 @@ export const SETTINGS_DEFAULTS = {
   invoiceDocLang: 'ar',
   defaultInvoiceTemplates: {},
   barcodeSound: true,
-  maxDiscountPercent: 100,
+  maxDiscountPercent: 10,
   allowNegativeStock: false,
   requireOpenShift: false,
   showQuickServicesBar: true,

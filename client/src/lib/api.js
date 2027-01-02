@@ -68,6 +68,10 @@ export const api = {
     login: (body) => request('/auth/login', { method: 'POST', body: JSON.stringify(body) }),
     me: () => request('/auth/me'),
     updateCredentials: (body) => request('/auth/credentials', { method: 'PUT', body: JSON.stringify(body) }),
+    listUsers: () => request('/auth/users'),
+    createUser: (body) => request('/auth/users', { method: 'POST', body: JSON.stringify(body) }),
+    updateUser: (id, body) => request(`/auth/users/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
+    deleteUser: (id) => request(`/auth/users/${id}`, { method: 'DELETE' }),
   },
 
   settings: {
@@ -78,6 +82,8 @@ export const api = {
     clearPrintsCache: () => request('/settings/prints-cache', { method: 'DELETE' }),
     exportBackup: () => request('/settings/backup'),
     restoreBackup: (body) => request('/settings/restore', { method: 'POST', body: JSON.stringify(body) }),
+    backupNow: (body = {}) => request('/settings/backup-now', { method: 'POST', body: JSON.stringify(body) }),
+    externalBackupStatus: () => request('/settings/external-backup-status'),
     downloadSqliteBackup: () =>
       downloadAuthorizedFile(
         `${API_BASE}/settings/sqlite-backup`,

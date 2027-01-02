@@ -29,7 +29,7 @@ const {
 const updater = require('./updater');
 
 const PORT = Number(process.env.PORT) || 5050;
-const HOST = process.env.HOST || '0.0.0.0';
+const HOST = process.env.HOST || '127.0.0.1';
 const APP_ORIGIN = `http://127.0.0.1:${PORT}`;
 const SMOKE_EXIT = process.argv.includes('--smoke-exit');
 
@@ -85,27 +85,13 @@ function resolveWindowIcon() {
   return undefined;
 }
 
-function runRotatingAutoBackup(keepCount) {
+function runRotatingAutoBackup(keepCount, externalBackupFolder = '') {
   try {
     if (!db || !db.open || SMOKE_EXIT || !keepCount || keepCount <= 0) return;
-    const backupDir = path.join(db.DATA_DIR, 'backups');
-    fs.mkdirSync(backupDir, { recursive: true });
-    const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-    const dest = path.join(backupDir, `auto-${stamp}.sqlite`);
-    db.exec(`VACUUM INTO '${dest.replace(/'/g, "''")}'`);
-
-    const autoFiles = fs
-      .readdirSync(backupDir)
-      .filter((name) => name.startsWith('auto-') && name.endsWith('.sqlite'))
-      .sort()
-      .reverse();
-
-    for (const stale of autoFiles.slice(keepCount)) {
-      try {
-        fs.unlinkSync(path.join(backupDir, stale));
-      } catch {
-        /* ignore stale file cleanup error */
-      }
+    const { runBackup } = require('../server/src/utils/backupService');
+    const result = runBackup(db, { keepCount, externalBackupFolder });
+    if (result.externalWarning) {
+      console.warn('External backup warning:', result.externalWarning);
     }
   } catch (err) {
     console.warn('Auto-backup warning:', err.message);
@@ -463,7 +449,7 @@ app.whenReady().then(async () => {
   });
 
   try {
-    httpServer = await startServer({ port: PORT, host: HOST });
+    httpServer = await startServer({ port: PORT, host: process.env.HOST || undefined });
     setupTray();
     createWindow();
     updater.init({
@@ -512,7 +498,7 @@ app.on('before-quit', () => {
 
   try {
     const cfg = readDesktopConfig();
-    runRotatingAutoBackup(cfg.autoBackupCount ?? 7);
+    runRotatingAutoBackup(cfg.autoBackupCount ?? 7, cfg.externalBackupFolder || '');
   } catch {
     /* ignore */
   }

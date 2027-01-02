@@ -536,6 +536,34 @@ export default function AdvancedTab({
             />
           </label>
 
+          <div className="space-y-2 rounded-[var(--radius-control)] border border-border bg-transparent px-4 py-3.5">
+            <label className="flex items-center justify-between gap-4 cursor-pointer">
+              <div className="flex items-start gap-3">
+                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" strokeWidth={1.75} />
+                <div>
+                  <p className="text-sm font-medium text-foreground">السماح بالوصول عبر الشبكة المحلية (LAN)</p>
+                  <p className="text-xs text-muted-foreground">
+                    الوضع الافتراضي آمن (محلي فقط <code dir="ltr">127.0.0.1</code>). فعّل هذا الخيار فقط إن كنت تربط أجهزة أخرى على نفس شبكة Wi-Fi/LAN. يتطلب إعادة تشغيل البرنامج.
+                  </p>
+                </div>
+              </div>
+              <input
+                type="checkbox"
+                checked={draft.enableLanAccess === true}
+                onChange={(e) => onUpdateSetting?.({ enableLanAccess: e.target.checked })}
+                className="h-4 w-4 accent-primary"
+              />
+            </label>
+            {draft.enableLanAccess === true && (
+              <div className="flex items-start gap-2 rounded-[var(--radius-control)] border border-[var(--warning-border)] bg-[var(--warning-soft)] px-3 py-2 text-xs text-warning">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.75} />
+                <span>
+                  تحذير أمني: الوصول عبر الشبكة المحلية يستخدم اتصال HTTP غير مشفّر. استخدمه فقط داخل شبكة موثوقة ومحميّة بكلمة مرور، وتأكد من تفعيل حسابات الكاشير ورمز PIN المدير.
+                </span>
+              </div>
+            )}
+          </div>
+
           <div className="flex flex-wrap items-center justify-between gap-4 rounded-[var(--radius-control)] border border-border bg-transparent px-4 py-3.5">
             <div>
               <p className="text-sm font-medium text-foreground">الاحتفاظ بالنسخ التلقائية الدورية لقاعدة SQLite</p>
@@ -551,6 +579,48 @@ export default function AdvancedTab({
               <option value="14">آخر 14 نسخة</option>
               <option value="30">آخر 30 نسخة</option>
             </select>
+          </div>
+
+          <div className="space-y-2 rounded-[var(--radius-control)] border border-border bg-transparent px-4 py-3.5">
+            <div>
+              <p className="text-sm font-medium text-foreground">مجلد النسخ الاحتياطي الخارجي (قرص آخر أو USB)</p>
+              <p className="text-xs text-muted-foreground">
+                لحماية البيانات من تلف القرص الرئيسي، تُنسخ كل نسخة تلقائية (مع فحص سلامتها) إلى هذا المجلد مع الإبقاء على النسخة المحلية.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <input
+                dir="ltr"
+                value={draft.externalBackupFolder || ''}
+                onChange={(e) => onUpdateSetting?.({ externalBackupFolder: e.target.value })}
+                placeholder="D:\ERP-OTTS-Backups"
+                className={`${INPUT_CLS} min-w-0 flex-1 font-mono text-xs`}
+              />
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    const res = await api.settings.backupNow({
+                      externalBackupFolder: draft.externalBackupFolder || '',
+                    });
+                    if (res.externalWarning) {
+                      showToast?.(`نسخة محلية سليمة — تحذير: ${res.externalWarning}`);
+                    } else {
+                      showToast?.(
+                        res.externalPath
+                          ? 'تم إنشاء النسخة المحلية والخارجية والتحقق من سلامتهما'
+                          : 'تم إنشاء النسخة المحلية والتحقق من سلامتها'
+                      );
+                    }
+                  } catch (err) {
+                    showToast?.(err.message || 'تعذر تنفيذ النسخ الاحتياطي');
+                  }
+                }}
+                className={SECONDARY_BTN_CLS}
+              >
+                نسخ احتياطي الآن والتحقق
+              </button>
+            </div>
           </div>
 
           <div className="flex justify-end">
